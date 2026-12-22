@@ -17,6 +17,7 @@ import { useUiStore } from '../stores/useUiStore';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { formatDateKey, formatTime, getDomain } from '../utils';
+import { IS_LOCAL_DEV } from '../constants';
 
 interface TooltipPayloadItem {
   value?: number;
@@ -119,7 +120,7 @@ export function StatsPage() {
             <p className="mt-1 text-sm font-semibold opacity-80">只记录你通过 AI-Toy 点击导航的行为，不追踪离开后的浏览。</p>
           </div>
         </div>
-        <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}><Plus className="h-4 w-4" />添加网站</button>
+        {IS_LOCAL_DEV && <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}><Plus className="h-4 w-4" />添加网站</button>}
       </section>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">

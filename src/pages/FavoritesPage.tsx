@@ -4,6 +4,7 @@ import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
 import { EmptyState } from '../components/ui/EmptyState';
+import { IS_LOCAL_DEV } from '../constants';
 
 export function FavoritesPage() {
   const allWebsites = useAppStore((s) => s.data.websites);
@@ -38,9 +39,11 @@ export function FavoritesPage() {
             <p className="mt-1 text-sm font-semibold opacity-80">共 {favorites.length} 个精选网站 · 拖动卡片右上角手柄即可调整顺序</p>
           </div>
         </div>
-        <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}>
-          <Plus className="h-4 w-4" /> 添加网站
-        </button>
+        {IS_LOCAL_DEV && (
+          <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}>
+            <Plus className="h-4 w-4" /> 添加网站
+          </button>
+        )}
       </section>
 
       {favorites.length > 0 && (

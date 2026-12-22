@@ -1,5 +1,6 @@
 import type { DashboardModuleKey } from './types';
 
+export const IS_LOCAL_DEV = import.meta.env.DEV;
 export const DATA_VERSION = 1;
 export const STORAGE_KEY = 'ai-toy:workspace:v1';
 export const CORRUPT_BACKUP_KEY = 'ai-toy:corrupt-backup';

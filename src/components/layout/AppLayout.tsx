@@ -15,6 +15,7 @@ import { CategoryModal } from '../modals/CategoryModal';
 import { ProfileModal } from '../modals/ProfileModal';
 import { hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
+import { IS_LOCAL_DEV } from '../../constants';
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const settings = useAppStore((s) => s.data.settings);
@@ -125,7 +126,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
 
       <GlobalSearch />
 
-      {websiteModal?.open && (
+      {websiteModal?.open && (IS_LOCAL_DEV || Boolean(websiteModal.websiteId)) && (
         <WebsiteModal
           websiteId={websiteModal.websiteId}
           defaultPageId={websiteModal.defaultPageId}

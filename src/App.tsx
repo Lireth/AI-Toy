@@ -1,4 +1,5 @@
 import { useHashRoute } from './hooks/useHashRoute';
+import { IS_LOCAL_DEV } from './constants';
 import { AppLayout } from './components/layout/AppLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -23,7 +24,7 @@ function RoutedView() {
       content = <StatsPage />;
       break;
     case 'settings':
-      content = <SettingsPage />;
+      content = IS_LOCAL_DEV ? <SettingsPage /> : <DashboardPage />;
       break;
     default:
       content = <DashboardPage />;

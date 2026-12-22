@@ -7,6 +7,7 @@ import { SortableWebsiteGrid } from '../websites/SortableWebsiteGrid';
 import { EmptyState } from '../ui/EmptyState';
 import { useUiStore } from '../../stores/useUiStore';
 import { cn } from '../../utils';
+import { IS_LOCAL_DEV } from '../../constants';
 
 interface CategorySectionProps {
   category: Category;
@@ -73,9 +74,11 @@ export function CategorySection({
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <button type="button" className="nb-btn-accent px-3 py-1.5 text-xs" onClick={() => openWebsiteModal({ defaultPageId: category.pageId, defaultCategoryId: category.id })}>
-            <Plus className="h-3.5 w-3.5" /> 添加网站
-          </button>
+          {IS_LOCAL_DEV && (
+            <button type="button" className="nb-btn-accent px-3 py-1.5 text-xs" onClick={() => openWebsiteModal({ defaultPageId: category.pageId, defaultCategoryId: category.id })}>
+              <Plus className="h-3.5 w-3.5" /> 添加网站
+            </button>
+          )}
           <button type="button" className="nb-icon-btn" onClick={() => openCategoryModal({ categoryId: category.id })} title="编辑分类" aria-label={`编辑分类 ${category.name}`}>
             <Edit3 className="h-4 w-4" />
           </button>
@@ -98,11 +101,11 @@ export function CategorySection({
                 compact
                 title="这个分类还是空的"
                 description="添加第一个网站，或从其他分类移动资源过来。"
-                action={
+                action={IS_LOCAL_DEV ? (
                   <button type="button" className="nb-btn" onClick={() => openWebsiteModal({ defaultPageId: category.pageId, defaultCategoryId: category.id })}>
                     <Plus className="h-4 w-4" /> 添加网站
                   </button>
-                }
+                ) : undefined}
               />
             }
           />
