@@ -12,6 +12,7 @@ import { DeleteCategoryDialog } from '../components/modals/DeleteCategoryDialog'
 import { CategorySection } from '../components/categories/CategorySection';
 import { useToast } from '../components/ui/Toast';
 import { cn } from '../utils';
+import { IS_LOCAL_DEV } from '../constants';
 import type { Category, Website } from '../types';
 
 function SortableCategoryWrapper({
@@ -129,9 +130,11 @@ export function PageView({ pageId }: { pageId: string }) {
             <button type="button" className="nb-btn border-[#171717] bg-lemon text-xs text-[#171717]" onClick={handleAddCategory}>
               <FolderPlus className="h-3.5 w-3.5" /> 新建分类
             </button>
-            <button type="button" className="nb-btn-dark text-xs" onClick={() => openWebsiteModal({ defaultPageId: page.id, defaultCategoryId: selectedCategory !== 'all' ? selectedCategory : undefined })}>
-              <Plus className="h-3.5 w-3.5" /> 添加网站
-            </button>
+            {IS_LOCAL_DEV && (
+              <button type="button" className="nb-btn-dark text-xs" onClick={() => openWebsiteModal({ defaultPageId: page.id, defaultCategoryId: selectedCategory !== 'all' ? selectedCategory : undefined })}>
+                <Plus className="h-3.5 w-3.5" /> 添加网站
+              </button>
+            )}
             <button type="button" className="nb-icon-btn border-[#171717] bg-white text-[#171717] hover:bg-coral" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
               <Trash2 className="h-4 w-4" />
             </button>
@@ -203,7 +206,7 @@ export function PageView({ pageId }: { pageId: string }) {
             action={
               <div className="flex flex-wrap justify-center gap-3">
                 <button type="button" className="nb-btn-accent" onClick={handleAddCategory}><FolderPlus className="h-4 w-4" />新建二级分类</button>
-                <button type="button" className="nb-btn" onClick={() => openWebsiteModal({ defaultPageId: page.id })}><Plus className="h-4 w-4" />直接添加网站</button>
+                {IS_LOCAL_DEV && <button type="button" className="nb-btn" onClick={() => openWebsiteModal({ defaultPageId: page.id })}><Plus className="h-4 w-4" />直接添加网站</button>}
               </div>
             }
           />

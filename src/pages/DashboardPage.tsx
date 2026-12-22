@@ -20,7 +20,7 @@ import { AppIcon } from '../components/ui/AppIcon';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
-import { DASHBOARD_MODULE_META } from '../constants';
+import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
 import { cn, formatDate, getContrastText, hexToRgba } from '../utils';
 import type { DashboardModuleKey } from '../types';
 import { useToast } from '../components/ui/Toast';
@@ -167,7 +167,7 @@ export function DashboardPage() {
             {sectionHeader(<Star className="h-5 w-5" />, '常用网站', '固定在快捷入口的效率工具', undefined)}
             <SortableWebsiteGrid
               websites={frequent.slice(0, 8)}
-              emptyState={<EmptyState compact title="还没有标记常用网站" description="点击任意网站卡片下方的图钉图标，即可把它放到这里。" action={<button type="button" className="nb-btn" onClick={() => openWebsiteModal()}>添加网站</button>} />}
+              emptyState={<EmptyState compact title="还没有标记常用网站" description="点击任意网站卡片下方的图钉图标，即可把它放到这里。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn" onClick={() => openWebsiteModal()}>添加网站</button> : undefined} />}
             />
           </div>
         );
@@ -250,14 +250,14 @@ export function DashboardPage() {
               <Clock className="h-5 w-5" />,
               '最近添加',
               '新鲜收录的数字角落',
-              <button type="button" className="nb-btn text-xs" onClick={() => openWebsiteModal()}><Plus className="h-3.5 w-3.5" />再添加一个</button>,
+              IS_LOCAL_DEV ? <button type="button" className="nb-btn text-xs" onClick={() => openWebsiteModal()}><Plus className="h-3.5 w-3.5" />再添加一个</button> : undefined,
             )}
             <SortableWebsiteGrid
               websites={added}
               showCategory
               compact
               enabled={false}
-              emptyState={<EmptyState compact title="还没有收录网站" description="添加你常逛的网站，打造专属导航。" action={<button type="button" className="nb-btn-accent" onClick={() => openWebsiteModal()}>添加第一个网站</button>} />}
+              emptyState={<EmptyState compact title="还没有收录网站" description="添加你常逛的网站，打造专属导航。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openWebsiteModal()}>添加第一个网站</button> : undefined} />}
             />
           </div>
         );
@@ -303,15 +303,19 @@ export function DashboardPage() {
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button type="button" className="nb-btn-dark px-5 py-3" onClick={() => openWebsiteModal()}>
-                <Plus className="h-4 w-4 stroke-[3]" /> 收藏新网站
-              </button>
+              {IS_LOCAL_DEV && (
+                <button type="button" className="nb-btn-dark px-5 py-3" onClick={() => openWebsiteModal()}>
+                  <Plus className="h-4 w-4 stroke-[3]" /> 收藏新网站
+                </button>
+              )}
               <button type="button" className="nb-btn border-[#171717] bg-[#FFFFFF] px-4 py-3 text-[#171717]" onClick={openRandom}>
                 <Shuffle className="h-4 w-4" /> 随机探索
               </button>
-              <a href="#/settings" className="inline-flex items-center gap-1.5 px-2 text-xs font-extrabold text-[#171717] underline-offset-4 hover:underline">
-                <Settings2 className="h-3.5 w-3.5" /> 定制首页
-              </a>
+              {IS_LOCAL_DEV && (
+                <a href="#/settings" className="inline-flex items-center gap-1.5 px-2 text-xs font-extrabold text-[#171717] underline-offset-4 hover:underline">
+                  <Settings2 className="h-3.5 w-3.5" /> 定制首页
+                </a>
+              )}
             </div>
           </div>
 
@@ -348,8 +352,8 @@ export function DashboardPage() {
         <div className="nb-card p-6">
           <EmptyState
             title="首页模块已全部隐藏"
-            description="去外观设置中重新开启数据概览、分类入口或最近访问模块。"
-            action={<a href="#/settings" className="nb-btn-accent">前往外观设置</a>}
+            description={IS_LOCAL_DEV ? '去外观设置中重新开启数据概览、分类入口或最近访问模块。' : '当前首页模块均未显示，你可以继续使用顶栏搜索查找资源。'}
+            action={IS_LOCAL_DEV ? <a href="#/settings" className="nb-btn-accent">前往外观设置</a> : undefined}
           />
         </div>
       )}

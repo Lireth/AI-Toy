@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { IS_LOCAL_DEV } from '../constants';
 
 interface WebsiteModalOptions {
   websiteId?: string;
@@ -48,7 +49,10 @@ export const useUiStore = create<UiStore>()((set) => ({
   triggerImport: () => set((s) => ({ importRequestCount: s.importRequestCount + 1 })),
   setSearchOpen: (open) => set({ searchOpen: open }),
   setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
-  openWebsiteModal: (options) => set({ websiteModal: { open: true, ...options } }),
+  openWebsiteModal: (options) => {
+    if (!IS_LOCAL_DEV && !options?.websiteId) return;
+    set({ websiteModal: { open: true, ...options } });
+  },
   closeWebsiteModal: () => set({ websiteModal: null }),
   openPageModal: (options) => set({ pageModal: { open: true, ...options } }),
   closePageModal: () => set({ pageModal: null }),

@@ -7,6 +7,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { searchWebsites, type SearchResult } from '../../services/search';
 import { cn, getDomain } from '../../utils';
+import { IS_LOCAL_DEV } from '../../constants';
 
 export function GlobalSearch() {
   const open = useUiStore((s) => s.searchOpen);
@@ -118,18 +119,22 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
           <EmptyState
             compact
             title={`没有找到与「${query}」相关的网站`}
-            description="换个关键词试试，例如分类名、域名或用途；也可以立即把它添加进来。"
+            description={IS_LOCAL_DEV ? '换个关键词试试，例如分类名、域名或用途；也可以立即把它添加进来。' : '换个关键词试试，例如分类名、网站域名或资源用途。'}
             action={
-              <button
-                type="button"
-                className="nb-btn-accent"
-                onClick={() => {
-                  onClose();
-                  openWebsiteModal();
-                }}
-              >
-                + 添加「{query.slice(0, 20)}」
-              </button>
+              IS_LOCAL_DEV ? (
+                <button
+                  type="button"
+                  className="nb-btn-accent"
+                  onClick={() => {
+                    onClose();
+                    openWebsiteModal();
+                  }}
+                >
+                  + 添加「{query.slice(0, 20)}」
+                </button>
+              ) : (
+                <button type="button" className="nb-btn" onClick={() => setQuery('')}>清空关键词</button>
+              )
             }
           />
         )}

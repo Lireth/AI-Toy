@@ -6,6 +6,7 @@ import { AppIcon } from '../ui/AppIcon';
 import { ManagePagesModal } from '../modals/ManagePagesModal';
 import { cn } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
+import { IS_LOCAL_DEV } from '../../constants';
 
 interface SidebarProps {
   route: Route;
@@ -139,7 +140,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
         {collapsed && <div className="my-3 border-t-2 border-dashed border-line" />}
         {fixedLink('#/favorites', route.name === 'favorites', '收藏夹', <Heart className="h-4.5 w-4.5" />, favoritesCount)}
         {fixedLink('#/stats', route.name === 'stats', '访问统计', <BarChart3 className="h-4.5 w-4.5" />)}
-        {fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4.5 w-4.5" />)}
+        {IS_LOCAL_DEV && fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4.5 w-4.5" />)}
       </nav>
 
       <div className="border-t-2 border-line p-3">
@@ -152,7 +153,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
             <p className="mt-1 text-[11px] font-medium leading-snug opacity-80">已收录 {websites.length} 个网站，无需登录，刷新不丢失。</p>
           </div>
         )}
-        {!mobile && (
+        {!mobile && IS_LOCAL_DEV && (
           <button
             type="button"
             onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
