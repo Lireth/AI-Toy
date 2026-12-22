@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import type { AppData } from '../../types';
+import { useAppStore } from '../../stores/useAppStore';
+import { useUiStore } from '../../stores/useUiStore';
+import { parseExportPayload, serializeExport } from '../../services/storage';
+import { useToast } from '../ui/Toast';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { Sidebar } from './Sidebar';
+import { Topbar } from './Topbar';
+import { GlobalSearch } from '../search/GlobalSearch';
+import { WebsiteModal } from '../modals/WebsiteModal';
+import { PageModal } from '../modals/PageModal';
+import { CategoryModal } from '../modals/CategoryModal';
+import { ProfileModal } from '../modals/ProfileModal';
+import { hexToRgba } from '../../utils';
+import type { Route } from '../../hooks/useHashRoute';
+
+export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
+  const settings = useAppStore((s) => s.data.settings);
+  const storageWarning = useAppStore((s) => s.storageWarning);
+  const recoveredFromError = useAppStore((s) => s.recoveredFromError);
+  const importData = useAppStore((s) => s.importData);
+  const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
+  const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
+  const websiteModal = useUiStore((s) => s.websiteModal);
+  const pageModal = useUiStore((s) => s.pageModal);
+  const categoryModal = useUiStore((s) => s.categoryModal);
+  const profileOpen = useUiStore((s) => s.profileOpen);
+  const importRequestCount = useUiStore((s) => s.importRequestCount);
+  const { toast } = useToast();
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingImport, setPendingImport] = useState<{ data: AppData; fileName: string } | null>(null);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', settings.theme === 'dark');
+    root.style.setProperty('--accent-color', settings.accentColor);
+    root.dataset.density = settings.density;
+  }, [settings.theme, settings.accentColor, settings.density]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        useUiStore.getState().setSearchOpen(true);
+      } else if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        useUiStore.getState().setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (importRequestCount > 0) fileInputRef.current?.click();
+  }, [importRequestCount]);
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+  }, [route, setMobileSidebarOpen]);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      let json: unknown;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error('文件不是合法的 JSON 格式');
+      }
+      const parsed = parseExportPayload(json);
+      setPendingImport({ data: parsed, fileName: file.name });
+    } catch (err) {
+      toast(`导入校验未通过：${err instanceof Error ? err.message : '文件格式错误'}`, 'error');
+    }
+  };
+
+  const pages = useAppStore((s) => s.data.pages);
+  const currentPageMissing = route.name === 'page' && !pages.some((p) => p.id === route.pageId);
+
+  useEffect(() => {
+    if (currentPageMissing) window.location.hash = '#/';
+  }, [currentPageMissing]);
+
+  return (
+    <div className="min-h-screen bg-paper text-ink">
+      <Sidebar route={route} />
+
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-[70] flex lg:hidden">
+          <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={() => setMobileSidebarOpen(false)} />
+          <div className="relative z-10 animate-pop-in">
+            <Sidebar route={route} mobile />
+          </div>
+        </div>
+      )}
+
+      <div className={`min-h-screen transition-[padding] duration-200 ${settings.sidebarCollapsed ? 'lg:pl-[88px]' : 'lg:pl-[264px]'}`}>
+        <Topbar route={route} />
+
+        {(storageWarning || recoveredFromError) && (
+          <div className="mx-4 mt-4 rounded-xl border-2 border-[#171717] bg-coral/30 px-4 py-2.5 text-xs font-bold text-ink sm:mx-6 lg:mx-8">
+            {storageWarning || '检测到本地数据曾损坏，已自动备份原始内容并恢复初始数据。'}
+          </div>
+        )}
+
+        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+          <div key={`${route.name}-${route.name === 'page' ? route.pageId : ''}`} className="animate-fade-up">
+            {children}
+          </div>
+        </main>
+
+        <footer className="border-t-2 border-line/20 px-6 py-5 text-center font-mono text-[11px] font-bold text-muted">
+          AI-TOY · COLLECT YOUR DIGITAL WORLD · 收藏你的数字世界
+        </footer>
+      </div>
+
+      <GlobalSearch />
+
+      {websiteModal?.open && (
+        <WebsiteModal
+          websiteId={websiteModal.websiteId}
+          defaultPageId={websiteModal.defaultPageId}
+          defaultCategoryId={websiteModal.defaultCategoryId}
+          onClose={() => useUiStore.getState().closeWebsiteModal()}
+        />
+      )}
+      {pageModal?.open && (
+        <PageModal pageId={pageModal.pageId} onClose={() => useUiStore.getState().closePageModal()} />
+      )}
+      {categoryModal?.open && (
+        <CategoryModal
+          categoryId={categoryModal.categoryId}
+          pageId={categoryModal.pageId}
+          onClose={() => useUiStore.getState().closeCategoryModal()}
+        />
+      )}
+      {profileOpen && (
+        <ProfileModal
+          onClose={() => useUiStore.getState().setProfileOpen(false)}
+          onImportClick={() => useUiStore.getState().triggerImport()}
+        />
+      )}
+
+      <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleFileChange} />
+
+      {pendingImport && (
+        <ConfirmDialog
+          open
+          danger={false}
+          onClose={() => setPendingImport(null)}
+          onConfirm={() => {
+            try {
+              importData(pendingImport.data);
+              toast('数据已成功导入并覆盖当前工作区');
+              setPendingImport(null);
+            } catch (err) {
+              toast(err instanceof Error ? err.message : '导入失败，原有数据未改变', 'error');
+              setPendingImport(null);
+            }
+          }}
+          title="确认导入备份数据？"
+          description={`来自「${pendingImport.fileName}」的备份包含 ${pendingImport.data.pages.length} 个一级页面、${pendingImport.data.categories.length} 个二级分类、${pendingImport.data.websites.length} 个网站。导入后将完整替换当前浏览器中的数据。`}
+          confirmText="确认覆盖导入"
+        >
+          <button
+            type="button"
+            className="nb-btn mb-2 w-full text-xs"
+            onClick={() => {
+              const blob = new Blob([serializeExport(useAppStore.getState().data)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `ai-toy-before-import-${Date.now()}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              toast('当前数据备份已下载');
+            }}
+          >
+            先下载当前数据的备份再导入
+          </button>
+          <div className="flex items-center gap-2 rounded-lg border border-[#5478F5] p-2.5 text-xs font-semibold text-muted" style={{ backgroundColor: hexToRgba('#5478F5', 0.1) }}>
+            <AlertTriangle className="h-4 w-4 shrink-0 text-[#5478F5]" />
+            导入失败不会破坏现有数据，校验已通过。
+          </div>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}

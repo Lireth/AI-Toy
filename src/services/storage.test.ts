@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CORRUPT_BACKUP_KEY, STORAGE_KEY } from '../constants';
+import { createInitialData } from './seed';
+import { loadAppData, parseExportPayload, saveAppData, serializeExport, validateAppData } from './storage';
+import { normalizeUrl } from '../utils';
+
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() { return map.size; },
+    clear: () => map.clear(),
+    getItem: (key: string) => map.get(key) ?? null,
+    key: (index: number) => Array.from(map.keys())[index] ?? null,
+    removeItem: (key: string) => { map.delete(key); },
+    setItem: (key: string, value: string) => { map.set(key, String(value)); },
+  };
+}
+
+describe('数据持久化与导入校验', () => {
+  beforeEach(() => {
+    Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true });
+  });
+
+  it('导出后可以完整恢复且关联一致', () => {
+    const data = createInitialData(true);
+    data.websites[0].visitCount = 5;
+    const exported = serializeExport(data);
+    const parsed = parseExportPayload(JSON.parse(exported));
+    expect(parsed.version).toBe(1);
+    expect(parsed.pages).toHaveLength(data.pages.length);
+    expect(parsed.websites).toHaveLength(data.websites.length);
+    expect(parsed.websites[0].visitCount).toBe(5);
+  });
+
+  it('保存与读取正常，损坏 JSON 自动备份并回退', () => {
+    const data = createInitialData(true);
+    expect(saveAppData(data)).toBe(true);
+    const loaded = loadAppData();
+    expect(loaded.recoveredFromError).toBe(false);
+    expect(loaded.data.websites).toHaveLength(data.websites.length);
+
+    localStorage.setItem(STORAGE_KEY, '{broken json');
+    const recovered = loadAppData();
+    expect(recovered.recoveredFromError).toBe(true);
+    expect(recovered.data.pages.length).toBeGreaterThan(0);
+    expect(localStorage.getItem(CORRUPT_BACKUP_KEY)).toBe('{broken json');
+  });
+
+  it('拒绝版本不符、非 AI-Toy 或关联损坏的数据', () => {
+    const data = createInitialData(true);
+    expect(() => parseExportPayload({ app: 'Other', version: 1, data })).toThrow(/AI-Toy/);
+    expect(() => parseExportPayload({ app: 'AI-Toy', version: 99, data })).toThrow(/版本/);
+
+    const broken = structuredClone(data);
+    broken.categories[0].pageId = 'missing_page';
+    expect(() => validateAppData(broken)).toThrow(/一级页面不存在/);
+
+    const brokenSite = structuredClone(data);
+    brokenSite.websites[0].categoryId = brokenSite.categories[3].id; // 跨一级页面的不一致关联
+    brokenSite.websites[0].pageId = brokenSite.pages[0].id;
+    expect(() => validateAppData(brokenSite)).toThrow();
+  });
+
+  it('URL 校验与协议补全符合规则', () => {
+    expect(normalizeUrl('example.com')).toBe('https://example.com/');
+    expect(normalizeUrl('  http://sub.example.com/a?b=1 ')).toBe('http://sub.example.com/a?b=1');
+    expect(normalizeUrl('javascript:alert(1)')).toBeNull();
+    expect(normalizeUrl('not-a-domain')).toBeNull();
+    expect(normalizeUrl('')).toBeNull();
+  });
+});

@@ -1,0 +1,348 @@
+import { create } from 'zustand';
+import type {
+  AppData,
+  Category,
+  CategoryDeleteStrategy,
+  CategoryInput,
+  DashboardModuleKey,
+  Page,
+  PageInput,
+  UserSettings,
+  Website,
+  WebsiteInput,
+} from '../types';
+import { DATA_VERSION, MAX_VISIT_RECORDS } from '../constants';
+import { createInitialData } from '../services/seed';
+import { loadAppData, saveAppData, validateAppData } from '../services/storage';
+import { createId, normalizeUrl } from '../utils';
+
+export interface AppStore {
+  data: AppData;
+  storageWarning: string | null;
+  recoveredFromError: boolean;
+
+  addPage: (input: PageInput) => string;
+  updatePage: (id: string, input: Partial<PageInput>) => void;
+  deletePage: (id: string) => void;
+  reorderPages: (orderedIds: string[]) => void;
+
+  addCategory: (input: CategoryInput) => string;
+  updateCategory: (id: string, input: Partial<Omit<CategoryInput, 'pageId'>>) => void;
+  deleteCategory: (id: string, strategy: CategoryDeleteStrategy) => boolean;
+  reorderCategories: (pageId: string, orderedIds: string[]) => void;
+
+  addWebsite: (input: WebsiteInput) => string;
+  updateWebsite: (id: string, input: Partial<WebsiteInput>) => void;
+  deleteWebsite: (id: string) => void;
+  toggleFavorite: (id: string) => void;
+  togglePinned: (id: string) => void;
+  moveWebsiteCategory: (id: string, categoryId: string) => void;
+  reorderWebsites: (orderedIds: string[]) => void;
+  recordVisit: (id: string) => void;
+
+  updateSettings: (patch: Partial<UserSettings>) => void;
+  setDashboardModuleVisible: (key: DashboardModuleKey, visible: boolean) => void;
+  moveDashboardModule: (key: DashboardModuleKey, direction: -1 | 1) => void;
+
+  importData: (data: AppData) => void;
+  resetDemoData: () => void;
+}
+
+const initialLoad = loadAppData();
+
+function sortByOrder<T extends { order: number }>(list: T[]): T[] {
+  return [...list].sort((a, b) => a.order - b.order);
+}
+
+function applyOrder<T extends { id: string; order: number }>(items: T[], orderedIds: string[], scopedIds?: Set<string>): T[] {
+  const targetSet = scopedIds ?? new Set(orderedIds);
+  const targetMap = new Map(items.filter((item) => targetSet.has(item.id)).map((item) => [item.id, item]));
+  const sequence = orderedIds.map((id) => targetMap.get(id)).filter((item): item is T => Boolean(item));
+  for (const item of items) {
+    if (targetSet.has(item.id) && !sequence.some((entry) => entry.id === item.id)) sequence.push(item);
+  }
+  const slots: number[] = [];
+  const sorted = sortByOrder(items);
+  sorted.forEach((item, index) => {
+    if (targetSet.has(item.id)) slots.push(index);
+  });
+  const merged = [...sorted];
+  slots.forEach((slot, i) => {
+    merged[slot] = sequence[i];
+  });
+  return merged.map((item, index) => ({ ...item, order: index }));
+}
+
+export const useAppStore = create<AppStore>()((set, get) => ({
+  data: initialLoad.data,
+  storageWarning: null,
+  recoveredFromError: initialLoad.recoveredFromError,
+
+  addPage: (input) => {
+    const id = createId('page');
+    set(({ data }) => {
+      const maxOrder = data.pages.reduce((max, p) => Math.max(max, p.order), -1);
+      const page: Page = { ...input, id, order: maxOrder + 1, createdAt: Date.now() };
+      return { data: { ...data, pages: [...data.pages, page] } };
+    });
+    return id;
+  },
+
+  updatePage: (id, input) => {
+    set(({ data }) => ({
+      data: { ...data, pages: data.pages.map((p) => (p.id === id ? { ...p, ...input } : p)) },
+    }));
+  },
+
+  deletePage: (id) => {
+    set(({ data }) => {
+      const removedCategoryIds = new Set(data.categories.filter((c) => c.pageId === id).map((c) => c.id));
+      const removedWebsiteIds = new Set(data.websites.filter((w) => w.pageId === id).map((w) => w.id));
+      const pages = sortByOrder(data.pages.filter((p) => p.id !== id)).map((p, i) => ({ ...p, order: i }));
+      return {
+        data: {
+          ...data,
+          pages,
+          categories: data.categories.filter((c) => !removedCategoryIds.has(c.id)),
+          websites: data.websites.filter((w) => !removedWebsiteIds.has(w.id)),
+          visitRecords: data.visitRecords.filter((r) => !removedWebsiteIds.has(r.websiteId)),
+        },
+      };
+    });
+  },
+
+  reorderPages: (orderedIds) => {
+    set(({ data }) => ({ data: { ...data, pages: applyOrder(data.pages, orderedIds) } }));
+  },
+
+  addCategory: (input) => {
+    const id = createId('cat');
+    set(({ data }) => {
+      const siblings = data.categories.filter((c) => c.pageId === input.pageId);
+      const maxOrder = siblings.reduce((max, c) => Math.max(max, c.order), -1);
+      const category: Category = { ...input, id, order: maxOrder + 1, createdAt: Date.now() };
+      return { data: { ...data, categories: [...data.categories, category] } };
+    });
+    return id;
+  },
+
+  updateCategory: (id, input) => {
+    set(({ data }) => ({
+      data: { ...data, categories: data.categories.map((c) => (c.id === id ? { ...c, ...input } : c)) },
+    }));
+  },
+
+  deleteCategory: (id, strategy) => {
+    const { data } = get();
+    const target = data.categories.find((c) => c.id === id);
+    if (!target) return false;
+    if (strategy.mode === 'move') {
+      const targetCat = data.categories.find((c) => c.id === strategy.targetCategoryId && c.id !== id);
+      if (!targetCat) return false;
+    }
+
+    set((state) => {
+      let websites = state.data.websites;
+      let visitRecords = state.data.visitRecords;
+      if (strategy.mode === 'move') {
+        const targetCat = state.data.categories.find((c) => c.id === (strategy as { mode: 'move'; targetCategoryId: string }).targetCategoryId)!;
+        const maxOrder = websites.filter((w) => w.categoryId === targetCat.id).reduce((max, w) => Math.max(max, w.order), -1);
+        let nextOrder = maxOrder + 1;
+        websites = websites.map((w) =>
+          w.categoryId === id
+            ? { ...w, categoryId: targetCat.id, pageId: targetCat.pageId, order: nextOrder++ }
+            : w,
+        );
+      } else {
+        const removedIds = new Set(websites.filter((w) => w.categoryId === id).map((w) => w.id));
+        websites = websites.filter((w) => !removedIds.has(w.id));
+        visitRecords = visitRecords.filter((r) => !removedIds.has(r.websiteId));
+      }
+      const categories = sortByOrder(state.data.categories.filter((c) => c.id !== id)).map((c, i) =>
+        c.pageId === target.pageId ? { ...c, order: i } : c,
+      );
+      return { data: { ...state.data, categories, websites, visitRecords } };
+    });
+    return true;
+  },
+
+  reorderCategories: (pageId, orderedIds) => {
+    set(({ data }) => {
+      const scope = new Set(data.categories.filter((c) => c.pageId === pageId).map((c) => c.id));
+      const updated = applyOrder(
+        data.categories.filter((c) => c.pageId === pageId),
+        orderedIds,
+      ).map((c) => ({ ...c, order: c.order }));
+      const updatedMap = new Map(updated.map((c) => [c.id, c]));
+      return {
+        data: {
+          ...data,
+          categories: data.categories.map((c) => (scope.has(c.id) ? updatedMap.get(c.id)! : c)),
+        },
+      };
+    });
+  },
+
+  addWebsite: (input) => {
+    const id = createId('web');
+    const url = normalizeUrl(input.url) || input.url;
+    set(({ data }) => {
+      const category = data.categories.find((c) => c.id === input.categoryId);
+      const pageId = category?.pageId || input.pageId;
+      const maxOrder = data.websites
+        .filter((w) => w.categoryId === input.categoryId)
+        .reduce((max, w) => Math.max(max, w.order), -1);
+      const website: Website = {
+        ...input,
+        id,
+        url,
+        pageId,
+        order: maxOrder + 1,
+        createdAt: Date.now(),
+        lastVisitedAt: null,
+        visitCount: 0,
+      };
+      return { data: { ...data, websites: [...data.websites, website] } };
+    });
+    return id;
+  },
+
+  updateWebsite: (id, input) => {
+    set(({ data }) => ({
+      data: {
+        ...data,
+        websites: data.websites.map((w) => {
+          if (w.id !== id) return w;
+          const nextCategoryId = input.categoryId ?? w.categoryId;
+          const categoryChanged = nextCategoryId !== w.categoryId;
+          const category = categoryChanged ? data.categories.find((c) => c.id === nextCategoryId) : undefined;
+          const maxOrder = category
+            ? data.websites.filter((site) => site.categoryId === category.id).reduce((max, site) => Math.max(max, site.order), -1) + 1
+            : w.order;
+          return {
+            ...w,
+            ...input,
+            url: input.url ? normalizeUrl(input.url) || input.url : w.url,
+            pageId: category ? category.pageId : w.pageId,
+            order: categoryChanged ? maxOrder : w.order,
+          };
+        }),
+      },
+    }));
+  },
+
+  deleteWebsite: (id) => {
+    set(({ data }) => ({
+      data: {
+        ...data,
+        websites: data.websites.filter((w) => w.id !== id),
+        visitRecords: data.visitRecords.filter((r) => r.websiteId !== id),
+      },
+    }));
+  },
+
+  toggleFavorite: (id) => {
+    set(({ data }) => ({
+      data: { ...data, websites: data.websites.map((w) => (w.id === id ? { ...w, isFavorite: !w.isFavorite } : w)) },
+    }));
+  },
+
+  togglePinned: (id) => {
+    set(({ data }) => ({
+      data: { ...data, websites: data.websites.map((w) => (w.id === id ? { ...w, isPinned: !w.isPinned } : w)) },
+    }));
+  },
+
+  moveWebsiteCategory: (id, categoryId) => {
+    set(({ data }) => {
+      const target = data.categories.find((c) => c.id === categoryId);
+      if (!target) return { data };
+      return {
+        data: {
+          ...data,
+          websites: data.websites.map((w) =>
+            w.id === id
+              ? {
+                  ...w,
+                  categoryId,
+                  pageId: target.pageId,
+                  order: data.websites.filter((item) => item.categoryId === categoryId).length,
+                }
+              : w,
+          ),
+        },
+      };
+    });
+  },
+
+  reorderWebsites: (orderedIds) => {
+    set(({ data }) => ({ data: { ...data, websites: applyOrder(data.websites, orderedIds) } }));
+  },
+
+  recordVisit: (id) => {
+    const now = Date.now();
+    set(({ data }) => {
+      const target = data.websites.find((w) => w.id === id);
+      if (!target) return { data };
+      const record = { id: createId('visit'), websiteId: id, pageId: target.pageId, categoryId: target.categoryId, visitedAt: now };
+      return {
+        data: {
+          ...data,
+          websites: data.websites.map((w) =>
+            w.id === id ? { ...w, visitCount: w.visitCount + 1, lastVisitedAt: now } : w,
+          ),
+          visitRecords: [...data.visitRecords, record].slice(-MAX_VISIT_RECORDS),
+        },
+      };
+    });
+  },
+
+  updateSettings: (patch) => {
+    set(({ data }) => ({ data: { ...data, settings: { ...data.settings, ...patch } } }));
+  },
+
+  setDashboardModuleVisible: (key, visible) => {
+    set(({ data }) => ({
+      data: {
+        ...data,
+        dashboardLayout: {
+          modules: data.dashboardLayout.modules.map((m) => (m.id === key ? { ...m, visible } : m)),
+        },
+      },
+    }));
+  },
+
+  moveDashboardModule: (key, direction) => {
+    set(({ data }) => {
+      const modules = [...data.dashboardLayout.modules];
+      const index = modules.findIndex((m) => m.id === key);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= modules.length) return { data };
+      [modules[index], modules[nextIndex]] = [modules[nextIndex], modules[index]];
+      return { data: { ...data, dashboardLayout: { modules } } };
+    });
+  },
+
+  importData: (input) => {
+    const validated = validateAppData({ ...input, version: DATA_VERSION });
+    const ok = saveAppData(validated);
+    if (!ok) throw new Error('浏览器本地存储写入失败，原有数据未被修改');
+    set({ data: validated, storageWarning: null });
+  },
+
+  resetDemoData: () => {
+    const fresh = createInitialData(true);
+    const ok = saveAppData(fresh);
+    if (!ok) throw new Error('浏览器本地存储写入失败');
+    set({ data: fresh, storageWarning: null });
+  },
+}));
+
+useAppStore.subscribe((state) => {
+  const ok = saveAppData(state.data);
+  if (!ok && !state.storageWarning) {
+    useAppStore.setState({ storageWarning: '本地存储空间不足或不可用，最新修改可能无法在刷新后保留。请及时导出 JSON 备份。' });
+  } else if (ok && state.storageWarning) {
+    useAppStore.setState({ storageWarning: null });
+  }
+});

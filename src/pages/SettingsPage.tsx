@@ -1,0 +1,274 @@
+import { useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Download,
+  Eye,
+  EyeOff,
+  HardDrive,
+  Moon,
+  Palette,
+  RotateCcw,
+  Sun,
+  Upload,
+} from 'lucide-react';
+import { useAppStore } from '../stores/useAppStore';
+import { useUiStore } from '../stores/useUiStore';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
+import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY } from '../constants';
+import { serializeExport } from '../services/storage';
+import { cn } from '../utils';
+
+export function SettingsPage() {
+  const settings = useAppStore((s) => s.data.settings);
+  const modules = useAppStore((s) => s.data.dashboardLayout.modules);
+  const websitesCount = useAppStore((s) => s.data.websites.length);
+  const recordsCount = useAppStore((s) => s.data.visitRecords.length);
+  const updateSettings = useAppStore((s) => s.updateSettings);
+  const setModuleVisible = useAppStore((s) => s.setDashboardModuleVisible);
+  const moveModule = useAppStore((s) => s.moveDashboardModule);
+  const resetDemoData = useAppStore((s) => s.resetDemoData);
+  const triggerImport = useUiStore((s) => s.triggerImport);
+  const setProfileOpen = useUiStore((s) => s.setProfileOpen);
+  const { toast } = useToast();
+
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const handleExport = () => {
+    const data = useAppStore.getState().data;
+    const blob = new Blob([serializeExport(data)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ai-toy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('完整数据已导出为 JSON 文件');
+  };
+
+  let storageSizeKb = '0';
+  try {
+    storageSizeKb = ((new Blob([localStorage.getItem(STORAGE_KEY) || '']).size) / 1024).toFixed(1);
+  } catch {
+    storageSizeKb = '-';
+  }
+
+  return (
+    <div className="space-y-6">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-[#171717] bg-lemon p-6 text-[#171717] shadow-[5px_5px_0_#171717] sm:p-7">
+        <div className="flex items-center gap-4">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#171717] bg-white shadow-hard-sm">
+            <Palette className="h-8 w-8 text-[#171717]" />
+          </div>
+          <div>
+            <p className="font-mono text-[10px] font-bold tracking-widest">MAKE IT YOURS</p>
+            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">外观设置</h2>
+            <p className="mt-1 text-sm font-semibold opacity-80">所有更改立即生效，并自动保存到当前浏览器。</p>
+          </div>
+        </div>
+        <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => setProfileOpen(true)}>
+          编辑个人昵称与头像
+        </button>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* 主题与强调色 */}
+        <div className="nb-card space-y-6 p-5 sm:p-6">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-black text-ink"><Sun className="h-5 w-5" />主题模式</h3>
+            <p className="text-xs text-muted">浅色奶油纸面与深海军蓝两套独立配色</p>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              {([
+                { mode: 'light', title: '浅色主题', sub: 'Warm Paper', bg: '#F7F3E8', card: '#FFFFFF', text: '#171717', icon: <Sun className="h-4 w-4" /> },
+                { mode: 'dark', title: '深色主题', sub: 'Midnight Ink', bg: '#191B23', card: '#252834', text: '#F5F1E6', icon: <Moon className="h-4 w-4" /> },
+              ] as const).map((item) => {
+                const active = settings.theme === item.mode;
+                return (
+                  <button
+                    key={item.mode}
+                    type="button"
+                    onClick={() => updateSettings({ theme: item.mode })}
+                    className={cn('rounded-2xl border-2 border-line p-3 text-left transition', active ? 'shadow-hard -translate-y-0.5 ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-card)]' : 'hover:bg-surfaceAlt')}
+                  >
+                    <div className="rounded-xl border-2 border-[#171717] p-2.5" style={{ backgroundColor: item.bg }}>
+                      <div className="mb-2 h-3 w-10 rounded-sm border border-[#171717]" style={{ backgroundColor: '#FFE15A' }} />
+                      <div className="grid grid-cols-3 gap-1.5">
+                        <div className="col-span-2 h-8 rounded-md border border-[#171717]" style={{ backgroundColor: item.card }} />
+                        <div className="h-8 rounded-md border border-[#171717] bg-[#5478F5]" />
+                      </div>
+                      <p className="mt-2 text-[10px] font-black" style={{ color: item.text }}>{item.sub}</p>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between text-sm font-black text-ink">
+                      <span className="flex items-center gap-1.5">{item.icon}{item.title}</span>
+                      {active && <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5478F5] text-white"><Check className="h-3 w-3" /></span>}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="border-t-2 border-dashed border-line/25 pt-5">
+            <h3 className="text-sm font-black text-ink">全局强调色</h3>
+            <p className="mt-0.5 text-xs text-muted">影响首页主视觉、主按钮与高亮状态</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              {COLOR_PRESETS.map((preset) => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  title={preset.name}
+                  onClick={() => updateSettings({ accentColor: preset.value })}
+                  className={cn('flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#171717] transition', settings.accentColor.toLowerCase() === preset.value.toLowerCase() ? 'scale-105 ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-card)]' : 'hover:-translate-y-0.5')}
+                  style={{ backgroundColor: preset.value }}
+                >
+                  {settings.accentColor.toLowerCase() === preset.value.toLowerCase() && <Check className="h-4 w-4 text-[#171717] stroke-[3]" />}
+                </button>
+              ))}
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-2.5 py-1.5 text-xs font-bold text-ink">
+                自选色
+                <input type="color" value={settings.accentColor} onChange={(e) => updateSettings({ accentColor: e.target.value.toUpperCase() })} className="h-6 w-8 cursor-pointer border-0 bg-transparent p-0" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* 布局与密度 */}
+        <div className="nb-card space-y-5 p-5 sm:p-6">
+          <div>
+            <h3 className="text-lg font-black text-ink">布局与密度</h3>
+            <p className="text-xs text-muted">根据屏幕尺寸与浏览习惯调整工作区</p>
+          </div>
+
+          <div className="flex items-center justify-between rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+            <div>
+              <p className="text-sm font-black text-ink">折叠侧边栏</p>
+              <p className="mt-0.5 text-xs text-muted">仅保留图标，为内容区让出空间</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={settings.sidebarCollapsed}
+              onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
+              className={cn('flex h-8 w-14 items-center rounded-full border-2 border-[#171717] p-1 transition', settings.sidebarCollapsed ? 'bg-lemon' : 'bg-surface')}
+            >
+              <span className={cn('h-5 w-5 rounded-full border-2 border-[#171717] bg-white transition-transform', settings.sidebarCollapsed && 'translate-x-6')} />
+            </button>
+          </div>
+
+          <div className="rounded-xl border-2 border-line p-4">
+            <p className="text-sm font-black text-ink">布局密度</p>
+            <p className="mt-0.5 text-xs text-muted">紧凑模式会缩短卡片描述并收紧留白</p>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {([
+                { value: 'comfortable', label: '宽松舒适', sub: '适合桌面浏览' },
+                { value: 'compact', label: '紧凑高效', sub: '一屏更多网站' },
+              ] as const).map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => updateSettings({ density: item.value })}
+                  className={cn('rounded-xl border-2 border-line p-3 text-left transition', settings.density === item.value ? 'bg-lemon text-[#171717] shadow-hard-sm' : 'bg-surface text-ink hover:bg-surfaceAlt')}
+                >
+                  <p className="text-sm font-black">{item.label}</p>
+                  <p className="mt-0.5 text-[11px] font-semibold opacity-75">{item.sub}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 首页模块 */}
+      <div className="nb-card p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-black text-ink">首页仪表盘模块</h3>
+            <p className="text-xs text-muted">控制首页各模块的显示状态与排列顺序（欢迎主视觉始终保留）</p>
+          </div>
+          <button type="button" className="nb-btn text-xs" onClick={() => { modules.forEach((m) => !m.visible && setModuleVisible(m.id, true)); toast('已显示全部首页模块'); }}>
+            全部显示
+          </button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {modules.map((item, index) => {
+            const meta = DASHBOARD_MODULE_META.find((m) => m.id === item.id)!;
+            return (
+              <div key={item.id} className={cn('flex items-center gap-3 rounded-xl border-2 border-line p-3.5', item.visible ? 'bg-surface' : 'bg-surfaceAlt/60 opacity-75')}>
+                <button
+                  type="button"
+                  onClick={() => setModuleVisible(item.id, !item.visible)}
+                  className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-line transition', item.visible ? 'bg-lemon text-[#171717]' : 'bg-surface text-muted')}
+                  title={item.visible ? '隐藏模块' : '显示模块'}
+                  aria-label={`${item.visible ? '隐藏' : '显示'}${meta.name}`}
+                >
+                  {item.visible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-ink">{meta.name}</p>
+                  <p className="truncate text-xs text-muted">{meta.description}</p>
+                </div>
+                <button type="button" className="nb-icon-btn h-8 w-8" disabled={index === 0} onClick={() => moveModule(item.id, -1)} title="上移模块"><ArrowUp className="h-3.5 w-3.5" /></button>
+                <button type="button" className="nb-icon-btn h-8 w-8" disabled={index === modules.length - 1} onClick={() => moveModule(item.id, 1)} title="下移模块"><ArrowDown className="h-3.5 w-3.5" /></button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 数据管理 */}
+      <div className="nb-card p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-black text-ink"><HardDrive className="h-5 w-5" />本地数据与备份</h3>
+            <p className="mt-1 text-xs text-muted">当前收录 {websitesCount} 个网站 · {recordsCount} 条访问记录 · 已占用约 {storageSizeKb} KB</p>
+          </div>
+          <span className="nb-tag bg-mint text-[#171717]">SCHEMA V1</span>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+            <p className="text-sm font-black text-ink">导出 JSON 备份</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">完整导出页面、分类、网站、访问记录、外观与首页布局设置。</p>
+            <button type="button" className="nb-btn-accent mt-4" onClick={handleExport}><Download className="h-4 w-4" />立即导出</button>
+          </div>
+          <div className="rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+            <p className="text-sm font-black text-ink">从 JSON 恢复</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">导入前自动检查文件格式、版本与关联关系，二次确认后才覆盖。</p>
+            <button type="button" className="nb-btn mt-4" onClick={triggerImport}><Upload className="h-4 w-4" />选择 JSON 文件</button>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-coral bg-coral/10 p-4">
+          <div>
+            <p className="text-sm font-black text-ink">重置为初始演示数据</p>
+            <p className="text-xs text-muted">恢复默认的四个页面、分类、示例网站与初始外观设置。</p>
+          </div>
+          <button type="button" className="nb-btn-danger" onClick={() => setConfirmReset(true)}><RotateCcw className="h-4 w-4" />重置数据</button>
+        </div>
+      </div>
+
+      {confirmReset && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirmReset(false)}
+          onConfirm={() => {
+            try {
+              resetDemoData();
+              toast('已恢复初始演示数据');
+            } catch (err) {
+              toast(err instanceof Error ? err.message : '重置失败', 'error');
+            }
+            setConfirmReset(false);
+            window.location.hash = '#/';
+          }}
+          title="确定重置为初始数据？"
+          description="当前所有自定义页面、分类、网站和访问记录将被初始演示数据替换。建议在操作前先导出 JSON 备份。"
+          confirmText="确认重置"
+        >
+          <button type="button" className="nb-btn w-full text-xs" onClick={handleExport}><Download className="h-3.5 w-3.5" />先下载当前数据备份</button>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}

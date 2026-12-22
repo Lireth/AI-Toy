@@ -1,0 +1,314 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { Modal } from '../ui/Modal';
+import { SiteIcon } from '../ui/SiteIcon';
+import { useAppStore } from '../../stores/useAppStore';
+import { useToast } from '../ui/Toast';
+import { getDomain, getFaviconUrl, normalizeUrl, titleFromDomain } from '../../utils';
+import { fetchSiteMetadata } from '../../services/metadata';
+
+interface WebsiteModalProps {
+  websiteId?: string;
+  defaultPageId?: string;
+  defaultCategoryId?: string;
+  onClose: () => void;
+}
+
+export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onClose }: WebsiteModalProps) {
+  const pages = useAppStore((s) => s.data.pages);
+  const categories = useAppStore((s) => s.data.categories);
+  const existing = useAppStore((s) => s.data.websites.find((w) => w.id === websiteId));
+  const addWebsite = useAppStore((s) => s.addWebsite);
+  const updateWebsite = useAppStore((s) => s.updateWebsite);
+  const addCategory = useAppStore((s) => s.addCategory);
+  const { toast } = useToast();
+
+  const sortedPages = useMemo(() => [...pages].sort((a, b) => a.order - b.order), [pages]);
+  const initialPageId = existing?.pageId || defaultPageId || sortedPages[0]?.id || '';
+
+  const [url, setUrl] = useState(existing?.url || '');
+  const [name, setName] = useState(existing?.name || '');
+  const [description, setDescription] = useState(existing?.description || '');
+  const [icon, setIcon] = useState(existing?.icon || '');
+  const [pageId, setPageId] = useState(initialPageId);
+  const [categoryId, setCategoryId] = useState(() => {
+    const initialCats = categories.filter((c) => c.pageId === initialPageId).sort((a, b) => a.order - b.order);
+    const candidate = existing?.categoryId || defaultCategoryId;
+    return candidate && initialCats.some((c) => c.id === candidate) ? candidate : initialCats[0]?.id || '';
+  });
+  const [isFavorite, setIsFavorite] = useState(existing?.isFavorite ?? false);
+  const [isPinned, setIsPinned] = useState(existing?.isPinned ?? false);
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [useNewCategory, setUseNewCategory] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'fallback' | 'invalid'>('idle');
+  const [error, setError] = useState('');
+
+  const manualFields = useRef({ name: Boolean(existing), description: Boolean(existing), icon: Boolean(existing) });
+  const requestSeq = useRef(0);
+  const pageCategories = useMemo(
+    () => categories.filter((c) => c.pageId === pageId).sort((a, b) => a.order - b.order),
+    [categories, pageId],
+  );
+
+  useEffect(() => {
+    const normalized = normalizeUrl(url);
+    if (!normalized) {
+      setStatus(url.trim() ? 'invalid' : 'idle');
+      return;
+    }
+    const seq = ++requestSeq.current;
+    const controller = new AbortController();
+    setStatus('loading');
+    const timer = window.setTimeout(async () => {
+      const result = await fetchSiteMetadata(normalized, controller.signal);
+      if (seq !== requestSeq.current || controller.signal.aborted) return;
+      if (!manualFields.current.name) setName(result.title);
+      if (!manualFields.current.description) setDescription(result.description);
+      if (!manualFields.current.icon) setIcon(result.source === 'fallback' ? '' : result.favicon);
+      setStatus(result.source === 'fallback' ? 'fallback' : 'success');
+    }, 850);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [url]);
+
+  const handlePageChange = (nextPageId: string) => {
+    setPageId(nextPageId);
+    const first = categories.filter((c) => c.pageId === nextPageId).sort((a, b) => a.order - b.order)[0];
+    setCategoryId(first?.id || '');
+    setUseNewCategory(!first);
+  };
+
+  const handleSubmit = () => {
+    const normalized = normalizeUrl(url);
+    if (!normalized) {
+      setError('请输入有效的网站 URL，例如 https://example.com');
+      return;
+    }
+    if (!name.trim()) {
+      setError('请填写网站名称，或稍候片刻让系统自动识别');
+      return;
+    }
+    if (!pageId) {
+      setError('请先创建一个一级页面');
+      return;
+    }
+
+    let finalCategoryId = categoryId;
+    if (useNewCategory || !finalCategoryId) {
+      const catName = newCategoryName.trim() || '默认分类';
+      const pageCats = categories.filter((c) => c.pageId === pageId);
+      finalCategoryId = pageCats.length && !useNewCategory
+        ? pageCats[0].id
+        : addCategory({ name: catName, pageId, description: '', color: '#FFE15A' });
+    }
+
+    const payload = {
+      name: name.trim(),
+      url: normalized,
+      icon: icon.trim(),
+      description: description.trim() || `${getDomain(normalized)} 的个人收藏`,
+      pageId,
+      categoryId: finalCategoryId,
+      isFavorite,
+      isPinned,
+    };
+
+    if (existing) {
+      updateWebsite(existing.id, payload);
+      toast(`已保存「${payload.name}」的修改`);
+    } else {
+      addWebsite(payload);
+      toast(`已将「${payload.name}」加入 AI-Toy`);
+    }
+    onClose();
+  };
+
+  const previewUrl = normalizeUrl(url) || 'https://example.com';
+  const previewName = name || titleFromDomain(previewUrl);
+  const previewIcon = icon || getFaviconUrl(previewUrl);
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={existing ? '编辑网站' : '添加新网站'}
+      subtitle="粘贴链接即可自动识别，识别失败也可随时手动修改"
+      eyebrow="RESOURCE CURATOR"
+      accentColor="#FFE15A"
+      maxWidth="max-w-2xl"
+      footer={
+        <>
+          <button type="button" className="nb-btn" onClick={onClose}>取消</button>
+          <button type="button" className="nb-btn-dark" onClick={handleSubmit}>
+            <Check className="h-4 w-4" />
+            {existing ? '保存修改' : '确认收藏'}
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        <div>
+          <label htmlFor="site-url" className="nb-label">网站 URL *</label>
+          <div className="relative">
+            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              id="site-url"
+              data-autofocus
+              className="nb-input pl-10 pr-10 font-mono"
+              placeholder="https://example.com 或直接输入 example.com"
+              value={url}
+              onChange={(e) => {
+                setUrl(e.target.value);
+                setError('');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+            />
+            {status === 'loading' && <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#5478F5]" />}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+            {status === 'loading' && <span className="text-[#5478F5]">正在尝试读取站点标题、图标与描述…</span>}
+            {status === 'success' && (
+              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                <Sparkles className="h-3.5 w-3.5" /> 已自动识别并填充，你可以继续修改
+              </span>
+            )}
+            {status === 'fallback' && (
+              <span className="text-amber-700 dark:text-amber-300">跨域限制无法读取网页信息，已生成域名预览，可手动补充</span>
+            )}
+            {status === 'invalid' && url.trim() && <span className="text-red-600 dark:text-red-300">URL 格式似乎不正确，请检查域名</span>}
+            {status === 'idle' && <span className="text-muted">支持自动补全 https:// 前缀</span>}
+          </div>
+        </div>
+
+        {/* 实时预览 */}
+        <div className="rounded-xl border-2 border-line bg-surfaceAlt p-3.5">
+          <p className="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">LIVE PREVIEW · 卡片预览</p>
+          <div className="flex items-center gap-3 rounded-xl border-2 border-line bg-surface p-3 shadow-hard-sm">
+            <SiteIcon name={previewName} url={previewUrl} icon={previewIcon} accentColor="#FFE15A" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-black text-ink">{name || '网站名称预览'}</p>
+              <p className="mt-0.5 line-clamp-1 text-xs text-muted">{description || '这里会显示网站的简短描述…'}</p>
+              <p className="mt-1 font-mono text-[10px] font-bold text-muted">{getDomain(previewUrl)}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="site-name" className="nb-label">网站名称 *</label>
+            <input
+              id="site-name"
+              className="nb-input"
+              value={name}
+              maxLength={60}
+              placeholder="例如：Unsplash"
+              onChange={(e) => {
+                manualFields.current.name = true;
+                setName(e.target.value);
+              }}
+            />
+          </div>
+          <div>
+            <label htmlFor="site-icon" className="nb-label">网站图标 URL 或 Emoji</label>
+            <div className="flex gap-2">
+              <input
+                id="site-icon"
+                className="nb-input"
+                value={icon}
+                placeholder="留空自动获取，或填 🎨"
+                onChange={(e) => {
+                  manualFields.current.icon = true;
+                  setIcon(e.target.value);
+                }}
+              />
+              <button
+                type="button"
+                className="nb-icon-btn h-[42px] w-[42px]"
+                title="自动重新获取图标"
+                onClick={() => {
+                  manualFields.current.icon = false;
+                  setIcon(getFaviconUrl(previewUrl));
+                  setStatus('success');
+                }}
+              >
+                <Wand2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="site-desc" className="nb-label">简短描述</label>
+          <textarea
+            id="site-desc"
+            className="nb-input resize-none"
+            rows={2}
+            maxLength={160}
+            placeholder="用一句话描述这个网站为什么值得收藏…"
+            value={description}
+            onChange={(e) => {
+              manualFields.current.description = true;
+              setDescription(e.target.value);
+            }}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="site-page" className="nb-label">所属一级页面</label>
+            <select id="site-page" className="nb-input" value={pageId} onChange={(e) => handlePageChange(e.target.value)}>
+              {sortedPages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="site-category" className="nb-label mb-0">所属二级分类 *</label>
+              {pageCategories.length > 0 && (
+                <button
+                  type="button"
+                  className="text-xs font-bold text-[#5478F5] hover:underline"
+                  onClick={() => setUseNewCategory((v) => !v)}
+                >
+                  {useNewCategory ? '选择已有分类' : '+ 新建分类'}
+                </button>
+              )}
+            </div>
+            {useNewCategory || pageCategories.length === 0 ? (
+              <input
+                className="nb-input"
+                placeholder={pageCategories.length === 0 ? '新分类名称（默认：默认分类）' : '输入新分类名称'}
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+              />
+            ) : (
+              <select id="site-category" className="nb-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                {pageCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-3 pt-1">
+          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isFavorite ? 'bg-coral text-[#171717]' : 'bg-surface text-ink'}`}>
+            <input type="checkbox" className="sr-only" checked={isFavorite} onChange={(e) => setIsFavorite(e.target.checked)} />
+            <span>{isFavorite ? '♥' : '♡'}</span> 加入收藏夹
+          </label>
+          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isPinned ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
+            <input type="checkbox" className="sr-only" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
+            <span>★</span> 设为常用网站
+          </label>
+        </div>
+
+        {error && <p className="rounded-lg border-2 border-[#171717] bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
+      </div>
+    </Modal>
+  );
+}

@@ -1,0 +1,43 @@
+import { useHashRoute } from './hooks/useHashRoute';
+import { AppLayout } from './components/layout/AppLayout';
+import { ToastProvider } from './components/ui/Toast';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
+import { DashboardPage } from './pages/DashboardPage';
+import { PageView } from './pages/PageView';
+import { FavoritesPage } from './pages/FavoritesPage';
+import { StatsPage } from './pages/StatsPage';
+import { SettingsPage } from './pages/SettingsPage';
+
+function RoutedView() {
+  const { route } = useHashRoute();
+
+  let content: React.ReactNode;
+  switch (route.name) {
+    case 'page':
+      content = <PageView pageId={route.pageId} />;
+      break;
+    case 'favorites':
+      content = <FavoritesPage />;
+      break;
+    case 'stats':
+      content = <StatsPage />;
+      break;
+    case 'settings':
+      content = <SettingsPage />;
+      break;
+    default:
+      content = <DashboardPage />;
+  }
+
+  return <AppLayout route={route}>{content}</AppLayout>;
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <ToastProvider>
+        <RoutedView />
+      </ToastProvider>
+    </ErrorBoundary>
+  );
+}

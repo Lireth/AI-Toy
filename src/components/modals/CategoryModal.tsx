@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { Check } from 'lucide-react';
+import { Modal } from '../ui/Modal';
+import { useAppStore } from '../../stores/useAppStore';
+import { useToast } from '../ui/Toast';
+import { COLOR_PRESETS } from '../../constants';
+import { cn } from '../../utils';
+
+export function CategoryModal({ categoryId, pageId: defaultPageId, onClose }: { categoryId?: string; pageId?: string; onClose: () => void }) {
+  const pages = useAppStore((s) => s.data.pages);
+  const categories = useAppStore((s) => s.data.categories);
+  const existing = useAppStore((s) => s.data.categories.find((c) => c.id === categoryId));
+  const addCategory = useAppStore((s) => s.addCategory);
+  const updateCategory = useAppStore((s) => s.updateCategory);
+  const { toast } = useToast();
+
+  const sortedPages = [...pages].sort((a, b) => a.order - b.order);
+  const initialPageId = existing?.pageId || defaultPageId || sortedPages[0]?.id || '';
+  const [name, setName] = useState(existing?.name || '');
+  const [description, setDescription] = useState(existing?.description || '');
+  const [color, setColor] = useState(existing?.color || COLOR_PRESETS[3].value);
+  const [pageId, setPageId] = useState(initialPageId);
+  const [error, setError] = useState('');
+
+  const submit = () => {
+    if (!name.trim()) {
+      setError('分类名称不能为空');
+      return;
+    }
+    const duplicate = categories.some((c) => c.pageId === pageId && c.id !== categoryId && c.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (duplicate) {
+      setError('该页面下已存在同名分类，请换一个名称');
+      return;
+    }
+    if (existing) {
+      updateCategory(existing.id, { name: name.trim(), description: description.trim(), color });
+      toast(`分类「${name.trim()}」已更新`);
+    } else {
+      addCategory({ name: name.trim(), description: description.trim(), color, pageId });
+      toast(`已创建分类「${name.trim()}」`);
+    }
+    onClose();
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={existing ? '编辑二级分类' : '新建二级分类'}
+      subtitle="在同一主题下整理细分资源"
+      eyebrow="SUB COLLECTION"
+      accentColor={color}
+      maxWidth="max-w-lg"
+      footer={
+        <>
+          <button type="button" className="nb-btn" onClick={onClose}>取消</button>
+          <button type="button" className="nb-btn-dark" onClick={submit}><Check className="h-4 w-4" />保存分类</button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div>
+          <label htmlFor="cat-name" className="nb-label">分类名称 *</label>
+          <input id="cat-name" data-autofocus className="nb-input" maxLength={24} value={name} placeholder="例如：AI 绘图、无损音乐、配色工具" onChange={(e) => { setName(e.target.value); setError(''); }} />
+        </div>
+        <div>
+          <label htmlFor="cat-desc" className="nb-label">分类描述</label>
+          <input id="cat-desc" className="nb-input" maxLength={60} value={description} placeholder="可选，简短说明分类用途" onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="cat-page" className="nb-label">所属一级页面</label>
+          <select id="cat-page" className="nb-input disabled:opacity-60" disabled={Boolean(existing)} value={pageId} onChange={(e) => setPageId(e.target.value)}>
+            {sortedPages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <p className="nb-label">分类标签色</p>
+          <div className="flex flex-wrap gap-2.5">
+            {COLOR_PRESETS.map((preset) => (
+              <button
+                key={preset.value}
+                type="button"
+                title={preset.name}
+                onClick={() => setColor(preset.value)}
+                className={cn('h-8 w-8 rounded-lg border-2 border-[#171717]', color.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-card)]')}
+                style={{ backgroundColor: preset.value }}
+              />
+            ))}
+          </div>
+        </div>
+        {error && <p className="text-xs font-bold text-red-500">{error}</p>}
+      </div>
+    </Modal>
+  );
+}

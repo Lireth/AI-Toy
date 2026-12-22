@@ -1,0 +1,79 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
+import { cn } from '../../utils';
+
+interface ModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  subtitle?: string;
+  eyebrow?: string;
+  accentColor?: string;
+  maxWidth?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+}
+
+export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, maxWidth = 'max-w-xl', children, footer }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const timer = window.setTimeout(() => {
+      const autofocus = panelRef.current?.querySelector<HTMLElement>('[data-autofocus]');
+      const firstInput = panelRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select, button');
+      (autofocus || firstInput)?.focus();
+    }, 30);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearTimeout(timer);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="absolute inset-0 bg-[#171717]/55 backdrop-blur-[2px] animate-fade-up" onMouseDown={onClose} />
+      <div
+        ref={panelRef}
+        className={cn(
+          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#171717] bg-surface text-ink shadow-[8px_8px_0_#171717] animate-pop-in',
+          maxWidth,
+        )}
+      >
+        <div className="flex items-start gap-3 border-b-2 border-line px-5 py-4 sm:px-6" style={accentColor ? { backgroundColor: accentColor } : undefined}>
+          <div className="min-w-0 flex-1">
+            {eyebrow && <p className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest opacity-80">{eyebrow}</p>}
+            <h2 className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', accentColor ? 'text-[#171717]' : 'text-ink')}>{title}</h2>
+            {subtitle && <p className="mt-1 text-xs font-medium text-muted sm:text-sm" style={accentColor ? { color: '#2D2A24' } : undefined}>{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className={cn('nb-icon-btn h-9 w-9 shrink-0', accentColor && 'bg-[#FFFFFF] text-[#171717] border-[#171717]')}
+            aria-label="关闭弹窗"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-line bg-surfaceAlt px-5 py-3.5 sm:px-6">{footer}</div>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
