@@ -1,0 +1,127 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #F7F3E8;
+  --bg-card: #FFFFFF;
+  --bg-alt: #EFE8D8;
+  --text-main: #171717;
+  --text-muted: #625E54;
+  --border-color: #171717;
+  --accent-color: #FFE15A;
+  color-scheme: light;
+}
+
+html.dark {
+  --bg-page: #191B23;
+  --bg-card: #252834;
+  --bg-alt: #2E3240;
+  --text-main: #F5F1E6;
+  --text-muted: #B3B7C4;
+  --border-color: #0B0C10;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-main);
+  font-family: theme('fontFamily.sans');
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .2s ease, color .2s ease;
+}
+
+::selection {
+  background: var(--accent-color);
+  color: #171717;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #171717 transparent;
+}
+
+html.dark * {
+  scrollbar-color: #4B5164 transparent;
+}
+
+:focus-visible {
+  outline: 3px solid #5478F5;
+  outline-offset: 2px;
+}
+
+@layer components {
+  .nb-card {
+    @apply bg-surface text-ink border-2 border-line rounded-2xl shadow-hard;
+  }
+
+  .nb-card-flat {
+    @apply bg-surface text-ink border-2 border-line rounded-2xl;
+  }
+
+  .nb-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface px-3.5 py-2 text-sm font-bold text-ink shadow-hard-sm transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  .nb-btn-accent {
+    background-color: var(--accent-color);
+    color: #171717;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-line px-4 py-2 text-sm font-bold shadow-hard-sm transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  .nb-btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-line bg-[#171717] px-4 py-2 text-sm font-bold text-[#FFFFFF] shadow-hard-sm transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  .nb-btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#171717] bg-coral px-4 py-2 text-sm font-bold text-[#171717] shadow-hard-sm transition-all duration-150 select-none disabled:opacity-50 disabled:pointer-events-none hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none;
+  }
+
+  .nb-icon-btn {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-line bg-surface text-ink transition-all duration-150 hover:bg-surfaceAlt active:translate-y-0.5;
+  }
+
+  .nb-input {
+    @apply w-full rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 text-sm font-medium text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-[#5478F5];
+  }
+
+  .nb-label {
+    @apply block text-xs font-extrabold uppercase tracking-wider text-ink mb-1.5;
+  }
+
+  .nb-tag {
+    @apply inline-flex items-center gap-1 rounded-md border-2 border-line px-2 py-0.5 text-[11px] font-extrabold leading-4;
+  }
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgba(23, 23, 23, 0.2) 1.4px, transparent 1.4px);
+  background-size: 16px 16px;
+}
+
+.dot-grid-dark {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.4px, transparent 1.4px);
+  background-size: 16px 16px;
+}
+
+.stripes {
+  background-image: repeating-linear-gradient(-45deg, transparent, transparent 8px, rgba(23, 23, 23, 0.06) 8px, rgba(23, 23, 23, 0.06) 16px);
+}
+
+[data-density='compact'] .density-pad {
+  padding: 0.85rem;
+}
+
+.density-pad {
+  padding: 1.15rem;
+}
+
+/* Recharts 样式清理 */
+.recharts-wrapper text {
+  font-family: theme('fontFamily.sans');
+}
