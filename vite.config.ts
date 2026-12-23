@@ -1,12 +1,87 @@
-import { defineConfig } from 'vite';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+
+const WORKSPACE_FILE = resolve(__dirname, 'src/data/workspace.json');
+const WRITEBACK_ENDPOINT = '/__dev/workspace';
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+function isWorkspacePayload(payload: unknown): boolean {
+  if (typeof payload !== 'object' || payload === null) return false;
+  const record = payload as Record<string, unknown>;
+  if (record.app !== 'AI-Toy' || record.version !== 1) return false;
+  const data = record.data as Record<string, unknown> | undefined;
+  if (typeof data !== 'object' || data === null) return false;
+  return ['pages', 'categories', 'websites', 'visitRecords'].every((key) => Array.isArray(data[key]));
+}
+
+/** 本地开发时把界面变更回写到 src/data/workspace.json，供 git 推送后由 EdgeOne 部署生效 */
+function workspaceWritebackPlugin(): Plugin {
+  return {
+    name: 'ai-toy-workspace-writeback',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(WRITEBACK_ENDPOINT, (req, res) => {
+        const send = (status: number, body: Record<string, unknown>) => {
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify(body));
+        };
+
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'Method Not Allowed' });
+        if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress ?? '')) {
+          return send(403, { ok: false, error: '只允许本机访问回写接口' });
+        }
+
+        const chunks: Buffer[] = [];
+        let size = 0;
+        let aborted = false;
+        req.on('data', (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > MAX_BODY_BYTES) {
+            aborted = true;
+            send(413, { ok: false, error: '数据体积超出限制' });
+            req.destroy();
+            return;
+          }
+          chunks.push(chunk);
+        });
+        req.on('error', (error) => {
+          if (!aborted) send(500, { ok: false, error: String(error) });
+        });
+        req.on('end', () => {
+          if (aborted) return;
+          let payload: unknown;
+          try {
+            payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          } catch {
+            return send(400, { ok: false, error: '请求体不是有效的 JSON' });
+          }
+          if (!isWorkspacePayload(payload)) {
+            return send(400, { ok: false, error: '数据格式不符合 AI-Toy 快照约定' });
+          }
+          const content = `${JSON.stringify(payload, null, 2)}\n`;
+          writeFile(WORKSPACE_FILE, content, 'utf8')
+            .then(() => send(200, { ok: true, path: WORKSPACE_FILE }))
+            .catch((error: unknown) => send(500, { ok: false, error: String(error) }));
+        });
+      });
+    },
+  };
+}
 
 export default defineConfig({
   base: './',
-  plugins: [react()],
+  plugins: [react(), workspaceWritebackPlugin()],
   server: {
     host: true,
     port: 5173,
+    watch: {
+      // 回写 workspace.json 时不要让开发服务器整页刷新
+      ignored: ['**/src/data/workspace.json'],
+    },
   },
   build: {
     rollupOptions: {
