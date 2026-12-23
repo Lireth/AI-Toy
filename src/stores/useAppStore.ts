@@ -16,7 +16,7 @@ import { DATA_VERSION, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
 import { loadAppData, saveAppData, validateAppData } from '../services/storage';
 import { fetchGlobalStats, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
-import { createId, normalizeUrl } from '../utils';
+import { createId, formatDateTime, normalizeUrl } from '../utils';
 
 export interface AppStore {
   data: AppData;
@@ -81,10 +81,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   recoveredFromError: initialLoad.recoveredFromError,
 
   addPage: (input) => {
-    const id = createId('page');
+    const id = createId('page', get().data.pages.map((p) => p.id));
     set(({ data }) => {
       const maxOrder = data.pages.reduce((max, p) => Math.max(max, p.order), -1);
-      const page: Page = { ...input, id, order: maxOrder + 1, createdAt: Date.now() };
+      const page: Page = { ...input, id, order: maxOrder + 1, createdAt: formatDateTime() };
       return { data: { ...data, pages: [...data.pages, page] } };
     });
     return id;
@@ -118,11 +118,11 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   addCategory: (input) => {
-    const id = createId('cat');
+    const id = createId('cat', get().data.categories.map((c) => c.id));
     set(({ data }) => {
       const siblings = data.categories.filter((c) => c.pageId === input.pageId);
       const maxOrder = siblings.reduce((max, c) => Math.max(max, c.order), -1);
-      const category: Category = { ...input, id, order: maxOrder + 1, createdAt: Date.now() };
+      const category: Category = { ...input, id, order: maxOrder + 1, createdAt: formatDateTime() };
       return { data: { ...data, categories: [...data.categories, category] } };
     });
     return id;
@@ -186,7 +186,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   addWebsite: (input) => {
-    const id = createId('web');
+    const id = createId('web', get().data.websites.map((w) => w.id));
     const url = normalizeUrl(input.url) || input.url;
     set(({ data }) => {
       const category = data.categories.find((c) => c.id === input.categoryId);
@@ -200,7 +200,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         url,
         pageId,
         order: maxOrder + 1,
-        createdAt: Date.now(),
+        createdAt: formatDateTime(),
         lastVisitedAt: null,
         visitCount: 0,
       };
@@ -280,7 +280,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const target = get().data.websites.find((w) => w.id === id);
     if (!target) return;
     const record: VisitRecord = {
-      id: createId('visit'),
+      id: createId('visit', get().data.visitRecords.map((r) => r.id)),
       websiteId: id,
       pageId: target.pageId,
       categoryId: target.categoryId,

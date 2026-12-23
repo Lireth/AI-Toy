@@ -1,6 +1,6 @@
 import type { AppData, Category, DashboardLayout, Page, UserSettings, Website } from '../types';
 import { COLOR_PRESETS, DATA_VERSION, DASHBOARD_MODULE_META } from '../constants';
-import { createId } from '../utils';
+import { createId, formatDateTime } from '../utils';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'light',
@@ -24,10 +24,10 @@ interface SeedSite {
 export function createInitialData(includeDemo = true): AppData {
   const now = Date.now();
   const pages: Page[] = [
-    { id: 'page_novel', name: '小说', icon: 'BookOpen', description: '从网文连载到经典出版，随时坠入另一个世界。', color: '#FFE15A', order: 0, createdAt: now },
-    { id: 'page_music', name: '音乐', icon: 'Music', description: '流媒体、无损下载与创作工具的声音据点。', color: '#FF746C', order: 1, createdAt: now },
-    { id: 'page_image', name: '图像', icon: 'Image', description: '灵感图库、AI 绘图与设计素材的视觉仓库。', color: '#5478F5', order: 2, createdAt: now },
-    { id: 'page_video', name: '视频', icon: 'Film', description: '影视平台、独立短片与视频创作灵感来源。', color: '#A8DDB5', order: 3, createdAt: now },
+    { id: 'page_001', name: '小说', icon: 'BookOpen', description: '从网文连载到经典出版，随时坠入另一个世界。', color: '#FFE15A', order: 0, createdAt: formatDateTime(now) },
+    { id: 'page_002', name: '音乐', icon: 'Music', description: '流媒体、无损下载与创作工具的声音据点。', color: '#FF746C', order: 1, createdAt: formatDateTime(now) },
+    { id: 'page_003', name: '图像', icon: 'Image', description: '灵感图库、AI 绘图与设计素材的视觉仓库。', color: '#5478F5', order: 2, createdAt: formatDateTime(now) },
+    { id: 'page_004', name: '视频', icon: 'Film', description: '影视平台、独立短片与视频创作灵感来源。', color: '#A8DDB5', order: 3, createdAt: formatDateTime(now) },
   ];
 
   const categoryDefs = [
@@ -46,13 +46,13 @@ export function createInitialData(includeDemo = true): AppData {
   ] as const;
 
   const categories: Category[] = categoryDefs.map(([name, description, color], index) => ({
-    id: `cat_${index + 1}`,
+    id: `cat_${String(index + 1).padStart(3, '0')}`,
     pageId: pages[Math.floor(index / 3)].id,
     name,
     description,
     color,
     order: index % 3,
-    createdAt: now - (categoryDefs.length - index) * 60_000,
+    createdAt: formatDateTime(now - (categoryDefs.length - index) * 60_000),
   }));
 
   const siteDefs: Array<{ categoryIndex: number; items: SeedSite[] }> = [
@@ -117,7 +117,7 @@ export function createInitialData(includeDemo = true): AppData {
     const category = categories[group.categoryIndex];
     for (const item of group.items) {
       websites.push({
-        id: createId('web'),
+        id: createId('web', websites.map((w) => w.id)),
         name: item.name,
         url: item.url,
         icon: '',
@@ -126,7 +126,7 @@ export function createInitialData(includeDemo = true): AppData {
         categoryId: category.id,
         isPinned: Boolean(item.isPinned),
         order: order++,
-        createdAt: now - (40 - order) * 3_600_000,
+        createdAt: formatDateTime(now - (40 - order) * 3_600_000),
         lastVisitedAt: null,
         visitCount: 0,
       });

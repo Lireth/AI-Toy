@@ -35,7 +35,7 @@ export function DashboardPage() {
   const totalVisits = websites.reduce((sum, w) => sum + w.visitCount, 0);
   const frequent = websites.filter((w) => w.isPinned).sort((a, b) => a.order - b.order);
   const recent = websites.filter((w) => w.lastVisitedAt).sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)).slice(0, 6);
-  const added = [...websites].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
+  const added = [...websites].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
 
   const openRandom = () => {
     if (!websites.length) {

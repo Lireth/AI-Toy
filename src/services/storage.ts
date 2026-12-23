@@ -1,7 +1,7 @@
-import type { AppData, Category, Page, Website } from '../types';
+import type { AppData, Category, Page, VisitRecord, Website } from '../types';
 import { CORRUPT_BACKUP_KEY, DATA_VERSION, DASHBOARD_MODULE_META, IS_LOCAL_DEV, MAX_VISIT_RECORDS, STORAGE_KEY } from '../constants';
 import { createInitialData, DEFAULT_DASHBOARD_LAYOUT } from './seed';
-import { normalizeUrl } from '../utils';
+import { formatDateTime, isValidDateTimeString, normalizeUrl } from '../utils';
 import workspaceSnapshot from '../data/workspace.json';
 
 const DEV_WRITEBACK_ENDPOINT = '/__dev/workspace';
@@ -53,6 +53,32 @@ function assertNumber(value: unknown, field: string): asserts value is number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`字段 ${field} 格式不正确`);
 }
 
+function normalizeCreatedAt(value: unknown, field: string): string {
+  if (typeof value === 'number' && Number.isFinite(value)) return formatDateTime(value);
+  if (typeof value === 'string' && isValidDateTimeString(value)) return value;
+  throw new Error(`字段 ${field} 格式不正确`);
+}
+
+function normalizeSequentialIds<T extends { id: string }>(
+  items: T[],
+  prefix: string,
+): { items: T[]; idMap: Map<string, string> } {
+  const pattern = new RegExp(`^${prefix}_(\\d+)$`);
+  let max = 0;
+  for (const item of items) {
+    const matched = pattern.exec(item.id);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  const idMap = new Map<string, string>();
+  const normalized = items.map((item) => {
+    if (pattern.test(item.id)) return item;
+    const nextId = `${prefix}_${String(++max).padStart(3, '0')}`;
+    idMap.set(item.id, nextId);
+    return { ...item, id: nextId };
+  });
+  return { items: normalized, idMap };
+}
+
 export function validateAppData(raw: unknown): AppData {
   if (!isRecord(raw)) throw new Error('备份文件内容必须是 JSON 对象');
   if (raw.version !== DATA_VERSION) {
@@ -65,7 +91,7 @@ export function validateAppData(raw: unknown): AppData {
     throw new Error('备份缺少设置或首页布局信息');
   }
 
-  const pages: Page[] = (raw.pages as unknown[]).map((item, i) => {
+  const rawPages: Page[] = (raw.pages as unknown[]).map((item, i) => {
     if (!isRecord(item)) throw new Error(`第 ${i + 1} 个页面数据无效`);
     assertString(item.id, 'page.id');
     assertString(item.name, 'page.name');
@@ -74,14 +100,21 @@ export function validateAppData(raw: unknown): AppData {
     assertString(item.description, 'page.description');
     assertString(item.color, 'page.color');
     assertNumber(item.order, 'page.order');
-    assertNumber(item.createdAt, 'page.createdAt');
-    return item as unknown as Page;
+    return {
+      id: item.id,
+      name: item.name,
+      icon: item.icon,
+      description: item.description,
+      color: item.color,
+      order: item.order,
+      createdAt: normalizeCreatedAt(item.createdAt, 'page.createdAt'),
+    };
   });
+  if (new Set(rawPages.map((p) => p.id)).size !== rawPages.length) throw new Error('一级页面存在重复 ID');
+  const { items: pages, idMap: pageIdMap } = normalizeSequentialIds(rawPages, 'page');
+  const rawPageIds = new Set(rawPages.map((p) => p.id));
 
-  const pageIds = new Set(pages.map((p) => p.id));
-  if (pageIds.size !== pages.length) throw new Error('一级页面存在重复 ID');
-
-  const categories: Category[] = (raw.categories as unknown[]).map((item, i) => {
+  const rawCategories: Category[] = (raw.categories as unknown[]).map((item, i) => {
     if (!isRecord(item)) throw new Error(`第 ${i + 1} 个分类数据无效`);
     assertString(item.id, 'category.id');
     assertString(item.pageId, 'category.pageId');
@@ -89,15 +122,28 @@ export function validateAppData(raw: unknown): AppData {
     assertString(item.description, 'category.description');
     assertString(item.color, 'category.color');
     assertNumber(item.order, 'category.order');
-    assertNumber(item.createdAt, 'category.createdAt');
-    if (!pageIds.has(item.pageId)) throw new Error(`分类「${item.name}」所属的一级页面不存在`);
-    return item as unknown as Category;
+    if (!rawPageIds.has(item.pageId)) throw new Error(`分类「${item.name}」所属的一级页面不存在`);
+    return {
+      id: item.id,
+      pageId: item.pageId,
+      name: item.name,
+      description: item.description,
+      color: item.color,
+      order: item.order,
+      createdAt: normalizeCreatedAt(item.createdAt, 'category.createdAt'),
+    };
   });
+  if (new Set(rawCategories.map((c) => c.id)).size !== rawCategories.length) throw new Error('二级分类存在重复 ID');
+  const { items: normalizedCategories, idMap: categoryIdMap } = normalizeSequentialIds(rawCategories, 'cat');
+  const categories: Category[] = normalizedCategories.map((c) => ({
+    ...c,
+    pageId: pageIdMap.get(c.pageId) ?? c.pageId,
+  }));
 
   const categoryMap = new Map(categories.map((c) => [c.id, c]));
   if (categoryMap.size !== categories.length) throw new Error('二级分类存在重复 ID');
 
-  const websites: Website[] = (raw.websites as unknown[]).map((item, i) => {
+  const rawWebsites: Website[] = (raw.websites as unknown[]).map((item, i) => {
     if (!isRecord(item)) throw new Error(`第 ${i + 1} 个网站数据无效`);
     assertString(item.id, 'website.id');
     assertString(item.name, 'website.name');
@@ -107,12 +153,13 @@ export function validateAppData(raw: unknown): AppData {
     assertString(item.pageId, 'website.pageId');
     assertString(item.categoryId, 'website.categoryId');
     if (!item.name.trim() || !normalizeUrl(item.url)) throw new Error(`网站「${item.name}」的名称或 URL 无效`);
-    const category = categoryMap.get(item.categoryId);
-    if (!category || category.pageId !== item.pageId) {
+    const pageId = pageIdMap.get(item.pageId) ?? item.pageId;
+    const categoryId = categoryIdMap.get(item.categoryId) ?? item.categoryId;
+    const category = categoryMap.get(categoryId);
+    if (!category || category.pageId !== pageId) {
       throw new Error(`网站「${item.name}」的页面与分类关联不一致`);
     }
     assertNumber(item.order, 'website.order');
-    assertNumber(item.createdAt, 'website.createdAt');
     assertNumber(item.visitCount, 'website.visitCount');
     return {
       id: item.id,
@@ -120,25 +167,32 @@ export function validateAppData(raw: unknown): AppData {
       url: normalizeUrl(item.url)!,
       icon: item.icon,
       description: item.description,
-      pageId: item.pageId,
-      categoryId: item.categoryId,
+      pageId,
+      categoryId,
       isPinned: Boolean(item.isPinned),
       order: item.order,
-      createdAt: item.createdAt,
+      createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
       visitCount: item.visitCount,
     };
   });
+  if (new Set(rawWebsites.map((w) => w.id)).size !== rawWebsites.length) throw new Error('网站存在重复 ID');
+  const { items: websites, idMap: websiteIdMap } = normalizeSequentialIds(rawWebsites, 'web');
 
-  const websiteIds = new Set(websites.map((w) => w.id));
-  if (websiteIds.size !== websites.length) throw new Error('网站存在重复 ID');
-
-  for (const item of raw.visitRecords as unknown[]) {
+  const rawVisitRecords: VisitRecord[] = (raw.visitRecords as unknown[]).map((item) => {
     if (!isRecord(item)) throw new Error('访问记录格式无效');
     assertString(item.id, 'record.id');
     assertString(item.websiteId, 'record.websiteId');
     assertNumber(item.visitedAt, 'record.visitedAt');
-  }
+    return {
+      id: item.id,
+      websiteId: websiteIdMap.get(item.websiteId) ?? item.websiteId,
+      pageId: typeof item.pageId === 'string' ? (pageIdMap.get(item.pageId) ?? item.pageId) : '',
+      categoryId: typeof item.categoryId === 'string' ? (categoryIdMap.get(item.categoryId) ?? item.categoryId) : '',
+      visitedAt: item.visitedAt,
+    };
+  });
+  const { items: visitRecords } = normalizeSequentialIds(rawVisitRecords, 'visit');
 
   const settingsRaw = raw.settings;
   assertString(settingsRaw.accentColor, 'settings.accentColor');
@@ -158,7 +212,7 @@ export function validateAppData(raw: unknown): AppData {
     pages: [...pages].sort((a, b) => a.order - b.order),
     categories,
     websites,
-    visitRecords: (raw.visitRecords as AppData['visitRecords']).slice(-MAX_VISIT_RECORDS),
+    visitRecords: visitRecords.slice(-MAX_VISIT_RECORDS),
     settings: {
       theme: settingsRaw.theme === 'dark' ? 'dark' : 'light',
       accentColor: settingsRaw.accentColor,
