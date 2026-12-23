@@ -41,6 +41,15 @@ function scheduleDevWorkspaceWriteback(data: AppData): void {
   }, DEV_WRITEBACK_DELAY);
 }
 
+function loadWorkspaceSnapshot(): AppData | null {
+  try {
+    return parseExportPayload(workspaceSnapshot);
+  } catch (error) {
+    console.warn('[AI-Toy] 数据快照校验失败，已忽略 workspace.json 快照', error);
+    return null;
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -247,24 +256,27 @@ export function saveAppData(data: AppData, syncDevFile = true): boolean {
 }
 
 export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
+  const snapshot = loadWorkspaceSnapshot();
   if (!IS_LOCAL_DEV) {
     // 部署版本：数据固化在构建产物中，不读写 localStorage，确保所有访问者看到同一份完整导航
-    try {
-      return { data: parseExportPayload(workspaceSnapshot), recoveredFromError: false };
-    } catch (error) {
-      console.warn('[AI-Toy] 部署数据快照校验失败，已回退到初始演示数据', error);
-      return { data: createInitialData(true), recoveredFromError: false };
-    }
+    if (snapshot) return { data: snapshot, recoveredFromError: false };
+    console.warn('[AI-Toy] 部署数据快照校验失败，已回退到初始演示数据');
+    return { data: createInitialData(true), recoveredFromError: false };
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      const initial = createInitialData(true);
+      const initial = snapshot ?? createInitialData(true);
       saveAppData(initial, false);
       return { data: initial, recoveredFromError: false };
     }
     const parsed: unknown = JSON.parse(raw);
     const validated = validateAppData(parsed);
+    // 本地开发时 workspace.json 可能被 MCP 或手动编辑更新，快照更新则以快照为准并同步回 localStorage
+    if (snapshot && snapshot.updatedAt > validated.updatedAt) {
+      saveAppData(snapshot, false);
+      return { data: snapshot, recoveredFromError: false };
+    }
     return { data: validated, recoveredFromError: false };
   } catch (error) {
     console.warn('[AI-Toy] 本地数据读取失败，已使用初始数据并备份原始内容', error);
