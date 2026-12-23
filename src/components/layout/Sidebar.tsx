@@ -81,18 +81,20 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
         {!collapsed && (
           <div className="mb-2 mt-5 flex items-center justify-between px-2">
             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">资源空间</span>
-            <div className="flex items-center gap-1">
-              <button type="button" onClick={() => setManageOpen(true)} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="管理/排序一级页面">
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-              </button>
-              <button type="button" onClick={() => { closeMobile(); openPageModal(); }} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="新建一级页面">
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
+            {IS_LOCAL_DEV && (
+              <div className="flex items-center gap-1">
+                <button type="button" onClick={() => setManageOpen(true)} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="管理/排序一级页面">
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </button>
+                <button type="button" onClick={() => { closeMobile(); openPageModal(); }} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="新建一级页面">
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
         )}
 
-        {collapsed && (
+        {collapsed && IS_LOCAL_DEV && (
           <div className="my-3 flex justify-center">
             <button type="button" onClick={() => openPageModal()} className="rounded-lg border-2 border-dashed border-line p-1.5 text-muted hover:text-ink" title="新建一级页面">
               <Plus className="h-4 w-4" />
@@ -129,7 +131,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
           );
         })}
 
-        {sortedPages.length === 0 && !collapsed && (
+        {sortedPages.length === 0 && !collapsed && IS_LOCAL_DEV && (
           <button type="button" onClick={() => openPageModal()} className="w-full rounded-xl border-2 border-dashed border-line px-3 py-3 text-xs font-bold text-muted hover:bg-surface">
             + 创建你的第一个分类页面
           </button>
@@ -163,7 +165,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
         )}
       </div>
 
-      {manageOpen && (
+      {IS_LOCAL_DEV && manageOpen && (
         <ManagePagesModal
           onClose={() => setManageOpen(false)}
           onAddPage={() => {

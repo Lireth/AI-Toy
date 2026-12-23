@@ -47,12 +47,18 @@ export const useUiStore = create<UiStore>()((set) => ({
   setSearchOpen: (open) => set({ searchOpen: open }),
   setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
   openWebsiteModal: (options) => {
-    if (!IS_LOCAL_DEV && !options?.websiteId) return;
+    if (!IS_LOCAL_DEV) return;
     set({ websiteModal: { open: true, ...options } });
   },
   closeWebsiteModal: () => set({ websiteModal: null }),
-  openPageModal: (options) => set({ pageModal: { open: true, ...options } }),
+  openPageModal: (options) => {
+    if (!IS_LOCAL_DEV) return;
+    set({ pageModal: { open: true, ...options } });
+  },
   closePageModal: () => set({ pageModal: null }),
-  openCategoryModal: (options) => set({ categoryModal: { open: true, ...options } }),
+  openCategoryModal: (options) => {
+    if (!IS_LOCAL_DEV) return;
+    set({ categoryModal: { open: true, ...options } });
+  },
   closeCategoryModal: () => set({ categoryModal: null }),
 }));

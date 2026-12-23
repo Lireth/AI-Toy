@@ -4,6 +4,7 @@ import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@d
 import { CSS } from '@dnd-kit/utilities';
 import type { Website } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
+import { IS_LOCAL_DEV } from '../../constants';
 import { WebsiteCard } from './WebsiteCard';
 
 function SortableItem({ website, accentColor, showCategory, compact, enabled }: { website: Website; accentColor?: string; showCategory?: boolean; compact?: boolean; enabled: boolean }) {
@@ -47,6 +48,7 @@ export function SortableWebsiteGrid({
   const reorderWebsites = useAppStore((s) => s.reorderWebsites);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const ids = websites.map((w) => w.id);
+  const sortable = IS_LOCAL_DEV && enabled;
 
   if (!websites.length) return <>{emptyState}</>;
 
@@ -65,7 +67,7 @@ export function SortableWebsiteGrid({
     <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}), 1fr))` }}>
       {websites.map((website) => {
         const accentColor = pages.find((p) => p.id === website.pageId)?.color || '#FFE15A';
-        return enabled ? (
+        return sortable ? (
           <SortableItem key={website.id} website={website} accentColor={accentColor} showCategory={showCategory} compact={compact} enabled />
         ) : (
           <WebsiteCard key={website.id} website={website} accentColor={accentColor} showCategory={showCategory} compact={compact} sortableEnabled={false} />
@@ -74,7 +76,7 @@ export function SortableWebsiteGrid({
     </div>
   );
 
-  if (!enabled) return grid;
+  if (!sortable) return grid;
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
