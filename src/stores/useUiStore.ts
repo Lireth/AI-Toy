@@ -22,7 +22,6 @@ interface UiStore {
   websiteModal: (WebsiteModalOptions & { open: boolean }) | null;
   pageModal: (PageModalOptions & { open: boolean }) | null;
   categoryModal: (CategoryModalOptions & { open: boolean }) | null;
-  profileOpen: boolean;
   importRequestCount: number;
 
   triggerImport: () => void;
@@ -34,7 +33,6 @@ interface UiStore {
   closePageModal: () => void;
   openCategoryModal: (options?: CategoryModalOptions) => void;
   closeCategoryModal: () => void;
-  setProfileOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiStore>()((set) => ({
@@ -43,7 +41,6 @@ export const useUiStore = create<UiStore>()((set) => ({
   websiteModal: null,
   pageModal: null,
   categoryModal: null,
-  profileOpen: false,
   importRequestCount: 0,
 
   triggerImport: () => set((s) => ({ importRequestCount: s.importRequestCount + 1 })),
@@ -58,5 +55,4 @@ export const useUiStore = create<UiStore>()((set) => ({
   closePageModal: () => set({ pageModal: null }),
   openCategoryModal: (options) => set({ categoryModal: { open: true, ...options } }),
   closeCategoryModal: () => set({ categoryModal: null }),
-  setProfileOpen: (open) => set({ profileOpen: open }),
 }));

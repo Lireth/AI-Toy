@@ -49,7 +49,6 @@ export function searchWebsites(
     }
     if (matched) {
       if (website.isPinned) score += 6;
-      if (website.isFavorite) score += 4;
       results.push({ website, page, category, score });
     }
   }

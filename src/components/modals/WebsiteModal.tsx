@@ -36,7 +36,6 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     const candidate = existing?.categoryId || defaultCategoryId;
     return candidate && initialCats.some((c) => c.id === candidate) ? candidate : initialCats[0]?.id || '';
   });
-  const [isFavorite, setIsFavorite] = useState(existing?.isFavorite ?? false);
   const [isPinned, setIsPinned] = useState(existing?.isPinned ?? false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [useNewCategory, setUseNewCategory] = useState(false);
@@ -109,10 +108,9 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
       name: name.trim(),
       url: normalized,
       icon: icon.trim(),
-      description: description.trim() || `${getDomain(normalized)} 的个人收藏`,
+      description: description.trim() || `${getDomain(normalized)} 导航入口`,
       pageId,
       categoryId: finalCategoryId,
-      isFavorite,
       isPinned,
     };
 
@@ -297,10 +295,6 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
-          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isFavorite ? 'bg-coral text-[#171717]' : 'bg-surface text-ink'}`}>
-            <input type="checkbox" className="sr-only" checked={isFavorite} onChange={(e) => setIsFavorite(e.target.checked)} />
-            <span>{isFavorite ? '♥' : '♡'}</span> 加入收藏夹
-          </label>
           <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isPinned ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
             <input type="checkbox" className="sr-only" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
             <span>★</span> 设为常用网站

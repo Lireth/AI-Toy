@@ -7,7 +7,6 @@ import {
   Edit3,
   FolderInput,
   GripVertical,
-  Heart,
   MoreHorizontal,
   Pin,
   Trash2,
@@ -49,7 +48,6 @@ export function WebsiteCard({
   const pages = useAppStore((s) => s.data.pages);
   const categories = useAppStore((s) => s.data.categories);
   const density = useAppStore((s) => s.data.settings.density);
-  const toggleFavorite = useAppStore((s) => s.toggleFavorite);
   const togglePinned = useAppStore((s) => s.togglePinned);
   const moveWebsiteCategory = useAppStore((s) => s.moveWebsiteCategory);
   const deleteWebsite = useAppStore((s) => s.deleteWebsite);
@@ -107,15 +105,6 @@ export function WebsiteCard({
 
         <div className="flex items-center justify-between gap-1 border-t-2 border-line/10 px-3 py-2">
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => toggleFavorite(website.id)}
-              className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', website.isFavorite ? 'bg-coral text-[#171717]' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
-              title={website.isFavorite ? '取消收藏' : '加入收藏夹'}
-              aria-label={website.isFavorite ? '取消收藏' : '加入收藏夹'}
-            >
-              <Heart className={cn('h-3.5 w-3.5', website.isFavorite && 'fill-current')} />
-            </button>
             <button
               type="button"
               onClick={() => togglePinned(website.id)}
@@ -214,7 +203,7 @@ export function WebsiteCard({
             setConfirmDelete(false);
           }}
           title={`删除「${website.name}」？`}
-          description="网站将从分类、收藏夹和首页移除，对应的本地访问记录也会一并清除。此操作无法撤销。"
+          description="网站将从所属分类、常用网站和首页模块中移除，对应的本地访问记录也会一并清除。此操作无法撤销。"
         />
       )}
     </>

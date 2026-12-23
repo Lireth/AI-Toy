@@ -73,7 +73,7 @@ export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Prom
   const domain = getDomain(url);
   const fallback: SiteMetadata = {
     title: titleFromDomain(url),
-    description: `${domain} 的个人收藏入口`,
+    description: `${domain} 网站导航入口`,
     favicon: getFaviconUrl(url),
     domain,
     source: 'fallback',

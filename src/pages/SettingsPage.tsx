@@ -31,7 +31,6 @@ export function SettingsPage() {
   const moveModule = useAppStore((s) => s.moveDashboardModule);
   const resetDemoData = useAppStore((s) => s.resetDemoData);
   const triggerImport = useUiStore((s) => s.triggerImport);
-  const setProfileOpen = useUiStore((s) => s.setProfileOpen);
   const { toast } = useToast();
 
   const [confirmReset, setConfirmReset] = useState(false);
@@ -68,9 +67,6 @@ export function SettingsPage() {
             <p className="mt-1 text-sm font-semibold opacity-80">所有更改立即生效，并自动保存到当前浏览器。</p>
           </div>
         </div>
-        <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => setProfileOpen(true)}>
-          编辑个人昵称与头像
-        </button>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

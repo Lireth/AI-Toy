@@ -34,7 +34,6 @@ export interface AppStore {
   addWebsite: (input: WebsiteInput) => string;
   updateWebsite: (id: string, input: Partial<WebsiteInput>) => void;
   deleteWebsite: (id: string) => void;
-  toggleFavorite: (id: string) => void;
   togglePinned: (id: string) => void;
   moveWebsiteCategory: (id: string, categoryId: string) => void;
   reorderWebsites: (orderedIds: string[]) => void;
@@ -238,12 +237,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         websites: data.websites.filter((w) => w.id !== id),
         visitRecords: data.visitRecords.filter((r) => r.websiteId !== id),
       },
-    }));
-  },
-
-  toggleFavorite: (id) => {
-    set(({ data }) => ({
-      data: { ...data, websites: data.websites.map((w) => (w.id === id ? { ...w, isFavorite: !w.isFavorite } : w)) },
     }));
   },
 

@@ -77,11 +77,18 @@ export function validateAppData(raw: unknown): AppData {
     assertNumber(item.createdAt, 'website.createdAt');
     assertNumber(item.visitCount, 'website.visitCount');
     return {
-      ...(item as unknown as Website),
+      id: item.id,
+      name: item.name,
       url: normalizeUrl(item.url)!,
-      isFavorite: Boolean(item.isFavorite),
+      icon: item.icon,
+      description: item.description,
+      pageId: item.pageId,
+      categoryId: item.categoryId,
       isPinned: Boolean(item.isPinned),
+      order: item.order,
+      createdAt: item.createdAt,
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
+      visitCount: item.visitCount,
     };
   });
 
@@ -97,8 +104,6 @@ export function validateAppData(raw: unknown): AppData {
 
   const settingsRaw = raw.settings;
   assertString(settingsRaw.accentColor, 'settings.accentColor');
-  assertString(settingsRaw.nickname, 'settings.nickname');
-  assertString(settingsRaw.avatarEmoji, 'settings.avatarEmoji');
 
   const knownModules = new Set<string>(DASHBOARD_MODULE_META.map((m) => m.id));
   const importedModules = raw.dashboardLayout.modules
@@ -121,8 +126,6 @@ export function validateAppData(raw: unknown): AppData {
       accentColor: settingsRaw.accentColor,
       sidebarCollapsed: Boolean(settingsRaw.sidebarCollapsed),
       density: settingsRaw.density === 'compact' ? 'compact' : 'comfortable',
-      nickname: settingsRaw.nickname.slice(0, 30),
-      avatarEmoji: settingsRaw.avatarEmoji || '🦊',
     },
     dashboardLayout: { modules: importedModules },
   };

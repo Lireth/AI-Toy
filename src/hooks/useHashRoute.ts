@@ -4,7 +4,6 @@ import { IS_LOCAL_DEV } from '../constants';
 export type Route =
   | { name: 'home' }
   | { name: 'page'; pageId: string }
-  | { name: 'favorites' }
   | { name: 'stats' }
   | { name: 'settings' };
 
@@ -12,7 +11,6 @@ function parseHash(hash: string): Route {
   const clean = hash.replace(/^#/, '') || '/';
   const segments = clean.split('/').filter(Boolean);
   if (segments[0] === 'page' && segments[1]) return { name: 'page', pageId: decodeURIComponent(segments[1]) };
-  if (segments[0] === 'favorites') return { name: 'favorites' };
   if (segments[0] === 'stats') return { name: 'stats' };
   if (segments[0] === 'settings') return IS_LOCAL_DEV ? { name: 'settings' } : { name: 'home' };
   return { name: 'home' };
@@ -24,7 +22,7 @@ export function useHashRoute() {
   useEffect(() => {
     const normalizeHash = () => {
       const firstSegment = (window.location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean)[0];
-      if (!IS_LOCAL_DEV && firstSegment === 'settings') {
+      if (firstSegment === 'favorites' || (!IS_LOCAL_DEV && firstSegment === 'settings')) {
         window.history.replaceState(null, '', '#/');
       }
     };
