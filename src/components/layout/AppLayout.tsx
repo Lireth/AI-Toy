@@ -124,7 +124,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
 
       <GlobalSearch />
 
-      {websiteModal?.open && (IS_LOCAL_DEV || Boolean(websiteModal.websiteId)) && (
+      {IS_LOCAL_DEV && websiteModal?.open && (
         <WebsiteModal
           websiteId={websiteModal.websiteId}
           defaultPageId={websiteModal.defaultPageId}
@@ -132,10 +132,10 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           onClose={() => useUiStore.getState().closeWebsiteModal()}
         />
       )}
-      {pageModal?.open && (
+      {IS_LOCAL_DEV && pageModal?.open && (
         <PageModal pageId={pageModal.pageId} onClose={() => useUiStore.getState().closePageModal()} />
       )}
-      {categoryModal?.open && (
+      {IS_LOCAL_DEV && categoryModal?.open && (
         <CategoryModal
           categoryId={categoryModal.categoryId}
           pageId={categoryModal.pageId}

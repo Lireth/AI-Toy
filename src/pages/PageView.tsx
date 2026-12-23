@@ -90,8 +90,8 @@ export function PageView({ pageId }: { pageId: string }) {
 
   if (!page) return null;
 
-  const canSortCategories = selectedCategory === 'all' && !filterText.trim();
-  const canSortWebsites = sortMode === 'manual' && !filterText.trim();
+  const canSortCategories = IS_LOCAL_DEV && selectedCategory === 'all' && !filterText.trim();
+  const canSortWebsites = IS_LOCAL_DEV && sortMode === 'manual' && !filterText.trim();
 
   const onCategoryDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -123,22 +123,22 @@ export function PageView({ pageId }: { pageId: string }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => openPageModal({ pageId: page.id })}>
-              <Edit3 className="h-3.5 w-3.5" /> 编辑页面
-            </button>
-            <button type="button" className="nb-btn border-[#171717] bg-lemon text-xs text-[#171717]" onClick={handleAddCategory}>
-              <FolderPlus className="h-3.5 w-3.5" /> 新建分类
-            </button>
-            {IS_LOCAL_DEV && (
+          {IS_LOCAL_DEV && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => openPageModal({ pageId: page.id })}>
+                <Edit3 className="h-3.5 w-3.5" /> 编辑页面
+              </button>
+              <button type="button" className="nb-btn border-[#171717] bg-lemon text-xs text-[#171717]" onClick={handleAddCategory}>
+                <FolderPlus className="h-3.5 w-3.5" /> 新建分类
+              </button>
               <button type="button" className="nb-btn-dark text-xs" onClick={() => openWebsiteModal({ defaultPageId: page.id, defaultCategoryId: selectedCategory !== 'all' ? selectedCategory : undefined })}>
                 <Plus className="h-3.5 w-3.5" /> 添加网站
               </button>
-            )}
-            <button type="button" className="nb-icon-btn border-[#171717] bg-white text-[#171717] hover:bg-coral" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
+              <button type="button" className="nb-icon-btn border-[#171717] bg-white text-[#171717] hover:bg-coral" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -168,9 +168,11 @@ export function PageView({ pageId }: { pageId: string }) {
               </button>
             );
           })}
-          <button type="button" onClick={handleAddCategory} className="rounded-xl border-2 border-dashed border-line px-3 py-1.5 text-xs font-bold text-muted transition hover:bg-surface hover:text-ink">
-            + 分类
-          </button>
+          {IS_LOCAL_DEV && (
+            <button type="button" onClick={handleAddCategory} className="rounded-xl border-2 border-dashed border-line px-3 py-1.5 text-xs font-bold text-muted transition hover:bg-surface hover:text-ink">
+              + 分类
+            </button>
+          )}
         </div>
 
         <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
@@ -186,12 +188,12 @@ export function PageView({ pageId }: { pageId: string }) {
           <div className="flex items-center gap-2 text-xs font-bold text-muted">
             <LayoutList className="h-4 w-4" />
             <select className="nb-input w-auto py-2 text-xs" value={sortMode} onChange={(e) => setSortMode(e.target.value as typeof sortMode)}>
-              <option value="manual">手动排序（可拖拽）</option>
+              <option value="manual">{IS_LOCAL_DEV ? '手动排序（可拖拽）' : '默认排序'}</option>
               <option value="visits">按访问次数排序</option>
               <option value="name">按名称排序</option>
             </select>
           </div>
-          {!canSortCategories && selectedCategory === 'all' && (
+          {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && (
             <span className="text-[11px] font-semibold text-muted">清除筛选后可拖拽分类</span>
           )}
         </div>
@@ -201,14 +203,14 @@ export function PageView({ pageId }: { pageId: string }) {
       {pageCategories.length === 0 ? (
         <div className="nb-card p-6">
           <EmptyState
-            title={`为「${page.name}」创建第一个二级分类`}
-            description="例如网络文学、音乐平台、AI 绘图等，让资源各归其位。"
-            action={
+            title={IS_LOCAL_DEV ? `为「${page.name}」创建第一个二级分类` : '这个空间还没有内容'}
+            description={IS_LOCAL_DEV ? '例如网络文学、音乐平台、AI 绘图等，让资源各归其位。' : '当前页面暂未收录任何分类与网站。'}
+            action={IS_LOCAL_DEV ? (
               <div className="flex flex-wrap justify-center gap-3">
                 <button type="button" className="nb-btn-accent" onClick={handleAddCategory}><FolderPlus className="h-4 w-4" />新建二级分类</button>
-                {IS_LOCAL_DEV && <button type="button" className="nb-btn" onClick={() => openWebsiteModal({ defaultPageId: page.id })}><Plus className="h-4 w-4" />直接添加网站</button>}
+                <button type="button" className="nb-btn" onClick={() => openWebsiteModal({ defaultPageId: page.id })}><Plus className="h-4 w-4" />直接添加网站</button>
               </div>
-            }
+            ) : undefined}
           />
         </div>
       ) : visibleCategories.length === 0 ? (
@@ -232,9 +234,9 @@ export function PageView({ pageId }: { pageId: string }) {
         </DndContext>
       )}
 
-      {deletingCategoryId && <DeleteCategoryDialog categoryId={deletingCategoryId} onClose={() => setDeletingCategoryId(null)} />}
+      {IS_LOCAL_DEV && deletingCategoryId && <DeleteCategoryDialog categoryId={deletingCategoryId} onClose={() => setDeletingCategoryId(null)} />}
 
-      {confirmDeletePage && (
+      {IS_LOCAL_DEV && confirmDeletePage && (
         <ConfirmDialog
           open
           onClose={() => setConfirmDeletePage(false)}

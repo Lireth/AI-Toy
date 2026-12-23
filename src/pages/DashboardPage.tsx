@@ -107,9 +107,11 @@ export function DashboardPage() {
               <Layers className="h-5 w-5" />,
               '探索资源空间',
               `${sortedPages.length} 个一级页面 · ${categories.length} 个细分分类`,
-              <div className="flex gap-2">
-                <button type="button" className="nb-btn text-xs" onClick={() => openPageModal()}><Plus className="h-3.5 w-3.5" />新建页面</button>
-              </div>,
+              IS_LOCAL_DEV ? (
+                <div className="flex gap-2">
+                  <button type="button" className="nb-btn text-xs" onClick={() => openPageModal()}><Plus className="h-3.5 w-3.5" />新建页面</button>
+                </div>
+              ) : undefined,
             )}
             {sortedPages.length ? (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -155,7 +157,7 @@ export function DashboardPage() {
                 })}
               </div>
             ) : (
-              <EmptyState title="还没有资源空间" description="新建一级页面来整理你的小说、音乐、灵感或工具收藏。" action={<button type="button" className="nb-btn-accent" onClick={() => openPageModal()}><Plus className="h-4 w-4" />创建一级页面</button>} />
+              <EmptyState title="还没有资源空间" description={IS_LOCAL_DEV ? '新建一级页面来整理你的小说、音乐、灵感或工具收藏。' : '当前还没有可展示的资源空间。'} action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openPageModal()}><Plus className="h-4 w-4" />创建一级页面</button> : undefined} />
             )}
           </div>
         );
@@ -165,7 +167,7 @@ export function DashboardPage() {
             {sectionHeader(<Star className="h-5 w-5" />, '常用网站', '固定在快捷入口的效率工具', undefined)}
             <SortableWebsiteGrid
               websites={frequent.slice(0, 8)}
-              emptyState={<EmptyState compact title="还没有标记常用网站" description="点击任意网站卡片下方的图钉图标，即可把它放到这里。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn" onClick={() => openWebsiteModal()}>添加网站</button> : undefined} />}
+              emptyState={<EmptyState compact title="还没有标记常用网站" description={IS_LOCAL_DEV ? '点击任意网站卡片下方的图钉图标，即可把它放到这里。' : '被标记为常用的网站会展示在这里。'} action={IS_LOCAL_DEV ? <button type="button" className="nb-btn" onClick={() => openWebsiteModal()}>添加网站</button> : undefined} />}
             />
           </div>
         );

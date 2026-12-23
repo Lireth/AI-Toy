@@ -18,6 +18,7 @@ import { useToast } from '../ui/Toast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { IS_LOCAL_DEV } from '../../constants';
 import { cn, formatRelativeTime, getDomain } from '../../utils';
 
 interface WebsiteCardProps {
@@ -92,7 +93,7 @@ export function WebsiteCard({
             </div>
           </div>
           <p className={cn('mt-3 text-xs leading-relaxed text-muted', isCompact ? 'line-clamp-1' : 'line-clamp-2 min-h-[2.25rem]')}>
-            {website.description || '这个网站还没有描述，点击编辑补充一句话介绍。'}
+            {website.description || (IS_LOCAL_DEV ? '这个网站还没有描述，点击编辑补充一句话介绍。' : '这个网站还没有描述。')}
           </p>
 
           {showCategory && (
@@ -105,22 +106,25 @@ export function WebsiteCard({
 
         <div className="flex items-center justify-between gap-1 border-t-2 border-line/10 px-3 py-2">
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => togglePinned(website.id)}
-              className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', website.isPinned ? 'bg-lemon text-[#171717]' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
-              title={website.isPinned ? '取消常用' : '设为常用网站'}
-              aria-label={website.isPinned ? '取消常用' : '设为常用网站'}
-            >
-              <Pin className={cn('h-3.5 w-3.5', website.isPinned && 'fill-current')} />
-            </button>
+            {IS_LOCAL_DEV && (
+              <button
+                type="button"
+                onClick={() => togglePinned(website.id)}
+                className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', website.isPinned ? 'bg-lemon text-[#171717]' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
+                title={website.isPinned ? '取消常用' : '设为常用网站'}
+                aria-label={website.isPinned ? '取消常用' : '设为常用网站'}
+              >
+                <Pin className={cn('h-3.5 w-3.5', website.isPinned && 'fill-current')} />
+              </button>
+            )}
             <span className="ml-1 hidden font-mono text-[10px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
             </span>
           </div>
 
-          <div className="flex items-center gap-1">
-            {sortableEnabled && dragListeners && (
+          {IS_LOCAL_DEV && (
+            <div className="flex items-center gap-1">
+              {sortableEnabled && dragListeners && (
               <button
                 type="button"
                 className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing"
@@ -189,11 +193,12 @@ export function WebsiteCard({
                 </div>
               )}
             </div>
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {confirmDelete && (
+      {IS_LOCAL_DEV && confirmDelete && (
         <ConfirmDialog
           open
           onClose={() => setConfirmDelete(false)}
