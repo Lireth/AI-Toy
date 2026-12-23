@@ -4,6 +4,43 @@ import { createInitialData, DEFAULT_DASHBOARD_LAYOUT } from './seed';
 import { normalizeUrl } from '../utils';
 import workspaceSnapshot from '../data/workspace.json';
 
+const DEV_WRITEBACK_ENDPOINT = '/__dev/workspace';
+const DEV_WRITEBACK_DELAY = 300;
+let devWritebackTimer: ReturnType<typeof setTimeout> | null = null;
+let devWritebackFailed = false;
+
+function canWriteBackToWorkspace(): boolean {
+  return IS_LOCAL_DEV && typeof window !== 'undefined' && typeof fetch === 'function';
+}
+
+function scheduleDevWorkspaceWriteback(data: AppData): void {
+  if (!canWriteBackToWorkspace()) return;
+  if (devWritebackTimer !== null) clearTimeout(devWritebackTimer);
+  const content = serializeExport(data);
+  devWritebackTimer = setTimeout(() => {
+    devWritebackTimer = null;
+    fetch(DEV_WRITEBACK_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: content,
+      keepalive: true,
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (devWritebackFailed) {
+          devWritebackFailed = false;
+          console.info('[AI-Toy] 已恢复回写 src/data/workspace.json');
+        }
+      })
+      .catch((error: unknown) => {
+        if (!devWritebackFailed) {
+          devWritebackFailed = true;
+          console.warn('[AI-Toy] 回写 src/data/workspace.json 失败，请确认使用 npm run dev 启动', error);
+        }
+      });
+  }, DEV_WRITEBACK_DELAY);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -142,11 +179,12 @@ export function parseExportPayload(payload: unknown): AppData {
   return validateAppData(payload);
 }
 
-export function saveAppData(data: AppData): boolean {
+export function saveAppData(data: AppData, syncDevFile = true): boolean {
   if (!IS_LOCAL_DEV) return true; // 部署版本为纯展示，运行时变更不持久化
   try {
     const toSave: AppData = { ...data, updatedAt: new Date().toISOString() };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    if (syncDevFile) scheduleDevWorkspaceWriteback(toSave);
     return true;
   } catch (error) {
     console.error('[AI-Toy] LocalStorage 写入失败', error);
@@ -168,7 +206,7 @@ export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const initial = createInitialData(true);
-      saveAppData(initial);
+      saveAppData(initial, false);
       return { data: initial, recoveredFromError: false };
     }
     const parsed: unknown = JSON.parse(raw);
@@ -183,7 +221,7 @@ export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
       // 忽略备份写入异常
     }
     const fallback = createInitialData(true);
-    saveAppData(fallback);
+    saveAppData(fallback, false);
     return { data: fallback, recoveredFromError: true };
   }
 }
