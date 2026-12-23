@@ -2,11 +2,14 @@ export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
 }
 
-export function createId(prefix = 'id'): string {
-  const random = typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID().slice(0, 8)
-    : Math.random().toString(36).slice(2, 10);
-  return `${prefix}_${Date.now().toString(36)}_${random}`;
+export function createId(prefix: string, existingIds: Iterable<string> = []): string {
+  const pattern = new RegExp(`^${prefix}_(\\d+)$`);
+  let max = 0;
+  for (const id of existingIds) {
+    const matched = pattern.exec(id);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  return `${prefix}_${String(max + 1).padStart(3, '0')}`;
 }
 
 export function normalizeUrl(raw: string): string | null {
@@ -57,6 +60,23 @@ export function getContrastText(hex: string): string {
   const b = num & 255;
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.58 ? '#171717' : '#FFFFFF';
+}
+
+export function formatDateTime(timestamp: number = Date.now()): string {
+  const d = new Date(timestamp);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const h = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${y}-${m}-${day} ${h}:${min}:${s}`;
+}
+
+export function isValidDateTimeString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return false;
+  const parsed = new Date(value.replace(' ', 'T'));
+  return !Number.isNaN(parsed.getTime());
 }
 
 export function formatDate(date: Date | number = new Date()): string {

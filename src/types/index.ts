@@ -15,7 +15,7 @@ export interface Page {
   description: string;
   color: string;
   order: number;
-  createdAt: number;
+  createdAt: string;
 }
 
 export interface Category {
@@ -25,7 +25,7 @@ export interface Category {
   description: string;
   color: string;
   order: number;
-  createdAt: number;
+  createdAt: string;
 }
 
 export interface Website {
@@ -38,7 +38,7 @@ export interface Website {
   categoryId: string;
   isPinned: boolean;
   order: number;
-  createdAt: number;
+  createdAt: string;
   lastVisitedAt: number | null;
   visitCount: number;
 }
