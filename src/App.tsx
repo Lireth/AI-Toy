@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { useHashRoute } from './hooks/useHashRoute';
 import { IS_LOCAL_DEV } from './constants';
+import { useAppStore } from './stores/useAppStore';
 import { AppLayout } from './components/layout/AppLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
@@ -10,6 +12,10 @@ import { SettingsPage } from './pages/SettingsPage';
 
 function RoutedView() {
   const { route } = useHashRoute();
+
+  useEffect(() => {
+    void useAppStore.getState().syncGlobalStats();
+  }, [route.name]);
 
   let content: React.ReactNode;
   switch (route.name) {
