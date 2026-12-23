@@ -6,7 +6,9 @@ dist-ssr/
 
 # 本地缓存与本地配置
 .vite/
+.cache/
 *.local
+*.tmp
 
 # 测试与覆盖率报告
 coverage/
@@ -18,9 +20,17 @@ test-results/
 .env.*
 !.env.example
 
+# 部署平台本地元数据
+.vercel/
+
 # 工具生成的临时产物与打包文件
 .screenshots/
 .trae-html-share-packages/
+
+# AI 编程工具目录
+.trae/
+.workbuddy/
+.opencode/
 
 # 日志
 *.log
@@ -29,10 +39,6 @@ test-results/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+*.swp
 .DS_Store
 Thumbs.db
-
-# 其他
-.trae/
-.workbuddy/
-.opencode/
