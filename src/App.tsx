@@ -5,7 +5,6 @@ import { ToastProvider } from './components/ui/Toast';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { DashboardPage } from './pages/DashboardPage';
 import { PageView } from './pages/PageView';
-import { FavoritesPage } from './pages/FavoritesPage';
 import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -16,9 +15,6 @@ function RoutedView() {
   switch (route.name) {
     case 'page':
       content = <PageView pageId={route.pageId} />;
-      break;
-    case 'favorites':
-      content = <FavoritesPage />;
       break;
     case 'stats':
       content = <StatsPage />;

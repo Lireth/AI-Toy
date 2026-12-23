@@ -4,7 +4,6 @@ import {
   Clock3,
   FolderTree,
   Globe,
-  Heart,
   Layers,
   MousePointerClick,
   Plus,
@@ -21,7 +20,7 @@ import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
-import { cn, formatDate, getContrastText, hexToRgba } from '../utils';
+import { formatDate, getContrastText, hexToRgba } from '../utils';
 import type { DashboardModuleKey } from '../types';
 import { useToast } from '../components/ui/Toast';
 
@@ -39,7 +38,6 @@ export function DashboardPage() {
   const sortedPages = [...pages].sort((a, b) => a.order - b.order);
   const totalVisits = websites.reduce((sum, w) => sum + w.visitCount, 0);
   const frequent = websites.filter((w) => w.isPinned).sort((a, b) => a.order - b.order);
-  const favorites = websites.filter((w) => w.isFavorite).sort((a, b) => a.order - b.order);
   const recent = websites.filter((w) => w.lastVisitedAt).sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)).slice(0, 6);
   const added = [...websites].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
 
@@ -176,7 +174,7 @@ export function DashboardPage() {
           <div className="nb-card flex flex-col p-5 sm:p-6">
             {sectionHeader(<Clock3 className="h-5 w-5" />, '最近访问', '通过 AI-Toy 打开过的资源')}
             {recent.length ? (
-              <div className="grid gap-3">
+              <div className="grid gap-3 md:grid-cols-2">
                 {recent.map((website) => {
                   const page = sortedPages.find((p) => p.id === website.pageId);
                   return (
@@ -207,42 +205,6 @@ export function DashboardPage() {
             )}
           </div>
         );
-      case 'favorites':
-        return (
-          <div className="nb-card flex flex-col p-5 sm:p-6">
-            {sectionHeader(
-              <Heart className="h-5 w-5" />,
-              '我的收藏',
-              `${favorites.length} 个精选网站`,
-              <a href="#/favorites" className="text-xs font-black text-[#5478F5] hover:underline">查看全部 →</a>,
-            )}
-            {favorites.length ? (
-              <div className="grid gap-3">
-                {favorites.slice(0, 4).map((website) => {
-                  const page = sortedPages.find((p) => p.id === website.pageId);
-                  return (
-                    <a
-                      key={website.id}
-                      href={website.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => recordVisit(website.id)}
-                      className="flex items-center gap-2.5 rounded-xl border-2 border-line bg-surface p-2.5 transition hover:-translate-y-0.5 hover:shadow-hard-sm"
-                    >
-                      <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-black text-ink">{website.name}</p>
-                        <p className="truncate text-[11px] text-muted">{page?.name}</p>
-                      </div>
-                    </a>
-                  );
-                })}
-              </div>
-            ) : (
-              <EmptyState compact title="收藏夹是空的" description="点亮网站卡片上的爱心，把最爱的网站收进来。" />
-            )}
-          </div>
-        );
       case 'added':
         return (
           <div className="nb-card p-5 sm:p-6">
@@ -266,15 +228,7 @@ export function DashboardPage() {
     }
   };
 
-  const halfModules = new Set<DashboardModuleKey>(['recent', 'favorites']);
   const visibleModules = dashboardLayout.modules.filter((m) => m.visible);
-  const halfPairAdjacent = (() => {
-    const keys = visibleModules.map((m) => m.id);
-    for (let i = 0; i < keys.length - 1; i++) {
-      if (halfModules.has(keys[i]) && halfModules.has(keys[i + 1])) return true;
-    }
-    return false;
-  })();
 
   return (
     <div className="space-y-6">
@@ -299,7 +253,7 @@ export function DashboardPage() {
             </h2>
             <p className="mt-4 text-xl font-black tracking-tight text-[#171717] sm:text-2xl">收藏你的数字世界。</p>
             <p className="mt-2 text-sm font-semibold text-[#171717]/80">
-              {greeting}，{settings.nickname}！今天想把哪片网络角落收入囊中？
+              {greeting}！今天想把哪片网络角落收入囊中？
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -343,7 +297,7 @@ export function DashboardPage() {
       {visibleModules.length > 0 ? (
         <div className="grid grid-cols-12 items-start gap-6">
           {visibleModules.map((item) => (
-            <section key={item.id} className={cn('col-span-12 animate-fade-up', halfPairAdjacent && halfModules.has(item.id) && 'xl:col-span-6')}>
+            <section key={item.id} className="col-span-12 animate-fade-up">
               {renderModule(item.id)}
             </section>
           ))}

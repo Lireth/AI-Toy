@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, Heart, Home, PanelLeftClose, PanelLeftOpen, Plus, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import { BarChart3, Home, PanelLeftClose, PanelLeftOpen, Plus, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { AppIcon } from '../ui/AppIcon';
@@ -24,7 +24,6 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
   const [manageOpen, setManageOpen] = useState(false);
   const collapsed = !mobile && settings.sidebarCollapsed;
   const sortedPages = [...pages].sort((a, b) => a.order - b.order);
-  const favoritesCount = websites.filter((w) => w.isFavorite).length;
 
   const closeMobile = () => {
     if (mobile) setMobileSidebarOpen(false);
@@ -136,9 +135,8 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
           </button>
         )}
 
-        {!collapsed && <p className="mb-2 mt-5 px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">个人工作台</p>}
+        {!collapsed && <p className="mb-2 mt-5 px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">导航工具</p>}
         {collapsed && <div className="my-3 border-t-2 border-dashed border-line" />}
-        {fixedLink('#/favorites', route.name === 'favorites', '收藏夹', <Heart className="h-4.5 w-4.5" />, favoritesCount)}
         {fixedLink('#/stats', route.name === 'stats', '访问统计', <BarChart3 className="h-4.5 w-4.5" />)}
         {IS_LOCAL_DEV && fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4.5 w-4.5" />)}
       </nav>

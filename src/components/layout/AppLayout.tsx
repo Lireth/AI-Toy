@@ -12,7 +12,6 @@ import { GlobalSearch } from '../search/GlobalSearch';
 import { WebsiteModal } from '../modals/WebsiteModal';
 import { PageModal } from '../modals/PageModal';
 import { CategoryModal } from '../modals/CategoryModal';
-import { ProfileModal } from '../modals/ProfileModal';
 import { hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
@@ -27,7 +26,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const websiteModal = useUiStore((s) => s.websiteModal);
   const pageModal = useUiStore((s) => s.pageModal);
   const categoryModal = useUiStore((s) => s.categoryModal);
-  const profileOpen = useUiStore((s) => s.profileOpen);
   const importRequestCount = useUiStore((s) => s.importRequestCount);
   const { toast } = useToast();
 
@@ -144,13 +142,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           onClose={() => useUiStore.getState().closeCategoryModal()}
         />
       )}
-      {profileOpen && (
-        <ProfileModal
-          onClose={() => useUiStore.getState().setProfileOpen(false)}
-          onImportClick={() => useUiStore.getState().triggerImport()}
-        />
-      )}
-
       <input ref={fileInputRef} type="file" accept=".json,application/json" className="hidden" onChange={handleFileChange} />
 
       {pendingImport && (

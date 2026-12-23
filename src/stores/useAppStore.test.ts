@@ -28,7 +28,7 @@ describe('Zustand 业务数据管理', () => {
     const s = useAppStore.getState();
     const pageId = s.addPage({ name: '工具', icon: 'Wrench', description: '效率工具', color: '#FFE15A' });
     const catId = useAppStore.getState().addCategory({ pageId, name: '开发工具', description: '', color: '#FFE15A' });
-    const webId = useAppStore.getState().addWebsite({ name: 'GitHub', url: 'https://github.com', icon: '', description: '代码托管', pageId, categoryId: catId, isFavorite: true, isPinned: false });
+    const webId = useAppStore.getState().addWebsite({ name: 'GitHub', url: 'https://github.com', icon: '', description: '代码托管', pageId, categoryId: catId, isPinned: false });
 
     useAppStore.getState().updatePage(pageId, { name: '开发者' });
     expect(useAppStore.getState().data.pages.find((p) => p.id === pageId)?.name).toBe('开发者');
@@ -74,15 +74,17 @@ describe('Zustand 业务数据管理', () => {
     expect(after.visitRecords.some((r) => ids.includes(r.websiteId))).toBe(false);
   });
 
-  it('收藏、常用、移动分类与排序状态持久化', () => {
+  it('常用标记、外观设置与排序状态持久化且不包含个人档案字段', () => {
     const targetWeb = useAppStore.getState().data.websites[0];
-    useAppStore.getState().toggleFavorite(targetWeb.id);
     useAppStore.getState().togglePinned(targetWeb.id);
-    expect(useAppStore.getState().data.websites[0].isFavorite).toBe(!targetWeb.isFavorite);
+    useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     expect(useAppStore.getState().data.websites[0].isPinned).toBe(!targetWeb.isPinned);
 
-    const raw = localStorage.getItem('ai-toy:workspace:v1');
-    expect(raw).toBeTruthy();
-    expect(JSON.parse(raw!).websites[0].isFavorite).toBe(!targetWeb.isFavorite);
+    const raw = localStorage.getItem('ai-toy:workspace:v1')!;
+    const parsed = JSON.parse(raw);
+    expect(parsed.websites[0].isPinned).toBe(!targetWeb.isPinned);
+    expect('isFavorite' in parsed.websites[0]).toBe(false);
+    expect('nickname' in parsed.settings).toBe(false);
+    expect('avatarEmoji' in parsed.settings).toBe(false);
   });
 });

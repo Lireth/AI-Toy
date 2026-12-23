@@ -6,7 +6,6 @@ export type DashboardModuleKey =
   | 'categories'
   | 'frequent'
   | 'recent'
-  | 'favorites'
   | 'added';
 
 export interface Page {
@@ -37,7 +36,6 @@ export interface Website {
   description: string;
   pageId: string;
   categoryId: string;
-  isFavorite: boolean;
   isPinned: boolean;
   order: number;
   createdAt: number;
@@ -58,8 +56,6 @@ export interface UserSettings {
   accentColor: string;
   sidebarCollapsed: boolean;
   density: DensityMode;
-  nickname: string;
-  avatarEmoji: string;
 }
 
 export interface DashboardModuleItem {
@@ -93,7 +89,7 @@ export type PageInput = Pick<Page, 'name' | 'icon' | 'description' | 'color'>;
 export type CategoryInput = Pick<Category, 'name' | 'pageId' | 'description' | 'color'>;
 export type WebsiteInput = Pick<
   Website,
-  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'isFavorite' | 'isPinned'
+  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'isPinned'
 >;
 
 export type CategoryDeleteStrategy =
