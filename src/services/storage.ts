@@ -1,7 +1,8 @@
 import type { AppData, Category, Page, Website } from '../types';
-import { CORRUPT_BACKUP_KEY, DATA_VERSION, DASHBOARD_MODULE_META, MAX_VISIT_RECORDS, STORAGE_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, DATA_VERSION, DASHBOARD_MODULE_META, IS_LOCAL_DEV, MAX_VISIT_RECORDS, STORAGE_KEY } from '../constants';
 import { createInitialData, DEFAULT_DASHBOARD_LAYOUT } from './seed';
 import { normalizeUrl } from '../utils';
+import workspaceSnapshot from '../data/workspace.json';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -142,6 +143,7 @@ export function parseExportPayload(payload: unknown): AppData {
 }
 
 export function saveAppData(data: AppData): boolean {
+  if (!IS_LOCAL_DEV) return true; // 部署版本为纯展示，运行时变更不持久化
   try {
     const toSave: AppData = { ...data, updatedAt: new Date().toISOString() };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
@@ -153,6 +155,15 @@ export function saveAppData(data: AppData): boolean {
 }
 
 export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
+  if (!IS_LOCAL_DEV) {
+    // 部署版本：数据固化在构建产物中，不读写 localStorage，确保所有访问者看到同一份完整导航
+    try {
+      return { data: parseExportPayload(workspaceSnapshot), recoveredFromError: false };
+    } catch (error) {
+      console.warn('[AI-Toy] 部署数据快照校验失败，已回退到初始演示数据', error);
+      return { data: createInitialData(true), recoveredFromError: false };
+    }
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
