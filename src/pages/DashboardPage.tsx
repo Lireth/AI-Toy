@@ -1,15 +1,12 @@
 import {
   ArrowRight,
-  BarChart3,
   Clock3,
   FolderTree,
   Globe,
   Layers,
   MousePointerClick,
   Plus,
-  Settings2,
   Shuffle,
-  Sparkles,
   Star,
   Clock,
 } from 'lucide-react';
@@ -20,7 +17,7 @@ import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
-import { formatDate, getContrastText, hexToRgba } from '../utils';
+import { hexToRgba } from '../utils';
 import type { DashboardModuleKey } from '../types';
 import { useToast } from '../components/ui/Toast';
 
@@ -29,7 +26,6 @@ export function DashboardPage() {
   const categories = useAppStore((s) => s.data.categories);
   const websites = useAppStore((s) => s.data.websites);
   const dashboardLayout = useAppStore((s) => s.data.dashboardLayout);
-  const settings = useAppStore((s) => s.data.settings);
   const recordVisit = useAppStore((s) => s.recordVisit);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const openPageModal = useUiStore((s) => s.openPageModal);
@@ -40,10 +36,6 @@ export function DashboardPage() {
   const frequent = websites.filter((w) => w.isPinned).sort((a, b) => a.order - b.order);
   const recent = websites.filter((w) => w.lastVisitedAt).sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)).slice(0, 6);
   const added = [...websites].sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
-
-  const hour = new Date().getHours();
-  const greeting = hour < 6 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
-  const heroTextColor = getContrastText(settings.accentColor);
 
   const openRandom = () => {
     if (!websites.length) {
@@ -234,68 +226,6 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* 欢迎主视觉 */}
-      <section
-        className="dot-grid relative overflow-hidden rounded-3xl border-2 border-[#171717] p-6 shadow-[6px_6px_0_#171717] sm:p-8 lg:p-10"
-        style={{ backgroundColor: settings.accentColor, color: heroTextColor }}
-      >
-        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-[#171717] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[10px] font-bold tracking-wider text-[#171717] shadow-[2px_2px_0_#171717]">
-                <Sparkles className="h-3 w-3" /> {formatDate()}
-              </span>
-              <span className="rounded-lg border-2 border-[#171717] bg-lemon px-2.5 py-1 font-mono text-[10px] font-bold text-[#171717]">COLLECT YOUR DIGITAL WORLD.</span>
-            </div>
-
-            <h2 className="mt-5 font-display text-[2.4rem] font-black leading-[0.98] tracking-tight text-[#171717] sm:text-6xl lg:text-[4.35rem]">
-              COLLECT YOUR
-              <br />
-              <span className="inline-block bg-[#FFFFFF] px-2 text-[#171717] decoration-[#171717]">DIGITAL WORLD.</span>
-            </h2>
-            <p className="mt-4 text-xl font-black tracking-tight text-[#171717] sm:text-2xl">收藏你的数字世界。</p>
-            <p className="mt-2 text-sm font-semibold text-[#171717]/80">
-              {greeting}！今天想把哪片网络角落收入囊中？
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              {IS_LOCAL_DEV && (
-                <button type="button" className="nb-btn-dark px-5 py-3" onClick={() => openWebsiteModal()}>
-                  <Plus className="h-4 w-4 stroke-[3]" /> 收藏新网站
-                </button>
-              )}
-              <button type="button" className="nb-btn border-[#171717] bg-[#FFFFFF] px-4 py-3 text-[#171717]" onClick={openRandom}>
-                <Shuffle className="h-4 w-4" /> 随机探索
-              </button>
-              {IS_LOCAL_DEV && (
-                <a href="#/settings" className="inline-flex items-center gap-1.5 px-2 text-xs font-extrabold text-[#171717] underline-offset-4 hover:underline">
-                  <Settings2 className="h-3.5 w-3.5" /> 定制首页
-                </a>
-              )}
-            </div>
-          </div>
-
-          {/* 几何拼贴装饰 */}
-          <div className="relative hidden h-56 w-64 lg:block" aria-hidden="true">
-            <div className="absolute right-4 top-2 flex h-24 w-24 rotate-12 items-center justify-center rounded-2xl border-2 border-[#171717] bg-coral shadow-[4px_4px_0_#171717]">
-              <span className="font-display text-center text-xs font-black leading-tight text-[#171717]">MAKE<br />IT<br />YOURS</span>
-            </div>
-            <div className="absolute bottom-2 left-2 flex h-32 w-52 -rotate-6 items-center gap-3 rounded-2xl border-2 border-[#171717] bg-white p-4 shadow-[6px_6px_0_#171717]">
-              <div className="flex h-14 w-14 items-center justify-center rounded-xl border-2 border-[#171717] bg-[#5478F5] text-white">
-                <Globe className="h-7 w-7" />
-              </div>
-              <div>
-                <p className="font-display text-2xl font-black text-[#171717]">{websites.length}</p>
-                <p className="text-xs font-extrabold text-[#171717]">个数字宝藏</p>
-              </div>
-            </div>
-            <div className="absolute -bottom-2 right-10 flex h-14 w-14 rotate-12 items-center justify-center rounded-full border-2 border-[#171717] bg-mint shadow-[3px_3px_0_#171717]">
-              <BarChart3 className="h-6 w-6 text-[#171717]" />
-            </div>
-          </div>
-        </div>
-      </section>
-
       {visibleModules.length > 0 ? (
         <div className="grid grid-cols-12 items-start gap-6">
           {visibleModules.map((item) => (

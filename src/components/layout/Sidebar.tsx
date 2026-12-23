@@ -15,7 +15,6 @@ interface SidebarProps {
 
 export function Sidebar({ route, mobile = false }: SidebarProps) {
   const pages = useAppStore((s) => s.data.pages);
-  const websites = useAppStore((s) => s.data.websites);
   const settings = useAppStore((s) => s.data.settings);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
@@ -144,15 +143,6 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       </nav>
 
       <div className="border-t-2 border-line p-3">
-        {!collapsed && (
-          <div className="mb-3 rounded-xl border-2 border-line bg-mint p-3 text-[#171717] shadow-hard-sm">
-            <div className="flex items-center gap-2 text-xs font-black">
-              <span className="h-2 w-2 rounded-full border border-[#171717] bg-[#22C55E]" />
-              LOCAL FIRST · 本地存储
-            </div>
-            <p className="mt-1 text-[11px] font-medium leading-snug opacity-80">已收录 {websites.length} 个网站，无需登录，刷新不丢失。</p>
-          </div>
-        )}
         {!mobile && IS_LOCAL_DEV && (
           <button
             type="button"
