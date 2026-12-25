@@ -42,6 +42,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
   const [newCategoryName, setNewCategoryName] = useState('');
   const [useNewCategory, setUseNewCategory] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'fallback' | 'invalid'>('idle');
+  const [partialMeta, setPartialMeta] = useState(false);
   const [error, setError] = useState('');
 
   const manualFields = useRef({ name: Boolean(existing), description: Boolean(existing), icon: Boolean(existing) });
@@ -60,12 +61,15 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     const seq = ++requestSeq.current;
     const controller = new AbortController();
     setStatus('loading');
+    setPartialMeta(false);
     const timer = window.setTimeout(async () => {
       const result = await fetchSiteMetadata(normalized, controller.signal);
       if (seq !== requestSeq.current || controller.signal.aborted) return;
-      if (!manualFields.current.name) setName(result.title);
-      if (!manualFields.current.description) setDescription(result.description);
-      if (!manualFields.current.icon) setIcon(result.source === 'fallback' ? '' : result.favicon);
+      // 只填充真正抓取到的内容，抓不到的字段保持留空，保存时自动使用默认值
+      if (!manualFields.current.name) setName(result.title || '');
+      if (!manualFields.current.description) setDescription(result.description || '');
+      if (!manualFields.current.icon) setIcon(result.source === 'fallback' ? '' : result.favicon || '');
+      setPartialMeta(result.source !== 'fallback' && !result.title && !result.description);
       setStatus(result.source === 'fallback' ? 'fallback' : 'success');
     }, 850);
 
@@ -182,13 +186,18 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
             {status === 'loading' && <span className="text-[#5478F5]">正在尝试读取站点标题、图标与描述…</span>}
-            {status === 'success' && (
+            {status === 'success' && !partialMeta && (
               <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
                 <Sparkles className="h-3.5 w-3.5" /> 已自动识别并填充，你可以继续修改
               </span>
             )}
+            {status === 'success' && partialMeta && (
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+                <Sparkles className="h-3.5 w-3.5" /> 已获取网站图标；名称与描述未能识别，可手动填写
+              </span>
+            )}
             {status === 'fallback' && (
-              <span className="text-amber-700 dark:text-amber-300">跨域限制无法读取网页信息，已生成域名预览，可手动补充</span>
+              <span className="text-amber-700 dark:text-amber-300">未能自动获取网站信息，字段已留空，可手动填写（描述留空将使用默认文案）</span>
             )}
             {status === 'invalid' && url.trim() && <span className="text-red-600 dark:text-red-300">URL 格式似乎不正确，请检查域名</span>}
             {status === 'idle' && <span className="text-muted">支持自动补全 https:// 前缀</span>}

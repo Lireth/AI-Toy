@@ -1,5 +1,5 @@
 import type { SiteMetadata, Website } from '../types';
-import { getDomain, getFaviconUrl, titleFromDomain } from '../utils';
+import { getDomain, getFaviconUrl } from '../utils';
 
 function timeoutSignal(parent: AbortSignal | undefined, ms: number): { signal: AbortSignal; cleanup: () => void } {
   const controller = new AbortController();
@@ -151,9 +151,10 @@ async function fetchMicrolink(url: string, signal: AbortSignal): Promise<Partial
 
 export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Promise<SiteMetadata> {
   const domain = getDomain(url);
+  // 抓取失败时只保留可用的图标兜底，标题与描述留空，由调用方决定默认值
   const fallback: SiteMetadata = {
-    title: titleFromDomain(url),
-    description: `${domain} 网站导航入口`,
+    title: '',
+    description: '',
     favicon: getFaviconUrl(url),
     domain,
     source: 'fallback',
@@ -165,7 +166,7 @@ export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Prom
       try {
         const result = await fetchDirectHtml(url, s);
         if (!result.title && !result.description && !result.favicon) throw new Error('未找到元数据');
-        return { ...fallback, ...result, title: result.title || fallback.title, description: result.description || fallback.description, favicon: result.favicon || fallback.favicon, source: 'html' as const };
+        return { ...fallback, ...result, title: result.title || '', description: result.description || '', favicon: result.favicon || fallback.favicon, source: 'html' as const };
       } finally {
         cleanup();
       }
@@ -175,16 +176,16 @@ export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Prom
       try {
         const result = await fetchMicrolink(url, s);
         if (!result.title && !result.description && !result.favicon) throw new Error('未找到元数据');
-        return { ...fallback, ...result, title: result.title || fallback.title, description: result.description || fallback.description, favicon: result.favicon || fallback.favicon, source: 'microlink' as const };
+        return { ...fallback, ...result, title: result.title || '', description: result.description || '', favicon: result.favicon || fallback.favicon, source: 'microlink' as const };
       } finally {
         cleanup();
       }
     })(),
     (async () => {
-      const { signal: s, cleanup } = timeoutSignal(signal, 9000);
+      const { signal: s, cleanup } = timeoutSignal(signal, 12000);
       try {
         const result = await fetchProxiedHtml(url, s);
-        return { ...fallback, ...result, title: result.title || fallback.title, description: result.description || fallback.description, favicon: result.favicon || fallback.favicon, source: 'proxy' as const };
+        return { ...fallback, ...result, title: result.title || '', description: result.description || '', favicon: result.favicon || fallback.favicon, source: 'proxy' as const };
       } finally {
         cleanup();
       }
@@ -201,7 +202,29 @@ export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Prom
   ];
 
   try {
-    return await Promise.any(tasks);
+    const first = await Promise.any(tasks);
+    if (first.title || first.description) return first;
+
+    // 最快的结果（如纯图标探测）缺少文字信息时，继续等待带标题/描述的来源一小段时间
+    const enriched = await Promise.race([
+      new Promise<SiteMetadata | null>((resolve) => {
+        let settled = false;
+        for (const task of tasks) {
+          task
+            .then((meta) => {
+              if (!settled && (meta.title || meta.description)) {
+                settled = true;
+                resolve(meta);
+              }
+            })
+            .catch(() => {});
+        }
+        window.setTimeout(() => {
+          if (!settled) resolve(null);
+        }, 10000);
+      }),
+    ]);
+    return enriched || first;
   } catch {
     return fallback;
   }
