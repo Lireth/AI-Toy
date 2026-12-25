@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Check, ChevronDown } from 'lucide-react';
+import { cn } from '../../utils';
+
+export interface NbSelectOption {
+  value: string;
+  label: string;
+}
+
+interface NbSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: NbSelectOption[];
+  id?: string;
+  className?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
+}
+
+const POPUP_MAX_HEIGHT = 240;
+
+export function NbSelect({ value, onChange, options, id, className, disabled, ariaLabel }: NbSelectProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [rect, setRect] = useState<{ left: number; top: number; width: number } | null>(null);
+  const [flipUp, setFlipUp] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  const selected = options.find((o) => o.value === value);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const r = trigger.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - r.bottom;
+    const shouldFlip = spaceBelow < POPUP_MAX_HEIGHT + 16 && r.top > spaceBelow;
+    setFlipUp(shouldFlip);
+    setRect({ left: r.left, top: shouldFlip ? r.top : r.bottom, width: r.width });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (open) updatePosition();
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = () => updatePosition();
+    const onResize = () => setOpen(false);
+    document.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [open, updatePosition]);
+
+  // 点击弹层外部关闭
+  useEffect(() => {
+    if (!open) return;
+    const handler = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (triggerRef.current?.contains(target) || popupRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  // 键盘交互；捕获阶段拦截 Escape，避免触发外层 Modal 的关闭
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        e.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex((i) => {
+          const delta = e.key === 'ArrowDown' ? 1 : -1;
+          return (i + delta + options.length) % options.length;
+        });
+      } else if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (activeIndex >= 0 && activeIndex < options.length) {
+          onChange(options[activeIndex].value);
+        }
+        setOpen(false);
+        triggerRef.current?.focus();
+      } else if (e.key === 'Tab') {
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [open, activeIndex, options, onChange]);
+
+  // 打开时滚动到选中项
+  useEffect(() => {
+    if (!open) return;
+    const idx = options.findIndex((o) => o.value === value);
+    setActiveIndex(idx >= 0 ? idx : 0);
+    const timer = window.setTimeout(() => {
+      const el = listRef.current?.querySelector<HTMLElement>('[data-selected="true"]');
+      el?.scrollIntoView({ block: 'nearest' });
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  const handleToggle = () => {
+    if (disabled) return;
+    setOpen((v) => !v);
+  };
+
+  const handlePick = (val: string) => {
+    onChange(val);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        id={id}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={handleToggle}
+        className={cn(
+          'flex w-full items-center justify-between gap-2 rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surfaceAlt focus:outline-none focus:ring-2 focus:ring-[#5478F5] disabled:cursor-not-allowed disabled:opacity-60',
+          open && 'bg-surfaceAlt',
+          className,
+        )}
+      >
+        <span className={cn('truncate', !selected && 'text-muted')}>{selected?.label ?? '请选择'}</span>
+        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200', open && 'rotate-180')} />
+      </button>
+
+      {open && rect && createPortal(
+        <div
+          ref={popupRef}
+          role="listbox"
+          className="fixed z-[120] animate-pop-in rounded-xl border-2 border-line bg-surface text-ink shadow-hard-lg"
+          style={{
+            left: rect.left,
+            width: Math.max(rect.width, 160),
+            ...(flipUp
+              ? { bottom: window.innerHeight - rect.top, transform: 'translateY(-4px)' }
+              : { top: rect.top, transform: 'translateY(4px)' }),
+          }}
+        >
+          <div ref={listRef} className="max-h-60 overflow-y-auto rounded-[10px] p-1.5">
+            {options.map((opt, i) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  data-selected={isSelected}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onMouseDown={(e) => {
+                    // 在 mousedown 阶段完成选择，避免被外层的点击外部关闭逻辑先卸载
+                    e.preventDefault();
+                    handlePick(opt.value);
+                  }}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors',
+                    i === activeIndex ? 'bg-surfaceAlt' : 'bg-transparent',
+                    isSelected && 'bg-lemon text-[#171717]',
+                  )}
+                >
+                  <span className="truncate">{opt.label}</span>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}

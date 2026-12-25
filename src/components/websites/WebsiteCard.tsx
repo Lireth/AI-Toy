@@ -16,6 +16,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { useToast } from '../ui/Toast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { IS_LOCAL_DEV } from '../../constants';
@@ -162,11 +163,11 @@ export function WebsiteCard({
                     <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-muted">
                       <FolderInput className="h-3.5 w-3.5" /> 快速移动到分类
                     </label>
-                    <select
-                      className="w-full rounded-lg border-2 border-line bg-surface px-2 py-1.5 text-xs font-semibold text-ink"
+                    <NbSelect
+                      className="w-full px-2 py-1.5 text-xs"
+                      ariaLabel="快速移动到分类"
                       value={website.categoryId}
-                      onChange={(e) => {
-                        const nextId = e.target.value;
+                      onChange={(nextId) => {
                         if (nextId !== website.categoryId) {
                           moveWebsiteCategory(website.id, nextId);
                           const target = categories.find((c) => c.id === nextId);
@@ -174,15 +175,13 @@ export function WebsiteCard({
                         }
                         setMenuOpen(false);
                       }}
-                    >
-                      {[...categories]
+                      options={[...categories]
                         .sort((a, b) => (a.pageId === website.pageId ? -1 : 0) - (b.pageId === website.pageId ? -1 : 0))
-                        .map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {pages.find((p) => p.id === cat.pageId)?.name} / {cat.name}
-                          </option>
-                        ))}
-                    </select>
+                        .map((cat) => ({
+                          value: cat.id,
+                          label: `${pages.find((p) => p.id === cat.pageId)?.name} / ${cat.name}`,
+                        }))}
+                    />
                   </div>
                   <div className="my-1 border-t border-line/15" />
                   <button

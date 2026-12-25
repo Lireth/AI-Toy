@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { NbSelect } from '../ui/NbSelect';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { COLOR_PRESETS } from '../../constants';
@@ -69,9 +70,13 @@ export function CategoryModal({ categoryId, pageId: defaultPageId, onClose }: { 
         </div>
         <div>
           <label htmlFor="cat-page" className="nb-label">所属一级页面</label>
-          <select id="cat-page" className="nb-input disabled:opacity-60" disabled={Boolean(existing)} value={pageId} onChange={(e) => setPageId(e.target.value)}>
-            {sortedPages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
+          <NbSelect
+            id="cat-page"
+            disabled={Boolean(existing)}
+            value={pageId}
+            onChange={setPageId}
+            options={sortedPages.map((p) => ({ value: p.id, label: p.name }))}
+          />
         </div>
         <div>
           <p className="nb-label">分类标签色</p>
