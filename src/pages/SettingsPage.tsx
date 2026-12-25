@@ -7,8 +7,10 @@ import {
   Eye,
   EyeOff,
   HardDrive,
+  ImageUp,
   Moon,
   Palette,
+  RefreshCw,
   RotateCcw,
   Sun,
   Upload,
@@ -19,14 +21,17 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
+import { fetchWebsitesLogos } from '../services/metadata';
 import { cn } from '../utils';
 
 export function SettingsPage() {
   const settings = useAppStore((s) => s.data.settings);
   const modules = useAppStore((s) => s.data.dashboardLayout.modules);
   const websitesCount = useAppStore((s) => s.data.websites.length);
+  const missingLogosCount = useAppStore((s) => s.data.websites.filter((w) => !w.icon.trim()).length);
   const recordsCount = useAppStore((s) => s.data.visitRecords.length);
   const updateSettings = useAppStore((s) => s.updateSettings);
+  const updateWebsite = useAppStore((s) => s.updateWebsite);
   const setModuleVisible = useAppStore((s) => s.setDashboardModuleVisible);
   const moveModule = useAppStore((s) => s.moveDashboardModule);
   const resetDemoData = useAppStore((s) => s.resetDemoData);
@@ -34,6 +39,8 @@ export function SettingsPage() {
   const { toast } = useToast();
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [logoFetching, setLogoFetching] = useState(false);
+  const [logoProgress, setLogoProgress] = useState({ done: 0, total: 0 });
 
   const handleExport = () => {
     const data = useAppStore.getState().data;
@@ -45,6 +52,27 @@ export function SettingsPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast('完整数据已导出为 JSON 文件');
+  };
+
+  const handleFetchLogos = async (overwrite: boolean) => {
+    if (logoFetching) return;
+    const targets = useAppStore.getState().data.websites;
+    setLogoFetching(true);
+    setLogoProgress({ done: 0, total: overwrite ? targets.length : targets.filter((w) => !w.icon.trim()).length });
+    try {
+      const summary = await fetchWebsitesLogos(targets, {
+        overwrite,
+        onUpdate: (id, icon) => updateWebsite(id, { icon }),
+        onProgress: (done, total) => setLogoProgress({ done, total }),
+      });
+      const parts = [`更新 ${summary.updated} 个`];
+      if (summary.failed > 0) parts.push(`${summary.failed} 个未能识别（访问时仍会自动显示域名图标）`);
+      toast(`Logo 抓取完成：${parts.join('，')}`);
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Logo 抓取失败', 'error');
+    } finally {
+      setLogoFetching(false);
+    }
   };
 
   let storageSizeKb = '0';
@@ -233,6 +261,40 @@ export function SettingsPage() {
             <p className="mt-1 text-xs leading-relaxed text-muted">导入前自动检查文件格式、版本与关联关系，二次确认后才覆盖。</p>
             <button type="button" className="nb-btn mt-4" onClick={triggerImport}><Upload className="h-4 w-4" />选择 JSON 文件</button>
           </div>
+        </div>
+
+        {/* Logo 自动抓取 */}
+        <div className="mt-5 rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 text-sm font-black text-ink"><ImageUp className="h-4 w-4" />网站 Logo 自动抓取</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                逐个读取站点元数据并保存官方 Logo 地址；当前收录 {websitesCount} 个网站，{missingLogosCount} 个缺少 Logo。抓取结果会自动回写数据快照，推送后即可在部署版本生效。
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <button type="button" className="nb-btn" disabled={logoFetching || missingLogosCount === 0} onClick={() => void handleFetchLogos(false)}>
+                <ImageUp className="h-4 w-4" />抓取缺失 Logo
+              </button>
+              <button type="button" className="nb-btn" disabled={logoFetching || websitesCount === 0} onClick={() => void handleFetchLogos(true)}>
+                <RefreshCw className={cn('h-4 w-4', logoFetching && 'animate-spin')} />全部重新抓取
+              </button>
+            </div>
+          </div>
+          {logoFetching && (
+            <div className="mt-3">
+              <div className="flex items-center justify-between text-xs font-bold text-muted">
+                <span>正在抓取，请稍候…</span>
+                <span className="font-mono">{logoProgress.done}/{logoProgress.total}</span>
+              </div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-line bg-surface">
+                <div
+                  className="h-full bg-lemon transition-all duration-300"
+                  style={{ width: logoProgress.total > 0 ? `${Math.round((logoProgress.done / logoProgress.total) * 100)}%` : '0%' }}
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-coral bg-coral/10 p-4">

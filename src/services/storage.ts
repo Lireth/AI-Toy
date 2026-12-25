@@ -7,38 +7,61 @@ import workspaceSnapshot from '../data/workspace.json';
 const DEV_WRITEBACK_ENDPOINT = '/__dev/workspace';
 const DEV_WRITEBACK_DELAY = 300;
 let devWritebackTimer: ReturnType<typeof setTimeout> | null = null;
+let devWritebackPending: string | null = null;
 let devWritebackFailed = false;
 
 function canWriteBackToWorkspace(): boolean {
   return IS_LOCAL_DEV && typeof window !== 'undefined' && typeof fetch === 'function';
 }
 
+function postDevWorkspaceWriteback(content: string): void {
+  fetch(DEV_WRITEBACK_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: content,
+    keepalive: true,
+  })
+    .then((response) => {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      if (devWritebackFailed) {
+        devWritebackFailed = false;
+        console.info('[AI-Toy] 已恢复回写 src/data/workspace.json');
+      }
+    })
+    .catch((error: unknown) => {
+      if (!devWritebackFailed) {
+        devWritebackFailed = true;
+        console.warn('[AI-Toy] 回写 src/data/workspace.json 失败，请确认使用 npm run dev 启动', error);
+      }
+    });
+}
+
+function flushDevWorkspaceWriteback(): void {
+  if (devWritebackTimer !== null) {
+    clearTimeout(devWritebackTimer);
+    devWritebackTimer = null;
+  }
+  const content = devWritebackPending;
+  if (!content) return;
+  devWritebackPending = null;
+  postDevWorkspaceWriteback(content);
+}
+
 function scheduleDevWorkspaceWriteback(data: AppData): void {
   if (!canWriteBackToWorkspace()) return;
-  if (devWritebackTimer !== null) clearTimeout(devWritebackTimer);
-  const content = serializeExport(data);
-  devWritebackTimer = setTimeout(() => {
-    devWritebackTimer = null;
-    fetch(DEV_WRITEBACK_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: content,
-      keepalive: true,
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (devWritebackFailed) {
-          devWritebackFailed = false;
-          console.info('[AI-Toy] 已恢复回写 src/data/workspace.json');
-        }
-      })
-      .catch((error: unknown) => {
-        if (!devWritebackFailed) {
-          devWritebackFailed = true;
-          console.warn('[AI-Toy] 回写 src/data/workspace.json 失败，请确认使用 npm run dev 启动', error);
-        }
-      });
-  }, DEV_WRITEBACK_DELAY);
+  // 只更新待写内容，不重置定时器：后台标签页的 setTimeout 会被强节流，
+  // 若每次变更都清除重设，批量连续变更会导致回写永远无法触发而丢失
+  devWritebackPending = serializeExport(data);
+  if (devWritebackTimer === null) {
+    devWritebackTimer = setTimeout(flushDevWorkspaceWriteback, DEV_WRITEBACK_DELAY);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  // 页面关闭/切走时把尚未冲刷的变更立即写出（keepalive 保证请求在卸载后仍能完成）
+  window.addEventListener('pagehide', () => {
+    if (devWritebackPending) flushDevWorkspaceWriteback();
+  });
 }
 
 function loadWorkspaceSnapshot(): AppData | null {
