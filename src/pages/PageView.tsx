@@ -8,6 +8,7 @@ import { useUiStore } from '../stores/useUiStore';
 import { AppIcon } from '../components/ui/AppIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { NbSelect } from '../components/ui/NbSelect';
 import { DeleteCategoryDialog } from '../components/modals/DeleteCategoryDialog';
 import { CategorySection } from '../components/categories/CategorySection';
 import { useToast } from '../components/ui/Toast';
@@ -187,11 +188,17 @@ export function PageView({ pageId }: { pageId: string }) {
           </div>
           <div className="flex items-center gap-2 text-xs font-bold text-muted">
             <LayoutList className="h-4 w-4" />
-            <select className="nb-input w-auto py-2 text-xs" value={sortMode} onChange={(e) => setSortMode(e.target.value as typeof sortMode)}>
-              <option value="manual">{IS_LOCAL_DEV ? '手动排序（可拖拽）' : '默认排序'}</option>
-              <option value="visits">按访问次数排序</option>
-              <option value="name">按名称排序</option>
-            </select>
+            <NbSelect
+              className="w-auto py-2 text-xs"
+              ariaLabel="排序方式"
+              value={sortMode}
+              onChange={(v) => setSortMode(v as typeof sortMode)}
+              options={[
+                { value: 'manual', label: IS_LOCAL_DEV ? '手动排序（可拖拽）' : '默认排序' },
+                { value: 'visits', label: '按访问次数排序' },
+                { value: 'name', label: '按名称排序' },
+              ]}
+            />
           </div>
           {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && (
             <span className="text-[11px] font-semibold text-muted">清除筛选后可拖拽分类</span>

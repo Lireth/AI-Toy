@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Github, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
@@ -278,9 +279,12 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="site-page" className="nb-label">所属一级页面</label>
-            <select id="site-page" className="nb-input" value={pageId} onChange={(e) => handlePageChange(e.target.value)}>
-              {sortedPages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
+            <NbSelect
+              id="site-page"
+              value={pageId}
+              onChange={handlePageChange}
+              options={sortedPages.map((p) => ({ value: p.id, label: p.name }))}
+            />
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between">
@@ -303,9 +307,12 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
                 onChange={(e) => setNewCategoryName(e.target.value)}
               />
             ) : (
-              <select id="site-category" className="nb-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                {pageCategories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <NbSelect
+                id="site-category"
+                value={categoryId}
+                onChange={setCategoryId}
+                options={pageCategories.map((c) => ({ value: c.id, label: c.name }))}
+              />
             )}
           </div>
         </div>

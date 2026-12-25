@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FolderInput, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
+import { NbSelect } from '../ui/NbSelect';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { cn } from '../../utils';
@@ -63,12 +64,15 @@ export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: stri
                 <span className="text-sm font-black text-ink">迁移网站到其他分类（推荐）</span>
               </div>
               {mode === 'move' && (
-                <select className="nb-input mt-3" value={targetId} onChange={(e) => setTargetId(e.target.value)}>
-                  {otherCategories.map((cat) => {
+                <NbSelect
+                  ariaLabel="选择迁移目标分类"
+                  value={targetId}
+                  onChange={setTargetId}
+                  options={otherCategories.map((cat) => {
                     const page = pages.find((p) => p.id === cat.pageId);
-                    return <option key={cat.id} value={cat.id}>{page?.name || '未知页面'} / {cat.name}</option>;
+                    return { value: cat.id, label: `${page?.name || '未知页面'} / ${cat.name}` };
                   })}
-                </select>
+                />
               )}
             </label>
           )}
