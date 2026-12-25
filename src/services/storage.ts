@@ -193,6 +193,7 @@ export function validateAppData(raw: unknown): AppData {
     }
     assertNumber(item.order, 'website.order');
     assertNumber(item.visitCount, 'website.visitCount');
+    const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
     return {
       id: item.id,
       name: item.name,
@@ -202,6 +203,7 @@ export function validateAppData(raw: unknown): AppData {
       pageId,
       categoryId,
       isPinned: Boolean(item.isPinned),
+      githubUrl: githubUrl || '',
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,

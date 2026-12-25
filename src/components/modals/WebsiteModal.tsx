@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { Check, Github, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useAppStore } from '../../stores/useAppStore';
@@ -37,6 +37,8 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     return candidate && initialCats.some((c) => c.id === candidate) ? candidate : initialCats[0]?.id || '';
   });
   const [isPinned, setIsPinned] = useState(existing?.isPinned ?? false);
+  const [isOpenSource, setIsOpenSource] = useState(Boolean(existing?.githubUrl));
+  const [githubUrl, setGithubUrl] = useState(existing?.githubUrl || '');
   const [newCategoryName, setNewCategoryName] = useState('');
   const [useNewCategory, setUseNewCategory] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'fallback' | 'invalid'>('idle');
@@ -95,6 +97,12 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
       return;
     }
 
+    const normalizedGithub = isOpenSource ? normalizeUrl(githubUrl) : null;
+    if (isOpenSource && (!normalizedGithub || !/^(www\.)?github\.com$/i.test(new URL(normalizedGithub).hostname))) {
+      setError('勾选开源后请填写有效的 GitHub 仓库地址，例如 https://github.com/owner/repo');
+      return;
+    }
+
     let finalCategoryId = categoryId;
     if (useNewCategory || !finalCategoryId) {
       const catName = newCategoryName.trim() || '默认分类';
@@ -112,6 +120,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
       pageId,
       categoryId: finalCategoryId,
       isPinned,
+      githubUrl: isOpenSource ? normalizedGithub! : '',
     };
 
     if (existing) {
@@ -299,7 +308,25 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
             <input type="checkbox" className="sr-only" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
             <span>★</span> 设为常用网站
           </label>
+          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isOpenSource ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
+            <input type="checkbox" className="sr-only" checked={isOpenSource} onChange={(e) => setIsOpenSource(e.target.checked)} />
+            <Github className="h-4 w-4" /> 开源项目
+          </label>
         </div>
+
+        {isOpenSource && (
+          <div>
+            <label htmlFor="site-github" className="nb-label">GitHub 仓库地址 *</label>
+            <input
+              id="site-github"
+              className="nb-input font-mono"
+              placeholder="https://github.com/owner/repo"
+              value={githubUrl}
+              onChange={(e) => setGithubUrl(e.target.value)}
+            />
+            <p className="mt-1.5 text-xs text-muted">保存后网站卡片会出现开源标记，点击即可访问仓库</p>
+          </div>
+        )}
 
         {error && <p className="rounded-lg border-2 border-[#171717] bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
       </div>
