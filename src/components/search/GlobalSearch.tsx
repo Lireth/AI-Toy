@@ -26,8 +26,8 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   const results: SearchResult[] = useMemo(() => {
     if (!query.trim()) {
       return websites
-        .filter((w) => w.isPinned)
-        .sort((a, b) => Number(b.isPinned) - Number(a.isPinned) || b.visitCount - a.visitCount)
+        .slice()
+        .sort((a, b) => b.visitCount - a.visitCount)
         .slice(0, 6)
         .map((website) => ({
           website,
@@ -80,7 +80,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between px-1 text-xs font-bold text-muted">
-        <span>{query.trim() ? `找到 ${results.length} 个相关网站` : '常用网站 · 快速直达'}</span>
+        <span>{query.trim() ? `找到 ${results.length} 个相关网站` : '常访网站 · 快速直达'}</span>
         <span className="hidden font-mono text-[10px] sm:block">↑↓ 选择 · ENTER 打开</span>
       </div>
 

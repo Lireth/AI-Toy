@@ -36,7 +36,6 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     const candidate = existing?.categoryId || defaultCategoryId;
     return candidate && initialCats.some((c) => c.id === candidate) ? candidate : initialCats[0]?.id || '';
   });
-  const [isPinned, setIsPinned] = useState(existing?.isPinned ?? false);
   const [isOpenSource, setIsOpenSource] = useState(Boolean(existing?.githubUrl));
   const [githubUrl, setGithubUrl] = useState(existing?.githubUrl || '');
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -123,7 +122,6 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
       description: description.trim() || `${getDomain(normalized)} 导航入口`,
       pageId,
       categoryId: finalCategoryId,
-      isPinned,
       githubUrl: isOpenSource ? normalizedGithub! : '',
     };
 
@@ -313,10 +311,6 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
-          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isPinned ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
-            <input type="checkbox" className="sr-only" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
-            <span>★</span> 设为常用网站
-          </label>
           <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isOpenSource ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
             <input type="checkbox" className="sr-only" checked={isOpenSource} onChange={(e) => setIsOpenSource(e.target.checked)} />
             <Github className="h-4 w-4" /> 开源项目

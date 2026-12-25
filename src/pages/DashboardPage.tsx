@@ -7,7 +7,6 @@ import {
   MousePointerClick,
   Plus,
   Shuffle,
-  Star,
   Clock,
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
@@ -33,7 +32,6 @@ export function DashboardPage() {
 
   const sortedPages = [...pages].sort((a, b) => a.order - b.order);
   const totalVisits = websites.reduce((sum, w) => sum + w.visitCount, 0);
-  const frequent = websites.filter((w) => w.isPinned).sort((a, b) => a.order - b.order);
   const recent = websites.filter((w) => w.lastVisitedAt).sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)).slice(0, 6);
   const added = [...websites].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
 
@@ -151,16 +149,6 @@ export function DashboardPage() {
             ) : (
               <EmptyState title="还没有资源空间" description={IS_LOCAL_DEV ? '新建一级页面来整理你的小说、音乐、灵感或工具收藏。' : '当前还没有可展示的资源空间。'} action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openPageModal()}><Plus className="h-4 w-4" />创建一级页面</button> : undefined} />
             )}
-          </div>
-        );
-      case 'frequent':
-        return (
-          <div className="nb-card p-5 sm:p-6">
-            {sectionHeader(<Star className="h-5 w-5" />, '常用网站', '固定在快捷入口的效率工具', undefined)}
-            <SortableWebsiteGrid
-              websites={frequent.slice(0, 8)}
-              emptyState={<EmptyState compact title="还没有标记常用网站" description={IS_LOCAL_DEV ? '点击任意网站卡片下方的图钉图标，即可把它放到这里。' : '被标记为常用的网站会展示在这里。'} action={IS_LOCAL_DEV ? <button type="button" className="nb-btn" onClick={() => openWebsiteModal()}>添加网站</button> : undefined} />}
-            />
           </div>
         );
       case 'recent':

@@ -142,7 +142,7 @@ export function StatsPage() {
           <EmptyState
             compact
             title="还没有导航访问记录，统计图正等待你的第一次点击"
-            description="从下方常用入口随便打开一个网站试试，数据会立即出现在这里。"
+            description="从下方入口随便打开一个网站试试，数据会立即出现在这里。"
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 {websites.slice(0, 4).map((w) => (
