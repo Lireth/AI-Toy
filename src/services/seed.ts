@@ -125,6 +125,7 @@ export function createInitialData(includeDemo = true): AppData {
         pageId: category.pageId,
         categoryId: category.id,
         isPinned: Boolean(item.isPinned),
+        githubUrl: '',
         order: order++,
         createdAt: formatDateTime(now - (40 - order) * 3_600_000),
         lastVisitedAt: null,

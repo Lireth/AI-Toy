@@ -17,6 +17,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 
 - ID 固定规则：`前缀_三位序号`，类型独立递增。页面 `page_001`、分类 `cat_001`、网站 `web_001`、访问记录 `visit_001`。新 ID 取该类型现有最大序号 +1，不要使用随机串或时间戳。
 - `createdAt` 格式固定为 `YYYY-MM-DD HH:mm:ss`（本地时间），不要写毫秒时间戳；旧数据加载时会自动转换。
+- 网站的 `githubUrl` 为开源项目的 GitHub 仓库地址（http/https），非开源保持空字符串；卡片会显示开源标记并可点击跳转仓库。
 - `updatedAt` / `exportedAt` 仍为 ISO 字符串（`new Date().toISOString()`）。
 - 关联关系必须完整：网站的 `pageId` 必须等于其 `categoryId` 所属分类的 `pageId`；删除页面/分类/网站时要同步清理其下级数据与 `visitRecords`。
 - URL 必须为 http/https，缺协议自动补 `https://`；`lastVisitedAt` 为毫秒时间戳或 `null`；`visitCount` 为非负整数。
@@ -65,7 +66,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 
 ## 常见任务
 
-- 添加导航网站：`add_website { name, url, categoryId, description?, icon?, isPinned? }`，需要新分类时先 `add_category { pageId, name }`。
+- 添加导航网站：`add_website { name, url, categoryId, description?, icon?, isPinned?, githubUrl? }`，需要新分类时先 `add_category { pageId, name }`。开源项目传入 `githubUrl`。
 - 批量整理：多次调用工具后再用 `reorder { type, orderedIds, pageId?/categoryId? }` 调整顺序。
 - 排查数据异常：`get_workspace` 看统计与页面结构，`list_websites` 按 keyword 搜索；校验逻辑参考 [src/services/storage.ts](../../src/services/storage.ts)。
 

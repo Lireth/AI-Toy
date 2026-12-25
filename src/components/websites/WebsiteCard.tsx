@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Edit3,
   FolderInput,
+  Github,
   GripVertical,
   MoreHorizontal,
   Pin,
@@ -106,6 +107,20 @@ export function WebsiteCard({
 
         <div className="flex items-center justify-between gap-1 border-t-2 border-line/10 px-3 py-2">
           <div className="flex items-center gap-1">
+            {website.githubUrl && (
+              <a
+                href={website.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex h-7 items-center gap-1.5 rounded-md bg-surfaceAlt px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-lemon hover:text-[#171717]"
+                title={`查看 ${website.name} 的开源仓库`}
+                aria-label={`查看 ${website.name} 的开源仓库`}
+              >
+                <Github className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">OPEN SOURCE</span>
+              </a>
+            )}
             {IS_LOCAL_DEV && (
               <button
                 type="button"

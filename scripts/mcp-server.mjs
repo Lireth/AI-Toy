@@ -159,6 +159,7 @@ function validateData(raw) {
     if (!category || category.pageId !== pageId) throw new Error(`网站「${item.name}」的页面与分类关联不一致`);
     assertNumber(item.order, 'website.order');
     assertNumber(item.visitCount, 'website.visitCount');
+    const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
     return {
       id: item.id,
       name: item.name,
@@ -168,6 +169,7 @@ function validateData(raw) {
       pageId,
       categoryId,
       isPinned: Boolean(item.isPinned),
+      githubUrl: githubUrl || '',
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
@@ -313,6 +315,7 @@ function summarizeWebsite(website) {
     pageId: website.pageId,
     categoryId: website.categoryId,
     isPinned: website.isPinned,
+    githubUrl: website.githubUrl || '',
     order: website.order,
     createdAt: website.createdAt,
     lastVisitedAt: website.lastVisitedAt,
@@ -451,6 +454,7 @@ const tools = [
         description: { type: 'string' },
         icon: { type: 'string', default: '' },
         isPinned: { type: 'boolean', default: false },
+        githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，留空表示非开源', default: '' },
       },
       required: ['name', 'url', 'categoryId'],
       additionalProperties: false,
@@ -468,6 +472,7 @@ const tools = [
         icon: { type: 'string' },
         description: { type: 'string' },
         categoryId: { type: 'string' },
+        githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，传空字符串清除开源标记' },
         isPinned: { type: 'boolean' },
       },
       required: ['id'],
@@ -736,6 +741,11 @@ function handleTool(name, args = {}) {
       const description = optionalString(args, 'description', '');
       const icon = optionalString(args, 'icon', '');
       const isPinned = optionalBoolean(args, 'isPinned') ?? false;
+      let githubUrl = '';
+      if (args.githubUrl !== undefined && requireString(args, 'githubUrl').trim()) {
+        githubUrl = normalizeUrl(requireString(args, 'githubUrl')) || '';
+        if (!githubUrl) throw new Error(`GitHub 地址格式无效：${requireString(args, 'githubUrl')}`);
+      }
       return mutateWorkspace((data) => {
         const category = data.categories.find((c) => c.id === categoryId);
         if (!category) throw new Error(`未找到分类：${categoryId}`);
@@ -752,6 +762,7 @@ function handleTool(name, args = {}) {
           pageId: category.pageId,
           categoryId,
           isPinned,
+          githubUrl,
           order: nextOrder(siblings),
           createdAt: formatDateTime(),
           lastVisitedAt: null,
@@ -776,6 +787,15 @@ function handleTool(name, args = {}) {
         if (args.icon !== undefined) website.icon = optionalString(args, 'icon');
         if (args.description !== undefined) website.description = optionalString(args, 'description');
         if (args.isPinned !== undefined) website.isPinned = optionalBoolean(args, 'isPinned') ?? false;
+        if (args.githubUrl !== undefined) {
+          if (!requireString(args, 'githubUrl').trim()) {
+            website.githubUrl = '';
+          } else {
+            const githubUrl = normalizeUrl(requireString(args, 'githubUrl'));
+            if (!githubUrl) throw new Error('GitHub 地址格式无效');
+            website.githubUrl = githubUrl;
+          }
+        }
         if (args.categoryId !== undefined) {
           const categoryId = requireString(args, 'categoryId');
           const category = data.categories.find((c) => c.id === categoryId);

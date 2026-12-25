@@ -28,7 +28,7 @@ describe('Zustand 业务数据管理', () => {
     const s = useAppStore.getState();
     const pageId = s.addPage({ name: '工具', icon: 'Wrench', description: '效率工具', color: '#FFE15A' });
     const catId = useAppStore.getState().addCategory({ pageId, name: '开发工具', description: '', color: '#FFE15A' });
-    const webId = useAppStore.getState().addWebsite({ name: 'GitHub', url: 'https://github.com', icon: '', description: '代码托管', pageId, categoryId: catId, isPinned: false });
+    const webId = useAppStore.getState().addWebsite({ name: 'GitHub', url: 'https://github.com', icon: '', description: '代码托管', pageId, categoryId: catId, isPinned: false, githubUrl: 'https://github.com/github/github' });
 
     useAppStore.getState().updatePage(pageId, { name: '开发者' });
     expect(useAppStore.getState().data.pages.find((p) => p.id === pageId)?.name).toBe('开发者');

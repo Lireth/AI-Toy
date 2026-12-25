@@ -37,6 +37,8 @@ export interface Website {
   pageId: string;
   categoryId: string;
   isPinned: boolean;
+  /** 开源项目的 GitHub 仓库地址，空字符串表示非开源 */
+  githubUrl: string;
   order: number;
   createdAt: string;
   lastVisitedAt: number | null;
@@ -89,7 +91,7 @@ export type PageInput = Pick<Page, 'name' | 'icon' | 'description' | 'color'>;
 export type CategoryInput = Pick<Category, 'name' | 'pageId' | 'description' | 'color'>;
 export type WebsiteInput = Pick<
   Website,
-  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'isPinned'
+  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'isPinned' | 'githubUrl'
 >;
 
 export type CategoryDeleteStrategy =
