@@ -22,7 +22,7 @@ export function useHashRoute() {
   useEffect(() => {
     const normalizeHash = () => {
       const firstSegment = (window.location.hash.replace(/^#/, '') || '/').split('/').filter(Boolean)[0];
-      if (firstSegment === 'favorites' || (!IS_LOCAL_DEV && firstSegment === 'settings')) {
+      if (!IS_LOCAL_DEV && firstSegment === 'settings') {
         window.history.replaceState(null, '', '#/');
       }
     };

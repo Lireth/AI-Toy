@@ -48,7 +48,6 @@ export function searchWebsites(
       score += tokenScore;
     }
     if (matched) {
-      if (website.isPinned) score += 6;
       results.push({ website, page, category, score });
     }
   }

@@ -61,18 +61,22 @@ describe('数据持久化与导入校验', () => {
     expect(() => validateAppData(brokenSite)).toThrow();
   });
 
-  it('旧版备份包含收藏或个人资料字段时可兼容导入并剥离旧字段', () => {
+  it('旧版备份包含收藏、常用标记或个人资料字段时可兼容导入并剥离旧字段', () => {
     const legacy = structuredClone(createInitialData(true)) as unknown as Record<string, unknown>;
     const settings = legacy.settings as Record<string, unknown>;
     settings.nickname = '旧昵称';
     settings.avatarEmoji = '🦊';
     (legacy.websites as Array<Record<string, unknown>>)[0].isFavorite = true;
+    (legacy.websites as Array<Record<string, unknown>>)[0].isPinned = true;
     (legacy.dashboardLayout as { modules: Array<{ id: string; visible: boolean }> }).modules.push({ id: 'favorites', visible: true });
+    (legacy.dashboardLayout as { modules: Array<{ id: string; visible: boolean }> }).modules.push({ id: 'frequent', visible: true });
 
     const parsed = validateAppData(legacy);
     expect('nickname' in parsed.settings).toBe(false);
     expect('isFavorite' in parsed.websites[0]).toBe(false);
+    expect('isPinned' in parsed.websites[0]).toBe(false);
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('favorites');
+    expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('frequent');
   });
 
   it('URL 校验与协议补全符合规则', () => {

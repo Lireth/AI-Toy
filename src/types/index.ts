@@ -4,7 +4,6 @@ export type DensityMode = 'comfortable' | 'compact';
 export type DashboardModuleKey =
   | 'overview'
   | 'categories'
-  | 'frequent'
   | 'recent'
   | 'added';
 
@@ -36,7 +35,6 @@ export interface Website {
   description: string;
   pageId: string;
   categoryId: string;
-  isPinned: boolean;
   /** 开源项目的 GitHub 仓库地址，空字符串表示非开源 */
   githubUrl: string;
   order: number;
@@ -91,7 +89,7 @@ export type PageInput = Pick<Page, 'name' | 'icon' | 'description' | 'color'>;
 export type CategoryInput = Pick<Category, 'name' | 'pageId' | 'description' | 'color'>;
 export type WebsiteInput = Pick<
   Website,
-  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'isPinned' | 'githubUrl'
+  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'githubUrl'
 >;
 
 export type CategoryDeleteStrategy =

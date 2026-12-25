@@ -202,7 +202,6 @@ export function validateAppData(raw: unknown): AppData {
       description: item.description,
       pageId,
       categoryId,
-      isPinned: Boolean(item.isPinned),
       githubUrl: githubUrl || '',
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),

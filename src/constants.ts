@@ -47,7 +47,6 @@ export const PAGE_ICON_OPTIONS = [
 export const DASHBOARD_MODULE_META: { id: DashboardModuleKey; name: string; description: string }[] = [
   { id: 'overview', name: '数据概览', description: '网站、分类与访问次数总览' },
   { id: 'categories', name: '资源分类入口', description: '快速进入各一级页面与分类' },
-  { id: 'frequent', name: '常用网站', description: '你标记为常用的网站' },
   { id: 'recent', name: '最近访问', description: '最近打开过的网站' },
   { id: 'added', name: '最近添加', description: '最新收录的网站' },
 ];

@@ -9,7 +9,6 @@ import {
   Github,
   GripVertical,
   MoreHorizontal,
-  Pin,
   Trash2,
 } from 'lucide-react';
 import type { Website } from '../../types';
@@ -50,7 +49,6 @@ export function WebsiteCard({
   const pages = useAppStore((s) => s.data.pages);
   const categories = useAppStore((s) => s.data.categories);
   const density = useAppStore((s) => s.data.settings.density);
-  const togglePinned = useAppStore((s) => s.togglePinned);
   const moveWebsiteCategory = useAppStore((s) => s.moveWebsiteCategory);
   const deleteWebsite = useAppStore((s) => s.deleteWebsite);
   const recordVisit = useAppStore((s) => s.recordVisit);
@@ -120,17 +118,6 @@ export function WebsiteCard({
                 <Github className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">OPEN SOURCE</span>
               </a>
-            )}
-            {IS_LOCAL_DEV && (
-              <button
-                type="button"
-                onClick={() => togglePinned(website.id)}
-                className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', website.isPinned ? 'bg-lemon text-[#171717]' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
-                title={website.isPinned ? '取消常用' : '设为常用网站'}
-                aria-label={website.isPinned ? '取消常用' : '设为常用网站'}
-              >
-                <Pin className={cn('h-3.5 w-3.5', website.isPinned && 'fill-current')} />
-              </button>
             )}
             <span className="ml-1 hidden font-mono text-[10px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
@@ -223,7 +210,7 @@ export function WebsiteCard({
             setConfirmDelete(false);
           }}
           title={`删除「${website.name}」？`}
-          description="网站将从所属分类、常用网站和首页模块中移除，对应的本地访问记录也会一并清除。此操作无法撤销。"
+          description="网站将从所属分类和首页模块中移除，对应的本地访问记录也会一并清除。此操作无法撤销。"
         />
       )}
     </>
