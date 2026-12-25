@@ -101,5 +101,5 @@ export interface SiteMetadata {
   description: string;
   favicon: string;
   domain: string;
-  source: 'html' | 'microlink' | 'fallback';
+  source: 'html' | 'microlink' | 'proxy' | 'probe' | 'fallback';
 }
