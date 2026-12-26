@@ -383,8 +383,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const record: VisitRecord = {
       id: createId('visit', get().data.visitRecords.map((r) => r.id)),
       websiteId: id,
-      pageId: target.pageId,
-      categoryId: target.categoryId,
       visitedAt: now,
     };
     set(({ data }) => ({
@@ -454,8 +452,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
             extraRecords.push({
               id,
               websiteId: website.id,
-              pageId: website.pageId,
-              categoryId: website.categoryId,
               visitedAt: item.visitedAt,
             });
           }
