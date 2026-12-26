@@ -207,6 +207,39 @@ describe('MCP 服务与前端数据契约', () => {
     }
   });
 
+  it('健康巡检字段可经 MCP 保留与汇总，修改网站 URL 后自动重置', async () => {
+    const data = createInitialData(true);
+    const target = data.websites[0];
+    target.healthStatus = 'broken';
+    target.healthStatusCode = 404;
+    target.healthCheckedAt = 1700000000000;
+    target.healthFinalUrl = 'https://new.example.com/';
+    const client = await startMcpServer(data);
+    try {
+      const report = await client.callTool('get_health_report', {});
+      expect(report.isError).toBe(false);
+      expect(report.data.counts.broken).toBe(1);
+      expect(report.data.websites[0]).toMatchObject({
+        id: target.id,
+        healthStatus: 'broken',
+        healthStatusCode: 404,
+        healthCheckedAt: 1700000000000,
+        healthFinalUrl: 'https://new.example.com/',
+      });
+
+      const updated = await client.callTool('update_website', { id: target.id, url: 'https://changed.example.com' });
+      expect(updated.isError).toBe(false);
+      expect(updated.data.website).toMatchObject({
+        healthStatus: 'unknown',
+        healthStatusCode: null,
+        healthCheckedAt: null,
+        healthFinalUrl: '',
+      });
+    } finally {
+      await client.stop();
+    }
+  });
+
   it('list_categories 先按页面顺序分组，再按分类 order 排序', async () => {
     const client = await startMcpServer(createInitialData(true));
     try {

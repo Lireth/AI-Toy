@@ -1,5 +1,6 @@
 export type ThemeMode = 'light' | 'dark';
 export type DensityMode = 'comfortable' | 'compact';
+export type WebsiteHealthStatus = 'unknown' | 'ok' | 'broken';
 
 export type DashboardModuleKey =
   | 'overview'
@@ -41,6 +42,11 @@ export interface Website {
   createdAt: string;
   lastVisitedAt: number | null;
   visitCount: number;
+  /** 链接健康巡检状态与最近一次结果 */
+  healthStatus: WebsiteHealthStatus;
+  healthStatusCode: number | null;
+  healthCheckedAt: number | null;
+  healthFinalUrl: string;
 }
 
 export interface VisitRecord {

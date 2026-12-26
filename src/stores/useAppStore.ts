@@ -37,6 +37,11 @@ export interface BatchWebsiteImportResult {
   snapshotId: string | null;
 }
 
+export type WebsiteHealthUpdate = Pick<
+  Website,
+  'healthStatus' | 'healthStatusCode' | 'healthCheckedAt' | 'healthFinalUrl'
+>;
+
 export interface AppStore {
   data: AppData;
   storageWarning: string | null;
@@ -57,6 +62,7 @@ export interface AppStore {
   addWebsite: (input: WebsiteInput) => string;
   updateWebsite: (id: string, input: Partial<WebsiteInput>) => void;
   deleteWebsite: (id: string) => void;
+  updateWebsiteHealth: (id: string, health: WebsiteHealthUpdate) => void;
   moveWebsiteCategory: (id: string, categoryId: string) => void;
   reorderWebsites: (orderedIds: string[], categoryId?: string) => void;
   recordVisit: (id: string) => void;
@@ -239,6 +245,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         createdAt: formatDateTime(),
         lastVisitedAt: null,
         visitCount: 0,
+        healthStatus: 'unknown',
+        healthStatusCode: null,
+        healthCheckedAt: null,
+        healthFinalUrl: '',
       };
       return { data: { ...data, websites: [...data.websites, website] } };
     });
@@ -257,12 +267,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
           const maxOrder = category
             ? data.websites.filter((site) => site.categoryId === category.id).reduce((max, site) => Math.max(max, site.order), -1) + 1
             : w.order;
+          const nextUrl = input.url ? normalizeUrl(input.url) || input.url : w.url;
+          const urlChanged = nextUrl !== w.url;
           return {
             ...w,
             ...input,
-            url: input.url ? normalizeUrl(input.url) || input.url : w.url,
+            url: nextUrl,
             pageId: category ? category.pageId : w.pageId,
             order: categoryChanged ? maxOrder : w.order,
+            ...(urlChanged
+              ? { healthStatus: 'unknown' as const, healthStatusCode: null, healthCheckedAt: null, healthFinalUrl: '' }
+              : {}),
           };
         }),
       },
@@ -292,6 +307,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         },
       };
     });
+  },
+
+  updateWebsiteHealth: (id, health) => {
+    set(({ data }) => ({
+      data: {
+        ...data,
+        websites: data.websites.map((w) => (w.id === id ? { ...w, ...health } : w)),
+      },
+    }));
   },
 
   moveWebsiteCategory: (id, categoryId) => {
@@ -575,6 +599,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         createdAt,
         lastVisitedAt: null,
         visitCount: 0,
+        healthStatus: 'unknown',
+        healthStatusCode: null,
+        healthCheckedAt: null,
+        healthFinalUrl: '',
       });
       existingUrlKeys.add(urlKey);
       imported += 1;

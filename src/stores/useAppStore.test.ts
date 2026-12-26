@@ -213,6 +213,32 @@ describe('Zustand 业务数据管理', () => {
     expect(useAppStore.getState().data.websites.some((w) => w.name === '新站点 A')).toBe(false);
   });
 
+  it('链接巡检结果可写入网站数据，修改 URL 后重置为未知状态', () => {
+    useAppStore.getState().importData(createInitialData(true));
+    const site = useAppStore.getState().data.websites[0];
+    useAppStore.getState().updateWebsiteHealth(site.id, {
+      healthStatus: 'broken',
+      healthStatusCode: 404,
+      healthCheckedAt: 123456,
+      healthFinalUrl: 'https://new.example.com/',
+    });
+    expect(useAppStore.getState().data.websites.find((w) => w.id === site.id)).toMatchObject({
+      healthStatus: 'broken',
+      healthStatusCode: 404,
+      healthCheckedAt: 123456,
+      healthFinalUrl: 'https://new.example.com/',
+    });
+
+    useAppStore.getState().updateWebsite(site.id, { url: 'https://changed.example.com' });
+    expect(useAppStore.getState().data.websites.find((w) => w.id === site.id)).toMatchObject({
+      url: 'https://changed.example.com/',
+      healthStatus: 'unknown',
+      healthStatusCode: null,
+      healthCheckedAt: null,
+      healthFinalUrl: '',
+    });
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();

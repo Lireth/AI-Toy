@@ -6,7 +6,7 @@ import { onRequest as handleEdgeFunction } from './edge-functions/api/[[default]
 
 const WORKSPACE_FILE = resolve(__dirname, 'src/data/workspace.json');
 const WRITEBACK_ENDPOINT = '/__dev/workspace';
-const DEV_EDGE_API_PATHS = new Set(['/api/metadata', '/api/favicon']);
+const DEV_EDGE_API_PATHS = new Set(['/api/metadata', '/api/favicon', '/api/link-check']);
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 

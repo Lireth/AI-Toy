@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
+  Activity,
   ArrowDown,
   ArrowUp,
   Camera,
   Check,
   Download,
+  Edit3,
   Eye,
   EyeOff,
   HardDrive,
@@ -25,6 +27,7 @@ import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
 import { fetchWebsitesLogos } from '../services/metadata';
+import { checkWebsitesLinks, healthFromResult } from '../services/linkHealth';
 import { MAX_SNAPSHOTS, type SnapshotRecord } from '../services/snapshots';
 import { BatchImportModal } from '../components/modals/BatchImportModal';
 import { cn, formatDateTime } from '../utils';
@@ -32,11 +35,13 @@ import { cn, formatDateTime } from '../utils';
 export function SettingsPage() {
   const settings = useAppStore((s) => s.data.settings);
   const modules = useAppStore((s) => s.data.dashboardLayout.modules);
-  const websitesCount = useAppStore((s) => s.data.websites.length);
-  const missingLogosCount = useAppStore((s) => s.data.websites.filter((w) => !w.icon.trim()).length);
+  const websites = useAppStore((s) => s.data.websites);
+  const websitesCount = websites.length;
+  const missingLogosCount = websites.filter((w) => !w.icon.trim()).length;
   const recordsCount = useAppStore((s) => s.data.visitRecords.length);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const updateWebsite = useAppStore((s) => s.updateWebsite);
+  const updateWebsiteHealth = useAppStore((s) => s.updateWebsiteHealth);
   const setModuleVisible = useAppStore((s) => s.setDashboardModuleVisible);
   const moveModule = useAppStore((s) => s.moveDashboardModule);
   const resetDemoData = useAppStore((s) => s.resetDemoData);
@@ -44,6 +49,7 @@ export function SettingsPage() {
   const createManualSnapshot = useAppStore((s) => s.createManualSnapshot);
   const restoreSnapshot = useAppStore((s) => s.restoreSnapshot);
   const triggerImport = useUiStore((s) => s.triggerImport);
+  const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const { toast } = useToast();
   const notifyWithUndo = useUndoSnapshotToast();
 
@@ -52,6 +58,12 @@ export function SettingsPage() {
   const [batchImportOpen, setBatchImportOpen] = useState(false);
   const [logoFetching, setLogoFetching] = useState(false);
   const [logoProgress, setLogoProgress] = useState({ done: 0, total: 0 });
+  const [linkChecking, setLinkChecking] = useState(false);
+  const [linkProgress, setLinkProgress] = useState({ done: 0, total: 0 });
+
+  const brokenWebsites = websites.filter((website) => website.healthStatus === 'broken');
+  const healthyCount = websites.filter((website) => website.healthStatus === 'ok').length;
+  const unknownCount = websites.length - brokenWebsites.length - healthyCount;
 
   const handleExport = () => {
     const data = useAppStore.getState().data;
@@ -63,6 +75,32 @@ export function SettingsPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast('完整数据已导出为 JSON 文件');
+  };
+
+  const handleCheckLinks = async () => {
+    if (linkChecking) return;
+    const targets = useAppStore.getState().data.websites;
+    if (!targets.length) {
+      toast('还没有收录网站需要巡检', 'info');
+      return;
+    }
+    setLinkChecking(true);
+    setLinkProgress({ done: 0, total: targets.length });
+    try {
+      const summary = await checkWebsitesLinks(targets, {
+        concurrency: 4,
+        onResult: (id, result) => updateWebsiteHealth(id, healthFromResult(result)),
+        onProgress: (done, total) => setLinkProgress({ done, total }),
+      });
+      toast(
+        `链接巡检完成：正常 ${summary.ok} 个，异常 ${summary.broken} 个`,
+        summary.broken > 0 ? 'info' : 'success',
+      );
+    } catch (err) {
+      toast(err instanceof Error ? err.message : '链接巡检失败', 'error');
+    } finally {
+      setLinkChecking(false);
+    }
   };
 
   const handleFetchLogos = async (overwrite: boolean) => {
@@ -321,6 +359,77 @@ export function SettingsPage() {
           <button type="button" className="nb-btn shrink-0 text-xs" onClick={() => setBatchImportOpen(true)}>
             <Upload className="h-4 w-4" />开始批量导入
           </button>
+        </div>
+
+        {/* 链接健康巡检 */}
+        <div className="mt-5 rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 text-sm font-black text-ink"><Activity className="h-4 w-4" />链接健康巡检</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                服务端逐个检测收录网站的可达性、HTTP 状态码与重定向地址；失效链接会在页面卡片与资源页中标记，可一键编辑替换或更新为最新地址，巡检结果会自动写回数据快照。
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="nb-tag bg-mint text-[#171717]">正常 {healthyCount}</span>
+                <span className="nb-tag bg-coral/60 text-[#171717]">失效 {brokenWebsites.length}</span>
+                <span className="nb-tag bg-surface text-muted">未检测 {unknownCount}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="nb-btn shrink-0 text-xs"
+              disabled={linkChecking || websitesCount === 0}
+              onClick={() => void handleCheckLinks()}
+            >
+              {linkChecking ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+              {linkChecking ? `巡检中 ${linkProgress.done}/${linkProgress.total}` : '巡检全部网站'}
+            </button>
+          </div>
+          {linkChecking && (
+            <div className="mt-3">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-line bg-surface">
+                <div
+                  className="h-full bg-lemon transition-all duration-300"
+                  style={{ width: linkProgress.total > 0 ? `${Math.round((linkProgress.done / linkProgress.total) * 100)}%` : '0%' }}
+                />
+              </div>
+            </div>
+          )}
+          {brokenWebsites.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {brokenWebsites.map((website) => (
+                <div key={website.id} className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-line bg-surface p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-black text-ink">{website.name}</p>
+                    <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                      {website.url}
+                      {website.healthStatusCode ? ` · HTTP ${website.healthStatusCode}` : ' · 无法访问'}
+                      {website.healthCheckedAt ? ` · ${formatDateTime(website.healthCheckedAt)}` : ''}
+                    </p>
+                  </div>
+                  {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
+                    <button
+                      type="button"
+                      className="nb-btn px-2.5 py-1 text-xs"
+                      onClick={() => {
+                        updateWebsite(website.id, { url: website.healthFinalUrl });
+                        toast(`已将「${website.name}」更新为最新地址`);
+                      }}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />更新地址
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nb-btn px-2.5 py-1 text-xs"
+                    onClick={() => openWebsiteModal({ websiteId: website.id })}
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />编辑修复
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 历史快照与回滚 */}

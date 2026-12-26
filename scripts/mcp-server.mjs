@@ -160,6 +160,16 @@ function validateData(raw) {
     assertNumber(item.order, 'website.order');
     assertNumber(item.visitCount, 'website.visitCount');
     const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
+    const healthStatus = item.healthStatus === 'ok' || item.healthStatus === 'broken' ? item.healthStatus : 'unknown';
+    const healthStatusCode =
+      typeof item.healthStatusCode === 'number' && Number.isFinite(item.healthStatusCode)
+        ? Math.floor(item.healthStatusCode)
+        : null;
+    const healthCheckedAt =
+      typeof item.healthCheckedAt === 'number' && Number.isFinite(item.healthCheckedAt)
+        ? item.healthCheckedAt
+        : null;
+    const healthFinalUrl = typeof item.healthFinalUrl === 'string' ? normalizeUrl(item.healthFinalUrl) || '' : '';
     return {
       id: item.id,
       name: item.name,
@@ -173,6 +183,10 @@ function validateData(raw) {
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
       visitCount: item.visitCount,
+      healthStatus,
+      healthStatusCode,
+      healthCheckedAt,
+      healthFinalUrl,
     };
   });
   if (new Set(rawWebsites.map((w) => w.id)).size !== rawWebsites.length) throw new Error('网站存在重复 ID');
@@ -311,6 +325,10 @@ function summarizeWebsite(website) {
     createdAt: website.createdAt,
     lastVisitedAt: website.lastVisitedAt,
     visitCount: website.visitCount,
+    healthStatus: website.healthStatus || 'unknown',
+    healthStatusCode: website.healthStatusCode ?? null,
+    healthCheckedAt: website.healthCheckedAt ?? null,
+    healthFinalUrl: website.healthFinalUrl || '',
   };
 }
 
@@ -489,6 +507,17 @@ const tools = [
         categoryId: { type: 'string', description: '重排网站时限定所属分类' },
       },
       required: ['type', 'orderedIds'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_health_report',
+    description: '查看网站链接健康巡检汇总，并按状态（all/unknown/ok/broken）列出网站；默认只返回失效（broken）网站。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', enum: ['all', 'unknown', 'ok', 'broken'], description: '过滤状态，默认 broken' },
+      },
       additionalProperties: false,
     },
   },
@@ -755,6 +784,10 @@ function handleTool(name, args = {}) {
           createdAt: formatDateTime(),
           lastVisitedAt: null,
           visitCount: 0,
+          healthStatus: 'unknown',
+          healthStatusCode: null,
+          healthCheckedAt: null,
+          healthFinalUrl: '',
         };
         data.websites.push(website);
         return { website };
@@ -770,7 +803,13 @@ function handleTool(name, args = {}) {
         if (args.url !== undefined) {
           const url = normalizeUrl(requireString(args, 'url'));
           if (!url) throw new Error('URL 格式无效');
-          website.url = url;
+          if (url !== website.url) {
+            website.url = url;
+            website.healthStatus = 'unknown';
+            website.healthStatusCode = null;
+            website.healthCheckedAt = null;
+            website.healthFinalUrl = '';
+          }
         }
         if (args.icon !== undefined) website.icon = optionalString(args, 'icon');
         if (args.description !== undefined) website.description = optionalString(args, 'description');
@@ -842,6 +881,20 @@ function handleTool(name, args = {}) {
         data.websites = data.websites.map((w) => (orderMap.has(w.id) ? { ...w, order: orderMap.get(w.id) } : w));
         return { type, count: scope.length, categoryId: args.categoryId ?? null };
       });
+    }
+
+    case 'get_health_report': {
+      const { data } = readWorkspace();
+      const status = ['all', 'unknown', 'ok', 'broken'].includes(args.status) ? args.status : 'broken';
+      const counts = { total: data.websites.length, ok: 0, broken: 0, unknown: 0 };
+      for (const website of data.websites) {
+        const current = website.healthStatus === 'ok' || website.healthStatus === 'broken' ? website.healthStatus : 'unknown';
+        counts[current] += 1;
+      }
+      const websites = data.websites.filter(
+        (website) => status === 'all' || (website.healthStatus || 'unknown') === status,
+      );
+      return { status, counts, websites: websites.map(summarizeWebsite) };
     }
 
     case 'export_workspace': {

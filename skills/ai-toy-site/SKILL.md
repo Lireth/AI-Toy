@@ -22,6 +22,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 - 关联关系必须完整：网站的 `pageId` 必须等于其 `categoryId` 所属分类的 `pageId`；删除页面/分类/网站时要同步清理其下级数据与 `visitRecords`。
 - URL 必须为 http/https，缺协议自动补 `https://`；`lastVisitedAt` 为毫秒时间戳或 `null`；`visitCount` 为非负整数。
 - 图标 `icon` 使用 lucide 图标名（如 `BookOpen`、`Music`、`Globe`、`Sparkles`）；颜色为十六进制字符串。
+- 链接巡检字段：`healthStatus` 为 `unknown` / `ok` / `broken`，`healthStatusCode` 为 HTTP 状态码或 `null`，`healthCheckedAt` 为毫秒时间戳或 `null`，`healthFinalUrl` 为最终跳转地址或空字符串；新增网站默认 `unknown/null/null/""`，修改 `url` 后会重置为 `unknown`。
 - 数据版本 `version` 为 `1`，不要随意改动。
 
 ## 推荐操作方式：MCP 工具
@@ -49,7 +50,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 - 页面：`add_page`、`update_page`、`delete_page`
 - 分类：`add_category`、`update_category`、`delete_category`
 - 网站：`add_website`、`update_website`、`delete_website`
-- 其他：`reorder`、`export_workspace`、`import_workspace`
+- 其他：`reorder`、`get_health_report`、`export_workspace`、`import_workspace`
 
 使用注意：
 - 新增网站前先用 `list_categories` 确认 `categoryId` 存在；不确定归属页面时按页面/分类层级查找。

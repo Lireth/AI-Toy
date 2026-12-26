@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Edit3, FolderPlus, LayoutList, Plus, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Edit3, FolderPlus, LayoutList, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { AppIcon } from '../components/ui/AppIcon';
@@ -66,6 +66,7 @@ export function PageView({ pageId }: { pageId: string }) {
   });
   const [filterText, setFilterText] = useState('');
   const [sortMode, setSortMode] = useState<'manual' | 'name' | 'visits'>('manual');
+  const [onlyBroken, setOnlyBroken] = useState(false);
   const [deletingCategoryId, setDeletingCategoryId] = useState<string | null>(null);
   const [confirmDeletePage, setConfirmDeletePage] = useState(false);
 
@@ -77,13 +78,24 @@ export function PageView({ pageId }: { pageId: string }) {
   const pageCatsIds = pageCategories.map((c) => c.id);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
+  const brokenCount = useMemo(
+    () => pageWebsites.filter((w) => w.healthStatus === 'broken').length,
+    [pageWebsites],
+  );
+
   const visibleCategories = useMemo(() => {
-    if (selectedCategory === 'all') return pageCategories;
-    return pageCategories.filter((c) => c.id === selectedCategory);
-  }, [pageCategories, selectedCategory]);
+    const scoped = onlyBroken
+      ? pageCategories.filter((c) =>
+          pageWebsites.some((w) => w.categoryId === c.id && w.healthStatus === 'broken'),
+        )
+      : pageCategories;
+    if (selectedCategory === 'all') return scoped;
+    return scoped.filter((c) => c.id === selectedCategory);
+  }, [pageCategories, pageWebsites, selectedCategory, onlyBroken]);
 
   const getCategoryWebsites = (catId: string) => {
     let list = pageWebsites.filter((w) => w.categoryId === catId);
+    if (onlyBroken) list = list.filter((w) => w.healthStatus === 'broken');
     const q = filterText.trim().toLowerCase();
     if (q) list = list.filter((w) => `${w.name} ${w.description} ${w.url}`.toLowerCase().includes(q));
     if (sortMode === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
@@ -93,8 +105,8 @@ export function PageView({ pageId }: { pageId: string }) {
 
   if (!page) return null;
 
-  const canSortCategories = IS_LOCAL_DEV && selectedCategory === 'all' && !filterText.trim();
-  const canSortWebsites = IS_LOCAL_DEV && sortMode === 'manual' && !filterText.trim();
+  const canSortCategories = IS_LOCAL_DEV && selectedCategory === 'all' && !filterText.trim() && !onlyBroken;
+  const canSortWebsites = IS_LOCAL_DEV && sortMode === 'manual' && !filterText.trim() && !onlyBroken;
 
   const onCategoryDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -202,7 +214,18 @@ export function PageView({ pageId }: { pageId: string }) {
               ]}
             />
           </div>
-          {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && (
+          <button
+            type="button"
+            onClick={() => setOnlyBroken((value) => !value)}
+            className={cn(
+              'nb-btn text-xs',
+              onlyBroken ? 'border-[#171717] bg-coral text-[#171717]' : 'text-ink',
+            )}
+            title="仅显示最近一次巡检判定为失效的链接"
+          >
+            <AlertTriangle className="h-3.5 w-3.5" />仅看失效链接 ({brokenCount})
+          </button>
+          {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && !onlyBroken && (
             <span className="text-[11px] font-semibold text-muted">清除筛选后可拖拽分类</span>
           )}
         </div>
@@ -223,7 +246,26 @@ export function PageView({ pageId }: { pageId: string }) {
           />
         </div>
       ) : visibleCategories.length === 0 ? (
-        <EmptyState title="该分类不存在或已被删除" description="该分类可能刚刚被移除，你可以返回查看其他分类。" action={<button type="button" className="nb-btn" onClick={() => setSelectedCategory('all')}>查看全部分类</button>} />
+        <EmptyState
+          title={onlyBroken ? '当前没有失效链接' : '该分类不存在或已被删除'}
+          description={
+            onlyBroken
+              ? '可以取消“仅看失效链接”筛选，或到设置页重新巡检全部网站。'
+              : '该分类可能刚刚被移除，你可以返回查看其他分类。'
+          }
+          action={
+            <button
+              type="button"
+              className="nb-btn"
+              onClick={() => {
+                if (onlyBroken) setOnlyBroken(false);
+                setSelectedCategory('all');
+              }}
+            >
+              {onlyBroken ? '查看全部链接' : '查看全部分类'}
+            </button>
+          }
+        />
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onCategoryDragEnd}>
           <SortableContext items={pageCatsIds} strategy={verticalListSortingStrategy}>
