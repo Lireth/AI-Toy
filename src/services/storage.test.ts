@@ -180,6 +180,27 @@ describe('数据持久化与导入校验', () => {
     });
   });
 
+  it('导入校验拒绝超限结构、超长字段与非法颜色', () => {
+    const data = createInitialData(true);
+    expect(() => validateAppData({ ...structuredClone(data), pages: new Array(501).fill(null) })).toThrow(/上限/);
+    expect(() => validateAppData({ ...structuredClone(data), websites: new Array(20001).fill(null) })).toThrow(/上限/);
+    expect(() => validateAppData({ ...structuredClone(data), visitRecords: new Array(50001).fill(null) })).toThrow(/上限/);
+
+    const badColor = structuredClone(data);
+    badColor.pages[0].color = 'red';
+    expect(() => validateAppData(badColor)).toThrow(/十六进制/);
+
+    const badAccent = structuredClone(data);
+    badAccent.settings.accentColor = 'url(x)';
+    expect(() => validateAppData(badAccent)).toThrow(/十六进制/);
+
+    const longName = structuredClone(data);
+    longName.websites[0].name = 'x'.repeat(201);
+    expect(() => validateAppData(longName)).toThrow(/长度/);
+
+    expect(normalizeUrl(`https://example.com/${'a'.repeat(2100)}`)).toBeNull();
+  });
+
   it('URL 校验与协议补全符合规则', () => {
     expect(normalizeUrl('example.com')).toBe('https://example.com/');
     expect(normalizeUrl('  http://sub.example.com/a?b=1 ')).toBe('http://sub.example.com/a?b=1');

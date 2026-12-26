@@ -15,7 +15,7 @@ import { PageModal } from '../modals/PageModal';
 import { CategoryModal } from '../modals/CategoryModal';
 import { hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
-import { IS_LOCAL_DEV } from '../../constants';
+import { IS_LOCAL_DEV, MAX_IMPORT_FILE_BYTES } from '../../constants';
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const settings = useAppStore((s) => s.data.settings);
@@ -69,6 +69,10 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      toast(`导入文件超过 ${MAX_IMPORT_FILE_BYTES / 1024 / 1024}MB 限制`, 'error');
+      return;
+    }
     try {
       const text = await file.text();
       let json: unknown;

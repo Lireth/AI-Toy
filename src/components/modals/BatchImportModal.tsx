@@ -14,6 +14,7 @@ import {
   type ImportPreviewStatus,
   type ParsedImportEntry,
 } from '../../services/bookmarkImport';
+import { MAX_IMPORT_FILE_BYTES } from '../../constants';
 import { cn, titleFromDomain } from '../../utils';
 
 type SourceMode = 'urls' | 'bookmarks';
@@ -90,8 +91,8 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      setError('书签文件超过 5MB 限制，请拆分后再导入');
+    if (file.size > MAX_IMPORT_FILE_BYTES) {
+      setError(`书签文件超过 ${MAX_IMPORT_FILE_BYTES / 1024 / 1024}MB 限制，请拆分后再导入`);
       return;
     }
     try {

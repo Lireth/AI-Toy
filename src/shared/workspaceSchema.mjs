@@ -7,6 +7,18 @@ export const DATA_VERSION = 2;
 export const MAX_VISIT_RECORDS = 5000;
 export const DASHBOARD_MODULE_IDS = ['overview', 'categories', 'recent', 'added'];
 
+const MAX_PAGES = 500;
+const MAX_CATEGORIES = 5000;
+const MAX_WEBSITES = 20000;
+const MAX_RAW_VISIT_RECORDS = 50000;
+const MAX_ID_LENGTH = 128;
+const MAX_NAME_LENGTH = 200;
+const MAX_DESCRIPTION_LENGTH = 1000;
+const MAX_ICON_LENGTH = 4096;
+const MAX_COLOR_LENGTH = 32;
+const MAX_URL_LENGTH = 2048;
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
 export function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -34,7 +46,7 @@ export function createId(prefix, existingIds = []) {
 
 export function normalizeUrl(raw) {
   const value = String(raw ?? '').trim();
-  if (!value) return null;
+  if (!value || value.length > MAX_URL_LENGTH) return null;
   const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   try {
     const parsed = new URL(withProtocol);
@@ -50,6 +62,17 @@ export function normalizeUrl(raw) {
 
 function assertString(value, field) {
   if (typeof value !== 'string') throw new Error(`字段 ${field} 格式不正确`);
+}
+
+function assertMaxLength(value, field, maxLength) {
+  if (value.length > maxLength) throw new Error(`字段 ${field} 长度超出限制（最多 ${maxLength} 字符）`);
+}
+
+function assertColor(value, field) {
+  assertString(value, field);
+  if (value.length > MAX_COLOR_LENGTH || !HEX_COLOR_PATTERN.test(value)) {
+    throw new Error(`字段 ${field} 必须是十六进制颜色`);
+  }
 }
 
 function assertNumber(value, field) {
@@ -149,18 +172,29 @@ export function validateAppData(rawInput) {
   for (const key of ['pages', 'categories', 'websites', 'visitRecords']) {
     if (!Array.isArray(raw[key])) throw new Error(`数据缺少必要数组字段 ${key}`);
   }
+  if (raw.pages.length > MAX_PAGES) throw new Error(`一级页面数量超过上限（最多 ${MAX_PAGES} 个）`);
+  if (raw.categories.length > MAX_CATEGORIES) throw new Error(`二级分类数量超过上限（最多 ${MAX_CATEGORIES} 个）`);
+  if (raw.websites.length > MAX_WEBSITES) throw new Error(`网站数量超过上限（最多 ${MAX_WEBSITES} 个）`);
+  if (raw.visitRecords.length > MAX_RAW_VISIT_RECORDS) {
+    throw new Error(`访问记录数量超过上限（最多 ${MAX_RAW_VISIT_RECORDS} 条）`);
+  }
   if (!isRecord(raw.settings) || !isRecord(raw.dashboardLayout) || !Array.isArray(raw.dashboardLayout.modules)) {
     throw new Error('数据缺少设置或首页布局信息');
   }
+  if (raw.dashboardLayout.modules.length > 100) throw new Error('首页模块配置数量超出限制');
 
   const rawPages = raw.pages.map((item, index) => {
     if (!isRecord(item)) throw new Error(`第 ${index + 1} 个页面数据无效`);
     assertString(item.id, 'page.id');
+    assertMaxLength(item.id, 'page.id', MAX_ID_LENGTH);
     assertString(item.name, 'page.name');
+    assertMaxLength(item.name, 'page.name', MAX_NAME_LENGTH);
     if (!item.id || !item.name.trim()) throw new Error('一级页面 ID 和名称不能为空');
     assertString(item.icon, 'page.icon');
+    assertMaxLength(item.icon, 'page.icon', MAX_ICON_LENGTH);
     assertString(item.description, 'page.description');
-    assertString(item.color, 'page.color');
+    assertMaxLength(item.description, 'page.description', MAX_DESCRIPTION_LENGTH);
+    assertColor(item.color, 'page.color');
     assertNumber(item.order, 'page.order');
     return {
       id: item.id,
@@ -179,10 +213,14 @@ export function validateAppData(rawInput) {
   const rawCategories = raw.categories.map((item, index) => {
     if (!isRecord(item)) throw new Error(`第 ${index + 1} 个分类数据无效`);
     assertString(item.id, 'category.id');
+    assertMaxLength(item.id, 'category.id', MAX_ID_LENGTH);
     assertString(item.pageId, 'category.pageId');
+    assertMaxLength(item.pageId, 'category.pageId', MAX_ID_LENGTH);
     assertString(item.name, 'category.name');
+    assertMaxLength(item.name, 'category.name', MAX_NAME_LENGTH);
     assertString(item.description, 'category.description');
-    assertString(item.color, 'category.color');
+    assertMaxLength(item.description, 'category.description', MAX_DESCRIPTION_LENGTH);
+    assertColor(item.color, 'category.color');
     assertNumber(item.order, 'category.order');
     if (!rawPageIds.has(item.pageId)) throw new Error(`分类「${item.name}」所属的一级页面不存在`);
     return {
@@ -208,12 +246,18 @@ export function validateAppData(rawInput) {
   const rawWebsites = raw.websites.map((item, index) => {
     if (!isRecord(item)) throw new Error(`第 ${index + 1} 个网站数据无效`);
     assertString(item.id, 'website.id');
+    assertMaxLength(item.id, 'website.id', MAX_ID_LENGTH);
     assertString(item.name, 'website.name');
+    assertMaxLength(item.name, 'website.name', MAX_NAME_LENGTH);
     assertString(item.url, 'website.url');
     assertString(item.icon, 'website.icon');
+    assertMaxLength(item.icon, 'website.icon', MAX_ICON_LENGTH);
     assertString(item.description, 'website.description');
+    assertMaxLength(item.description, 'website.description', MAX_DESCRIPTION_LENGTH);
     assertString(item.pageId, 'website.pageId');
+    assertMaxLength(item.pageId, 'website.pageId', MAX_ID_LENGTH);
     assertString(item.categoryId, 'website.categoryId');
+    assertMaxLength(item.categoryId, 'website.categoryId', MAX_ID_LENGTH);
     const normalizedUrl = normalizeUrl(item.url);
     if (!item.name.trim() || !normalizedUrl) throw new Error(`网站「${item.name}」的名称或 URL 无效`);
     const pageId = pageIdMap.get(item.pageId) ?? item.pageId;
@@ -260,7 +304,9 @@ export function validateAppData(rawInput) {
   const rawVisitRecords = raw.visitRecords.map((item) => {
     if (!isRecord(item)) throw new Error('访问记录格式无效');
     assertString(item.id, 'record.id');
+    assertMaxLength(item.id, 'record.id', MAX_ID_LENGTH);
     assertString(item.websiteId, 'record.websiteId');
+    assertMaxLength(item.websiteId, 'record.websiteId', MAX_ID_LENGTH);
     assertNumber(item.visitedAt, 'record.visitedAt');
     return {
       id: item.id,
@@ -271,7 +317,7 @@ export function validateAppData(rawInput) {
   const visitRecords = normalizeVisitRecordIds(rawVisitRecords);
 
   const settingsRaw = raw.settings;
-  assertString(settingsRaw.accentColor, 'settings.accentColor');
+  assertColor(settingsRaw.accentColor, 'settings.accentColor');
 
   const knownModules = new Set(DASHBOARD_MODULE_IDS);
   const importedModules = raw.dashboardLayout.modules

@@ -22,10 +22,16 @@ function canWriteBackToWorkspace(): boolean {
   return IS_LOCAL_DEV && typeof window !== 'undefined' && typeof fetch === 'function';
 }
 
+const DEV_WRITEBACK_TOKEN =
+  typeof __AI_TOY_WRITEBACK_TOKEN__ === 'string' ? __AI_TOY_WRITEBACK_TOKEN__ : '';
+
 function postDevWorkspaceWriteback(content: string): void {
   fetch(DEV_WRITEBACK_ENDPOINT, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-AI-Toy-Token': DEV_WRITEBACK_TOKEN,
+    },
     body: content,
     keepalive: true,
   })
