@@ -10,6 +10,7 @@ export type SnapshotReason =
   | 'delete-website'
   | 'import'
   | 'reset'
+  | 'batch'
   | 'manual';
 
 export interface SnapshotSummary {

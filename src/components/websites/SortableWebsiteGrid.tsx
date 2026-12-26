@@ -7,7 +7,25 @@ import { useAppStore } from '../../stores/useAppStore';
 import { IS_LOCAL_DEV } from '../../constants';
 import { WebsiteCard } from './WebsiteCard';
 
-function SortableItem({ website, accentColor, showCategory, compact, enabled }: { website: Website; accentColor?: string; showCategory?: boolean; compact?: boolean; enabled: boolean }) {
+function SortableItem({
+  website,
+  accentColor,
+  showCategory,
+  compact,
+  enabled,
+  selectable,
+  selected,
+  onToggleSelect,
+}: {
+  website: Website;
+  accentColor?: string;
+  showCategory?: boolean;
+  compact?: boolean;
+  enabled: boolean;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: website.id, disabled: !enabled });
   return (
     <WebsiteCard
@@ -16,6 +34,9 @@ function SortableItem({ website, accentColor, showCategory, compact, enabled }: 
       showCategory={showCategory}
       compact={compact}
       sortableEnabled={enabled}
+      selectable={selectable}
+      selected={selected}
+      onToggleSelect={onToggleSelect}
       innerRef={setNodeRef}
       dragAttributes={attributes}
       dragListeners={listeners}
@@ -34,6 +55,9 @@ interface SortableWebsiteGridProps {
   onReorder?: (orderedIds: string[]) => void;
   minCardWidth?: string;
   emptyState?: ReactNode;
+  selectable?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (websiteId: string) => void;
 }
 
 export function SortableWebsiteGrid({
@@ -45,6 +69,9 @@ export function SortableWebsiteGrid({
   onReorder,
   minCardWidth = '230px',
   emptyState,
+  selectable = false,
+  selectedIds,
+  onToggleSelect,
 }: SortableWebsiteGridProps) {
   const pages = useAppStore((s) => s.data.pages);
   const reorderWebsites = useAppStore((s) => s.reorderWebsites);
@@ -69,10 +96,32 @@ export function SortableWebsiteGrid({
     <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}), 1fr))` }}>
       {websites.map((website) => {
         const accentColor = pages.find((p) => p.id === website.pageId)?.color || '#FFE15A';
+        const selected = selectedIds?.has(website.id) ?? false;
+        const toggleSelect = () => onToggleSelect?.(website.id);
         return sortable ? (
-          <SortableItem key={website.id} website={website} accentColor={accentColor} showCategory={showCategory} compact={compact} enabled />
+          <SortableItem
+            key={website.id}
+            website={website}
+            accentColor={accentColor}
+            showCategory={showCategory}
+            compact={compact}
+            enabled
+            selectable={selectable}
+            selected={selected}
+            onToggleSelect={toggleSelect}
+          />
         ) : (
-          <WebsiteCard key={website.id} website={website} accentColor={accentColor} showCategory={showCategory} compact={compact} sortableEnabled={false} />
+          <WebsiteCard
+            key={website.id}
+            website={website}
+            accentColor={accentColor}
+            showCategory={showCategory}
+            compact={compact}
+            sortableEnabled={false}
+            selectable={selectable}
+            selected={selected}
+            onToggleSelect={toggleSelect}
+          />
         );
       })}
     </div>

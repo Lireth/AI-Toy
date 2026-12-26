@@ -245,6 +245,62 @@ describe('Zustand 业务数据管理', () => {
     expect(localStorage.getItem('ai-toy:visitor-preferences:v1')).toBeNull();
   });
 
+  it('批量移动与批量删除生成单个可撤销快照并保持分类内排序连续', () => {
+    useAppStore.getState().importData(createInitialData(true));
+    const before = useAppStore.getState().data;
+    const sourceCategory = before.categories.find((category) => category.id === 'cat_001')!;
+    const targetCategory = before.categories.find((category) => category.id === 'cat_002')!;
+    const sourceSites = before.websites.filter((website) => website.categoryId === sourceCategory.id);
+
+    const moved = useAppStore.getState().batchMoveWebsites(
+      [sourceSites[0].id, sourceSites[1].id],
+      targetCategory.id,
+    );
+    expect(moved.moved).toBe(2);
+    expect(moved.snapshotId).toBeTruthy();
+
+    const afterMove = useAppStore.getState().data;
+    expect(
+      afterMove.websites
+        .filter((website) => website.id === sourceSites[0].id || website.id === sourceSites[1].id)
+        .every((website) => website.categoryId === targetCategory.id && website.pageId === targetCategory.pageId),
+    ).toBe(true);
+    expect(
+      afterMove.websites
+        .filter((website) => website.categoryId === sourceCategory.id)
+        .sort((a, b) => a.order - b.order)
+        .map((website) => website.order),
+    ).toEqual([0]);
+    const targetOrders = afterMove.websites
+      .filter((website) => website.categoryId === targetCategory.id)
+      .map((website) => website.order);
+    expect(new Set(targetOrders).size).toBe(targetOrders.length);
+
+    const originalTargetSite = afterMove.websites.find(
+      (website) =>
+        website.categoryId === targetCategory.id &&
+        website.id !== sourceSites[0].id &&
+        website.id !== sourceSites[1].id,
+    )!;
+    const deleted = useAppStore.getState().batchDeleteWebsites([sourceSites[0].id, originalTargetSite.id]);
+    expect(deleted.deleted).toBe(2);
+    expect(deleted.snapshotId).toBeTruthy();
+    const afterDelete = useAppStore.getState().data;
+    expect(afterDelete.websites.some((website) => website.id === sourceSites[0].id || website.id === originalTargetSite.id)).toBe(false);
+    const normalizedTargetOrders = afterDelete.websites
+      .filter((website) => website.categoryId === targetCategory.id)
+      .sort((a, b) => a.order - b.order)
+      .map((website) => website.order);
+    expect(normalizedTargetOrders).toEqual(normalizedTargetOrders.map((_, index) => index));
+
+    expect(useAppStore.getState().restoreSnapshot(deleted.snapshotId!)).toBe(true);
+    expect(useAppStore.getState().data.websites.some((website) => website.id === sourceSites[0].id)).toBe(true);
+    expect(useAppStore.getState().restoreSnapshot(moved.snapshotId!)).toBe(true);
+    expect(
+      useAppStore.getState().data.websites.filter((website) => website.categoryId === sourceCategory.id),
+    ).toHaveLength(3);
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();
