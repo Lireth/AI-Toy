@@ -7,6 +7,7 @@ export const STORAGE_KEY = 'ai-toy:workspace:v1';
 export const VISIT_RECORDS_KEY = 'ai-toy:visits:v1';
 export const SNAPSHOT_STORAGE_KEY = 'ai-toy:snapshots:v1';
 export const CORRUPT_BACKUP_KEY = 'ai-toy:corrupt-backup';
+export const MIGRATION_BACKUP_KEY = 'ai-toy:pre-migration-backup';
 
 export const COLOR_PRESETS = [
   { name: '柠檬黄', value: '#FFE15A' },

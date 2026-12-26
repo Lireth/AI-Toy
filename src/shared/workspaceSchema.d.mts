@@ -46,8 +46,6 @@ export interface Website {
 export interface VisitRecord {
   id: string;
   websiteId: string;
-  pageId: string;
-  categoryId: string;
   visitedAt: number;
 }
 
@@ -94,5 +92,6 @@ export function formatDateTime(timestamp?: number): string;
 export function isValidDateTimeString(value: string): boolean;
 export function createId(prefix: string, existingIds?: Iterable<string>): string;
 export function normalizeUrl(raw: string): string | null;
+export function migrateAppData(raw: unknown): AppData;
 export function validateAppData(raw: unknown): AppData;
 export function parseExportPayload(payload: unknown): AppData;

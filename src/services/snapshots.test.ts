@@ -25,8 +25,6 @@ describe('历史快照存储', () => {
     data.visitRecords.push({
       id: 'visit_001',
       websiteId: data.websites[0].id,
-      pageId: data.websites[0].pageId,
-      categoryId: data.websites[0].categoryId,
       visitedAt: 1700000000000,
     });
 

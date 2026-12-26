@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CORRUPT_BACKUP_KEY, DASHBOARD_MODULE_META, DATA_VERSION, MAX_VISIT_RECORDS, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, DASHBOARD_MODULE_META, DATA_VERSION, MAX_VISIT_RECORDS, MIGRATION_BACKUP_KEY, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { DASHBOARD_MODULE_IDS } from '../shared/workspaceSchema.mjs';
 import { createInitialData } from './seed';
 import { loadAppData, parseExportPayload, saveAppData, serializeExport, validateAppData } from './storage';
@@ -27,7 +27,7 @@ describe('数据持久化与导入校验', () => {
     data.websites[0].visitCount = 5;
     const exported = serializeExport(data);
     const parsed = parseExportPayload(JSON.parse(exported));
-    expect(parsed.version).toBe(1);
+    expect(parsed.version).toBe(DATA_VERSION);
     expect(parsed.pages).toHaveLength(data.pages.length);
     expect(parsed.websites).toHaveLength(data.websites.length);
     expect(parsed.websites[0].visitCount).toBe(5);
@@ -85,8 +85,6 @@ describe('数据持久化与导入校验', () => {
     data.visitRecords.push({
       id: 'visit_001',
       websiteId: data.websites[0].id,
-      pageId: data.websites[0].pageId,
-      categoryId: data.websites[0].categoryId,
       visitedAt: 1700000000000,
     });
 
@@ -107,8 +105,58 @@ describe('数据持久化与导入校验', () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).visitRecords).toEqual([]);
   });
 
+  it('v1 数据自动迁移到 v2：去除访问记录冗余字段、保留唯一 id 并备份原数据', () => {
+    const base = createInitialData(true);
+    const website = base.websites[0];
+    const legacy = structuredClone(base) as unknown as Record<string, unknown>;
+    legacy.version = 1;
+    legacy.visitRecords = [
+      {
+        id: 'visit_001',
+        websiteId: website.id,
+        pageId: website.pageId,
+        categoryId: website.categoryId,
+        visitedAt: 1700000000000,
+      },
+      {
+        id: 'visit_web_001_1700000000999',
+        websiteId: website.id,
+        pageId: website.pageId,
+        categoryId: website.categoryId,
+        visitedAt: 1700000000999,
+      },
+    ];
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
+    const loaded = loadAppData();
+    expect(loaded.data.version).toBe(2);
+    expect(loaded.data.visitRecords).toEqual([
+      { id: 'visit_001', websiteId: website.id, visitedAt: 1700000000000 },
+      { id: 'visit_web_001_1700000000999', websiteId: website.id, visitedAt: 1700000000999 },
+    ]);
+    expect(loaded.data.visitRecords[0]).not.toHaveProperty('pageId');
+
+    const backup = JSON.parse(localStorage.getItem(MIGRATION_BACKUP_KEY)!);
+    expect(backup.version).toBe(1);
+    expect(JSON.parse(backup.core).visitRecords[0]).toHaveProperty('pageId');
+
+    const savedCore = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    expect(savedCore.version).toBe(2);
+    expect(savedCore.visitRecords).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY)!)).toEqual(loaded.data.visitRecords);
+
+    const parsed = parseExportPayload({
+      app: 'AI-Toy',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: legacy,
+    });
+    expect(parsed.version).toBe(2);
+    expect(parsed.visitRecords).toEqual(loaded.data.visitRecords);
+  });
+
   it('共享校验模块与前端常量单一来源一致，并兼容缺少巡检字段的旧数据', () => {
-    expect(DATA_VERSION).toBe(1);
+    expect(DATA_VERSION).toBe(2);
     expect(MAX_VISIT_RECORDS).toBe(5000);
     expect(DASHBOARD_MODULE_IDS).toEqual(DASHBOARD_MODULE_META.map((module) => module.id));
 

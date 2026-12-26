@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -235,6 +235,40 @@ describe('MCP 服务与前端数据契约', () => {
         healthCheckedAt: null,
         healthFinalUrl: '',
       });
+    } finally {
+      await client.stop();
+    }
+  });
+
+  it('写入旧版 v1 工作区时自动迁移到 v2 并生成备份文件', async () => {
+    const legacy = createInitialData(true);
+    legacy.version = 1;
+    const site = legacy.websites[0];
+    legacy.visitRecords = [
+      {
+        id: 'visit_001',
+        websiteId: site.id,
+        pageId: site.pageId,
+        categoryId: site.categoryId,
+        visitedAt: 1700000000000,
+      },
+    ];
+    const client = await startMcpServer(legacy);
+    try {
+      const added = await client.callTool('add_page', { name: '迁移测试页面' });
+      expect(added.isError).toBe(false);
+      const file = client.readWorkspace();
+      expect(file.version).toBe(2);
+      expect(file.data.version).toBe(2);
+      expect(file.data.visitRecords).toEqual([
+        { id: 'visit_001', websiteId: site.id, visitedAt: 1700000000000 },
+      ]);
+
+      const backupFile = `${client.file}.v1.bak`;
+      expect(existsSync(backupFile)).toBe(true);
+      const backup = JSON.parse(readFileSync(backupFile, 'utf8'));
+      expect(backup.version).toBe(1);
+      expect(backup.data.visitRecords[0]).toHaveProperty('pageId');
     } finally {
       await client.stop();
     }

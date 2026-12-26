@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -22,7 +22,21 @@ function readWorkspace() {
   return { envelope: raw, data: parseWorkspacePayload(raw) };
 }
 
+function backupLegacyWorkspace() {
+  try {
+    const raw = JSON.parse(readFileSync(WORKSPACE_FILE, 'utf8'));
+    const version = raw?.data?.version;
+    if (typeof version === 'number' && version < DATA_VERSION) {
+      const backupFile = `${WORKSPACE_FILE}.v${version}.bak`;
+      if (!existsSync(backupFile)) copyFileSync(WORKSPACE_FILE, backupFile);
+    }
+  } catch {
+    // 备份失败不阻塞正常写入
+  }
+}
+
 function writeWorkspace(data) {
+  backupLegacyWorkspace();
   const now = new Date().toISOString();
   const envelope = {
     app: 'AI-Toy',

@@ -3,7 +3,7 @@
  * 归一化与工具函数，避免两套实现再次漂移。
  */
 
-export const DATA_VERSION = 1;
+export const DATA_VERSION = 2;
 export const MAX_VISIT_RECORDS = 5000;
 export const DASHBOARD_MODULE_IDS = ['overview', 'categories', 'recent', 'added'];
 
@@ -79,8 +79,70 @@ function normalizeSequentialIds(items, prefix) {
   return { items: normalized, idMap };
 }
 
-export function validateAppData(raw) {
+/** v1 -> v2：访问记录移除冗余的 pageId/categoryId，只保留 websiteId 与时间 */
+function migrateV1ToV2(raw) {
+  const visitRecords = Array.isArray(raw.visitRecords)
+    ? raw.visitRecords.map((record) =>
+        isRecord(record)
+          ? { id: record.id, websiteId: record.websiteId, visitedAt: record.visitedAt }
+          : record,
+      )
+    : raw.visitRecords;
+  return { ...raw, version: 2, visitRecords };
+}
+
+const MIGRATIONS = {
+  1: migrateV1ToV2,
+};
+
+export function migrateAppData(raw) {
   if (!isRecord(raw)) throw new Error('备份文件内容必须是 JSON 对象');
+  const version = raw.version;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    throw new Error(`不支持的数据版本：${String(version)}（当前支持版本 ${DATA_VERSION}）`);
+  }
+  if (version > DATA_VERSION) {
+    throw new Error(`不支持的数据版本：${String(version)}（当前支持版本 ${DATA_VERSION}）`);
+  }
+  if (version === DATA_VERSION) return raw;
+
+  let current = raw;
+  let currentVersion = version;
+  while (currentVersion < DATA_VERSION) {
+    const migrate = MIGRATIONS[currentVersion];
+    if (!migrate) throw new Error(`缺少数据版本 ${currentVersion} 的迁移脚本`);
+    const migrated = migrate(current);
+    if (!isRecord(migrated) || migrated.version !== currentVersion + 1) {
+      throw new Error(`数据版本 ${currentVersion} 迁移失败`);
+    }
+    current = migrated;
+    currentVersion = migrated.version;
+  }
+  return current;
+}
+
+function normalizeVisitRecordIds(items) {
+  const pattern = /^visit_(\d+)$/;
+  let max = 0;
+  for (const item of items) {
+    const matched = pattern.exec(item.id);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  const used = new Set();
+  return items.map((item) => {
+    let id = item.id;
+    if (!id || used.has(id)) {
+      do {
+        id = `visit_${String(++max).padStart(3, '0')}`;
+      } while (used.has(id));
+    }
+    used.add(id);
+    return id === item.id ? item : { ...item, id };
+  });
+}
+
+export function validateAppData(rawInput) {
+  const raw = migrateAppData(rawInput);
   if (raw.version !== DATA_VERSION) {
     throw new Error(`不支持的数据版本：${String(raw.version)}（当前支持版本 ${DATA_VERSION}）`);
   }
@@ -203,12 +265,10 @@ export function validateAppData(raw) {
     return {
       id: item.id,
       websiteId: websiteIdMap.get(item.websiteId) ?? item.websiteId,
-      pageId: typeof item.pageId === 'string' ? (pageIdMap.get(item.pageId) ?? item.pageId) : '',
-      categoryId: typeof item.categoryId === 'string' ? (categoryIdMap.get(item.categoryId) ?? item.categoryId) : '',
       visitedAt: item.visitedAt,
     };
   });
-  const { items: visitRecords } = normalizeSequentialIds(rawVisitRecords, 'visit');
+  const visitRecords = normalizeVisitRecordIds(rawVisitRecords);
 
   const settingsRaw = raw.settings;
   assertString(settingsRaw.accentColor, 'settings.accentColor');
@@ -243,7 +303,14 @@ export function parseExportPayload(payload) {
   if (!isRecord(payload)) throw new Error('文件内容不是有效的 JSON 对象');
   if ('app' in payload || 'data' in payload) {
     if (payload.app !== 'AI-Toy') throw new Error('这不是 AI-Toy 导出的备份文件');
-    if (payload.version !== DATA_VERSION) throw new Error(`不支持的备份版本：${String(payload.version)}`);
+    if (
+      typeof payload.version !== 'number' ||
+      !Number.isInteger(payload.version) ||
+      payload.version < 1 ||
+      payload.version > DATA_VERSION
+    ) {
+      throw new Error(`不支持的备份版本：${String(payload.version)}`);
+    }
     return validateAppData(payload.data);
   }
   return validateAppData(payload);

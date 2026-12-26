@@ -1,5 +1,5 @@
 import type { AppData, VisitRecord } from '../types';
-import { CORRUPT_BACKUP_KEY, IS_LOCAL_DEV, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, IS_LOCAL_DEV, MIGRATION_BACKUP_KEY, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { createInitialData } from './seed';
 import {
   DATA_VERSION,
@@ -132,6 +132,22 @@ export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
     }
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) throw new Error('本地数据格式不正确');
+    const parsedVersion = typeof parsed.version === 'number' ? parsed.version : null;
+    if (parsedVersion !== null && parsedVersion < DATA_VERSION) {
+      try {
+        localStorage.setItem(
+          MIGRATION_BACKUP_KEY,
+          JSON.stringify({
+            savedAt: new Date().toISOString(),
+            version: parsedVersion,
+            core: raw,
+            visits: localStorage.getItem(VISIT_RECORDS_KEY),
+          }),
+        );
+      } catch {
+        console.warn('[AI-Toy] 迁移前备份写入失败，已跳过备份');
+      }
+    }
     const legacyRecords = parsed.visitRecords;
     const visitRecords = readLocalVisitRecords(legacyRecords);
     const validated = validateAppData({ ...parsed, visitRecords });
@@ -140,8 +156,11 @@ export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
       saveAppData(snapshot, false);
       return { data: snapshot, recoveredFromError: false };
     }
-    // 旧版数据把访问记录与元数据存在同一个键中，加载后顺手迁移为分键结构
-    if (Array.isArray(legacyRecords) && legacyRecords.length > 0) {
+    // 旧版数据把访问记录与元数据存在同一个键中，或数据版本需要迁移时，加载后顺手写回新结构
+    if (
+      (Array.isArray(legacyRecords) && legacyRecords.length > 0) ||
+      (parsedVersion !== null && parsedVersion < DATA_VERSION)
+    ) {
       saveAppData(validated, false);
     }
     return { data: validated, recoveredFromError: false };
