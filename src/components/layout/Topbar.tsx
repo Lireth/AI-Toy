@@ -3,6 +3,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
+import { VisitorPreferencesMenu } from './VisitorPreferencesMenu';
 
 export function Topbar({ route }: { route: Route }) {
   const pages = useAppStore((s) => s.data.pages);
@@ -45,8 +46,8 @@ export function Topbar({ route }: { route: Route }) {
           <kbd className="ml-auto hidden shrink-0 rounded-md border-2 border-line bg-surfaceAlt px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink md:block">Ctrl K</kbd>
         </button>
 
-        {IS_LOCAL_DEV && (
-          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {IS_LOCAL_DEV && (
             <button
               type="button"
               onClick={() => openWebsiteModal(currentPage ? { defaultPageId: currentPage.id } : undefined)}
@@ -56,18 +57,20 @@ export function Topbar({ route }: { route: Route }) {
               <Plus className="h-4 w-4 stroke-[3]" />
               <span className="hidden md:inline">添加网站</span>
             </button>
+          )}
 
-            <button
-              type="button"
-              className="nb-icon-btn h-11 w-11"
-              onClick={() => updateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' })}
-              aria-label={settings.theme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
-              title={settings.theme === 'light' ? '深色模式' : '浅色模式'}
-            >
-              {settings.theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-lemon" />}
-            </button>
-          </div>
-        )}
+          {!IS_LOCAL_DEV && <VisitorPreferencesMenu />}
+
+          <button
+            type="button"
+            className="nb-icon-btn h-11 w-11"
+            onClick={() => updateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' })}
+            aria-label={settings.theme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
+            title={settings.theme === 'light' ? '深色模式' : '浅色模式'}
+          >
+            {settings.theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-lemon" />}
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -1,6 +1,7 @@
 import type { AppData, VisitRecord } from '../types';
 import { CORRUPT_BACKUP_KEY, IS_LOCAL_DEV, MIGRATION_BACKUP_KEY, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { createInitialData } from './seed';
+import { applyVisitorPreferences } from './preferences';
 import {
   DATA_VERSION,
   isRecord,
@@ -124,10 +125,10 @@ function readLocalVisitRecords(legacyRecords: unknown): unknown[] {
 export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
   const snapshot = loadWorkspaceSnapshot();
   if (!IS_LOCAL_DEV) {
-    // 部署版本：数据固化在构建产物中，不读写 localStorage，确保所有访问者看到同一份完整导航
-    if (snapshot) return { data: snapshot, recoveredFromError: false };
+    // 部署版本：导航数据只读固化在构建产物中，仅在内存中叠加访客本地展示偏好
+    if (snapshot) return { data: applyVisitorPreferences(snapshot), recoveredFromError: false };
     console.warn('[AI-Toy] 部署数据快照校验失败，已回退到初始演示数据');
-    return { data: createInitialData(true), recoveredFromError: false };
+    return { data: applyVisitorPreferences(createInitialData(true)), recoveredFromError: false };
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

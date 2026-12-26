@@ -18,6 +18,7 @@ import { flushDevWorkspaceWriteback, loadAppData, saveAppData, validateAppData }
 import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
 import { addSnapshot, createSnapshotRecord, loadSnapshots, type SnapshotReason, type SnapshotRecord } from '../services/snapshots';
 import { getImportUrlKey } from '../services/bookmarkImport';
+import { extractVisitorPreferencePatch, saveVisitorPreferences } from '../services/preferences';
 import { createId, formatDateTime, getDomain, normalizeUrl, titleFromDomain } from '../utils';
 
 export interface BatchWebsiteInput {
@@ -69,6 +70,7 @@ export interface AppStore {
   syncGlobalStats: () => Promise<void>;
 
   updateSettings: (patch: Partial<UserSettings>) => void;
+  applySystemTheme: (theme: UserSettings['theme']) => void;
   setDashboardModuleVisible: (key: DashboardModuleKey, visible: boolean) => void;
   moveDashboardModule: (key: DashboardModuleKey, direction: -1 | 1) => void;
 
@@ -473,6 +475,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   updateSettings: (patch) => {
     set(({ data }) => ({ data: { ...data, settings: { ...data.settings, ...patch } } }));
+    if (!IS_LOCAL_DEV) {
+      saveVisitorPreferences(extractVisitorPreferencePatch(patch));
+    }
+  },
+
+  applySystemTheme: (theme) => {
+    set(({ data }) => ({ data: { ...data, settings: { ...data.settings, theme } } }));
   },
 
   setDashboardModuleVisible: (key, visible) => {

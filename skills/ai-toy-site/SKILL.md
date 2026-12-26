@@ -9,7 +9,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 
 - 技术栈：React 18 + TypeScript + Vite + Zustand + Tailwind，纯静态站点。
 - 唯一数据源：[src/data/workspace.json](../../src/data/workspace.json)，结构为 `{ app: "AI-Toy", version: 2, exportedAt, data }`，`data` 包含 `pages`、`categories`、`websites`、`visitRecords`、`settings`、`dashboardLayout`、`updatedAt`。旧版 `version: 1` 数据在加载/导入/读写时会自动迁移为 v2（前端迁移前会把原始数据备份到 localStorage 的 `ai-toy:pre-migration-backup`，MCP 首次写入前会备份为 `workspace.json.v1.bak`）。
-- 部署版本（`npm run build`）从打包进去的 workspace.json 快照只读展示，不读写 localStorage。
+- 部署版本（`npm run build`）从打包进去的 workspace.json 快照只读展示，不读写工作区 localStorage；访客的主题、密度、侧栏折叠与搜索历史作为本地展示偏好单独保存在 `ai-toy:visitor-preferences:v1` / `ai-toy:search-history:v1`，不会修改共享快照。
 - 本地开发（`npm run dev`）会在 localStorage 中维护工作副本，每次改动通过 `/__dev/workspace` 回写 workspace.json；如果 workspace.json 比 localStorage 新（例如被 MCP 或手动修改），刷新页面会自动以快照为准。
 - 推送 git 后由 EdgeOne 自动构建部署。
 
