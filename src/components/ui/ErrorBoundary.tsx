@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Download, RotateCw } from 'lucide-react';
-import { STORAGE_KEY } from '../../constants';
+import { STORAGE_KEY, VISIT_RECORDS_KEY } from '../../constants';
 
 interface State {
   hasError: boolean;
@@ -18,7 +18,16 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 
   private downloadRawBackup = () => {
-    const raw = localStorage.getItem(STORAGE_KEY) || '{}';
+    let raw = localStorage.getItem(STORAGE_KEY) || '{}';
+    try {
+      const core: unknown = JSON.parse(raw);
+      const visits: unknown = JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY) || '[]');
+      if (core && typeof core === 'object' && !Array.isArray(core)) {
+        raw = JSON.stringify({ ...(core as Record<string, unknown>), visitRecords: visits }, null, 2);
+      }
+    } catch {
+      // 原始内容解析失败时直接下载主存储原始文本
+    }
     const blob = new Blob([raw], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

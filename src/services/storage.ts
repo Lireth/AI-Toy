@@ -1,5 +1,5 @@
 import type { AppData, Category, Page, VisitRecord, Website } from '../types';
-import { CORRUPT_BACKUP_KEY, DATA_VERSION, DASHBOARD_MODULE_META, IS_LOCAL_DEV, MAX_VISIT_RECORDS, STORAGE_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, DATA_VERSION, DASHBOARD_MODULE_META, IS_LOCAL_DEV, MAX_VISIT_RECORDS, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { createInitialData, DEFAULT_DASHBOARD_LAYOUT } from './seed';
 import { formatDateTime, isValidDateTimeString, normalizeUrl } from '../utils';
 import workspaceSnapshot from '../data/workspace.json';
@@ -7,8 +7,9 @@ import workspaceSnapshot from '../data/workspace.json';
 const DEV_WRITEBACK_ENDPOINT = '/__dev/workspace';
 const DEV_WRITEBACK_DELAY = 300;
 let devWritebackTimer: ReturnType<typeof setTimeout> | null = null;
-let devWritebackPending: string | null = null;
+let devWritebackPendingData: AppData | null = null;
 let devWritebackFailed = false;
+let lastSavedVisitsRef: VisitRecord[] | null = null;
 
 function canWriteBackToWorkspace(): boolean {
   return IS_LOCAL_DEV && typeof window !== 'undefined' && typeof fetch === 'function';
@@ -36,22 +37,21 @@ function postDevWorkspaceWriteback(content: string): void {
     });
 }
 
-function flushDevWorkspaceWriteback(): void {
+export function flushDevWorkspaceWriteback(): void {
   if (devWritebackTimer !== null) {
     clearTimeout(devWritebackTimer);
     devWritebackTimer = null;
   }
-  const content = devWritebackPending;
-  if (!content) return;
-  devWritebackPending = null;
-  postDevWorkspaceWriteback(content);
+  const data = devWritebackPendingData;
+  if (!data) return;
+  devWritebackPendingData = null;
+  postDevWorkspaceWriteback(serializeExport(data));
 }
 
 function scheduleDevWorkspaceWriteback(data: AppData): void {
   if (!canWriteBackToWorkspace()) return;
-  // 只更新待写内容，不重置定时器：后台标签页的 setTimeout 会被强节流，
-  // 若每次变更都清除重设，批量连续变更会导致回写永远无法触发而丢失
-  devWritebackPending = serializeExport(data);
+  // 只更新待写数据引用，序列化推迟到真正冲刷时执行，避免每次变更都格式化整份数据
+  devWritebackPendingData = data;
   if (devWritebackTimer === null) {
     devWritebackTimer = setTimeout(flushDevWorkspaceWriteback, DEV_WRITEBACK_DELAY);
   }
@@ -60,7 +60,7 @@ function scheduleDevWorkspaceWriteback(data: AppData): void {
 if (typeof window !== 'undefined') {
   // 页面关闭/切走时把尚未冲刷的变更立即写出（keepalive 保证请求在卸载后仍能完成）
   window.addEventListener('pagehide', () => {
-    if (devWritebackPending) flushDevWorkspaceWriteback();
+    if (devWritebackPendingData) flushDevWorkspaceWriteback();
   });
 }
 
@@ -266,17 +266,39 @@ export function parseExportPayload(payload: unknown): AppData {
   return validateAppData(payload);
 }
 
+function writeLocalData(data: AppData): void {
+  const toSave: AppData = { ...data, updatedAt: new Date().toISOString(), visitRecords: [] };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  // 访问记录单独分键保存；仅当引用变化或记录键缺失时才重新序列化，避免编辑元数据时重复写大数组
+  if (data.visitRecords !== lastSavedVisitsRef || localStorage.getItem(VISIT_RECORDS_KEY) === null) {
+    localStorage.setItem(VISIT_RECORDS_KEY, JSON.stringify(data.visitRecords));
+    lastSavedVisitsRef = data.visitRecords;
+  }
+}
+
 export function saveAppData(data: AppData, syncDevFile = true): boolean {
   if (!IS_LOCAL_DEV) return true; // 部署版本为纯展示，运行时变更不持久化
   try {
-    const toSave: AppData = { ...data, updatedAt: new Date().toISOString() };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-    if (syncDevFile) scheduleDevWorkspaceWriteback(toSave);
+    writeLocalData(data);
+    if (syncDevFile) scheduleDevWorkspaceWriteback(data);
     return true;
   } catch (error) {
     console.error('[AI-Toy] LocalStorage 写入失败', error);
     return false;
   }
+}
+
+function readLocalVisitRecords(legacyRecords: unknown): unknown[] {
+  const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(VISIT_RECORDS_KEY) : null;
+  if (raw !== null) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      console.warn('[AI-Toy] 本地访问记录解析失败，回退到主存储中的记录');
+    }
+  }
+  return Array.isArray(legacyRecords) ? legacyRecords : [];
 }
 
 export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
@@ -295,11 +317,18 @@ export function loadAppData(): { data: AppData; recoveredFromError: boolean } {
       return { data: initial, recoveredFromError: false };
     }
     const parsed: unknown = JSON.parse(raw);
-    const validated = validateAppData(parsed);
+    if (!isRecord(parsed)) throw new Error('本地数据格式不正确');
+    const legacyRecords = parsed.visitRecords;
+    const visitRecords = readLocalVisitRecords(legacyRecords);
+    const validated = validateAppData({ ...parsed, visitRecords });
     // 本地开发时 workspace.json 可能被 MCP 或手动编辑更新，快照更新则以快照为准并同步回 localStorage
     if (snapshot && snapshot.updatedAt > validated.updatedAt) {
       saveAppData(snapshot, false);
       return { data: snapshot, recoveredFromError: false };
+    }
+    // 旧版数据把访问记录与元数据存在同一个键中，加载后顺手迁移为分键结构
+    if (Array.isArray(legacyRecords) && legacyRecords.length > 0) {
+      saveAppData(validated, false);
     }
     return { data: validated, recoveredFromError: false };
   } catch (error) {

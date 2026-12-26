@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CORRUPT_BACKUP_KEY, STORAGE_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { createInitialData } from './seed';
 import { loadAppData, parseExportPayload, saveAppData, serializeExport, validateAppData } from './storage';
 import { normalizeUrl } from '../utils';
@@ -77,6 +77,33 @@ describe('数据持久化与导入校验', () => {
     expect('isPinned' in parsed.websites[0]).toBe(false);
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('favorites');
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('frequent');
+  });
+
+  it('元数据与访问记录分键存储，并兼容旧版合并存储的自动迁移', () => {
+    const data = createInitialData(true);
+    data.visitRecords.push({
+      id: 'visit_001',
+      websiteId: data.websites[0].id,
+      pageId: data.websites[0].pageId,
+      categoryId: data.websites[0].categoryId,
+      visitedAt: 1700000000000,
+    });
+
+    expect(saveAppData(data, false)).toBe(true);
+    const core = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    expect(core.visitRecords).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY)!)).toHaveLength(1);
+
+    const loaded = loadAppData();
+    expect(loaded.data.visitRecords).toEqual(data.visitRecords);
+
+    // 模拟旧版：记录仍内嵌在主键中，且没有独立记录键
+    localStorage.removeItem(VISIT_RECORDS_KEY);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const migrated = loadAppData();
+    expect(migrated.data.visitRecords).toEqual(data.visitRecords);
+    expect(JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY)!)).toHaveLength(1);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).visitRecords).toEqual([]);
   });
 
   it('URL 校验与协议补全符合规则', () => {
