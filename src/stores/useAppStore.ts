@@ -43,6 +43,16 @@ export type WebsiteHealthUpdate = Pick<
   'healthStatus' | 'healthStatusCode' | 'healthCheckedAt' | 'healthFinalUrl'
 >;
 
+export interface BatchDeleteWebsitesResult {
+  deleted: number;
+  snapshotId: string | null;
+}
+
+export interface BatchMoveWebsitesResult {
+  moved: number;
+  snapshotId: string | null;
+}
+
 export interface AppStore {
   data: AppData;
   storageWarning: string | null;
@@ -63,8 +73,10 @@ export interface AppStore {
   addWebsite: (input: WebsiteInput) => string;
   updateWebsite: (id: string, input: Partial<WebsiteInput>) => void;
   deleteWebsite: (id: string) => void;
+  batchDeleteWebsites: (ids: string[]) => BatchDeleteWebsitesResult;
   updateWebsiteHealth: (id: string, health: WebsiteHealthUpdate) => void;
   moveWebsiteCategory: (id: string, categoryId: string) => void;
+  batchMoveWebsites: (ids: string[], categoryId: string) => BatchMoveWebsitesResult;
   reorderWebsites: (orderedIds: string[], categoryId?: string) => void;
   recordVisit: (id: string) => void;
   syncGlobalStats: () => Promise<void>;
@@ -311,6 +323,38 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     });
   },
 
+  batchDeleteWebsites: (ids) => {
+    const { data } = get();
+    const idSet = new Set(ids);
+    const removed = data.websites.filter((website) => idSet.has(website.id));
+    if (!removed.length) return { deleted: 0, snapshotId: null };
+
+    const snapshotId = captureSnapshotFor(data, 'delete-website', `批量删除网站（${removed.length} 个）`);
+    const remaining = data.websites.filter((website) => !idSet.has(website.id));
+    const affectedCategories = new Set(removed.map((website) => website.categoryId));
+    const normalizedOrders = new Map<string, number>();
+    for (const categoryId of affectedCategories) {
+      const reordered = applyOrder(
+        remaining.filter((website) => website.categoryId === categoryId),
+        [],
+      );
+      for (const website of reordered) normalizedOrders.set(website.id, website.order);
+    }
+    const websites = remaining.map((website) =>
+      normalizedOrders.has(website.id)
+        ? { ...website, order: normalizedOrders.get(website.id)! }
+        : website,
+    );
+    set({
+      data: {
+        ...data,
+        websites,
+        visitRecords: data.visitRecords.filter((record) => !idSet.has(record.websiteId)),
+      },
+    });
+    return { deleted: removed.length, snapshotId };
+  },
+
   updateWebsiteHealth: (id, health) => {
     set(({ data }) => ({
       data: {
@@ -345,6 +389,52 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         },
       };
     });
+  },
+
+  batchMoveWebsites: (ids, categoryId) => {
+    const { data } = get();
+    const target = data.categories.find((category) => category.id === categoryId);
+    if (!target) return { moved: 0, snapshotId: null };
+    const idSet = new Set(ids);
+    const candidates = data.websites.filter(
+      (website) => idSet.has(website.id) && website.categoryId !== categoryId,
+    );
+    if (!candidates.length) return { moved: 0, snapshotId: null };
+
+    const snapshotId = captureSnapshotFor(data, 'batch', `批量移动 ${candidates.length} 个网站到「${target.name}」`);
+    const movedIds = new Set(candidates.map((website) => website.id));
+    const sourceCategoryIds = new Set(candidates.map((website) => website.categoryId));
+    let nextOrder =
+      data.websites
+        .filter((website) => website.categoryId === categoryId)
+        .reduce((max, website) => Math.max(max, website.order), -1) + 1;
+
+    let websites = data.websites.map((website) =>
+      movedIds.has(website.id)
+        ? {
+            ...website,
+            categoryId,
+            pageId: target.pageId,
+            order: nextOrder++,
+          }
+        : website,
+    );
+
+    for (const sourceCategoryId of sourceCategoryIds) {
+      const reordered = applyOrder(
+        websites.filter((website) => website.categoryId === sourceCategoryId),
+        [],
+      );
+      const orderMap = new Map(reordered.map((website) => [website.id, website.order]));
+      websites = websites.map((website) =>
+        website.categoryId === sourceCategoryId && orderMap.has(website.id)
+          ? { ...website, order: orderMap.get(website.id)! }
+          : website,
+      );
+    }
+
+    set({ data: { ...data, websites } });
+    return { moved: movedIds.size, snapshotId };
   },
 
   reorderWebsites: (orderedIds, categoryId) => {

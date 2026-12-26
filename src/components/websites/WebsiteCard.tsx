@@ -5,6 +5,7 @@ import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import {
   Activity,
   ArrowUpRight,
+  Check,
   Edit3,
   FolderInput,
   Github,
@@ -38,6 +39,9 @@ interface WebsiteCardProps {
   innerRef?: (node: HTMLElement | null) => void;
   isDragging?: boolean;
   sortableEnabled?: boolean;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 export function WebsiteCard({
@@ -51,6 +55,9 @@ export function WebsiteCard({
   innerRef,
   isDragging,
   sortableEnabled = false,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: WebsiteCardProps) {
   const pages = useAppStore((s) => s.data.pages);
   const categories = useAppStore((s) => s.data.categories);
@@ -106,13 +113,39 @@ export function WebsiteCard({
         className={cn(
           'group relative flex flex-col rounded-2xl border-2 border-line bg-surface text-ink transition-all duration-150',
           isDragging ? 'z-30 rotate-1 opacity-90 shadow-hard-lg' : 'shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-hover',
+          selected && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-page)]',
         )}
       >
+        {selectable && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onToggleSelect?.();
+            }}
+            className={cn(
+              'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-md border-2 border-[#171717] transition',
+              selected ? 'bg-[#5478F5] text-white' : 'bg-surface text-transparent hover:bg-surfaceAlt',
+            )}
+            aria-pressed={selected}
+            aria-label={selected ? `取消选择 ${website.name}` : `选择 ${website.name}`}
+          >
+            <Check className="h-3.5 w-3.5 stroke-[3]" />
+          </button>
+        )}
         <a
           href={website.url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => recordVisit(website.id)}
+          onClick={(event) => {
+            if (selectable && onToggleSelect) {
+              event.preventDefault();
+              onToggleSelect();
+              return;
+            }
+            recordVisit(website.id);
+          }}
           className={cn('block flex-1 rounded-t-2xl focus:outline-none', isCompact ? 'p-3.5' : 'p-4')}
         >
           <div className="flex items-start gap-3.5">

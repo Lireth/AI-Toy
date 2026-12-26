@@ -20,6 +20,9 @@ interface CategorySectionProps {
   dragStyle?: React.CSSProperties;
   isDragging?: boolean;
   onDelete: (categoryId: string) => void;
+  selectable?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (websiteId: string) => void;
 }
 
 export function CategorySection({
@@ -33,6 +36,9 @@ export function CategorySection({
   dragStyle,
   isDragging,
   onDelete,
+  selectable = false,
+  selectedIds,
+  onToggleSelect,
 }: CategorySectionProps) {
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const openCategoryModal = useUiStore((s) => s.openCategoryModal);
@@ -101,6 +107,9 @@ export function CategorySection({
             websites={websites}
             categoryId={category.id}
             enabled={websiteDragEnabled}
+            selectable={selectable}
+            selectedIds={selectedIds}
+            onToggleSelect={onToggleSelect}
             emptyState={
               <EmptyState
                 compact
