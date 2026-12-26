@@ -14,7 +14,7 @@ import type {
 } from '../types';
 import { DATA_VERSION, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
-import { loadAppData, saveAppData, validateAppData } from '../services/storage';
+import { flushDevWorkspaceWriteback, loadAppData, saveAppData, validateAppData } from '../services/storage';
 import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
 import { createId, formatDateTime, normalizeUrl } from '../utils';
 
@@ -411,11 +411,49 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 }));
 
-useAppStore.subscribe((state) => {
-  const ok = saveAppData(state.data);
+const LOCAL_SAVE_DELAY_MS = 150;
+let pendingSaveData: AppData | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function applyStorageStatus(ok: boolean): void {
+  const state = useAppStore.getState();
   if (!ok && !state.storageWarning) {
     useAppStore.setState({ storageWarning: '本地存储空间不足或不可用，最新修改可能无法在刷新后保留。请及时导出 JSON 备份。' });
   } else if (ok && state.storageWarning) {
     useAppStore.setState({ storageWarning: null });
   }
+}
+
+function flushPendingSave(): boolean {
+  if (saveTimer !== null) {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+  const data = pendingSaveData;
+  pendingSaveData = null;
+  if (!data) return true;
+  const ok = saveAppData(data);
+  applyStorageStatus(ok);
+  return ok;
+}
+
+/** 立即把尚未落盘的本地变更与开发回写冲刷出去（用于页面卸载与测试） */
+export function flushPendingStoreSave(): void {
+  flushPendingSave();
+  flushDevWorkspaceWriteback();
+}
+
+useAppStore.subscribe((state, prevState) => {
+  if (state.data === prevState.data) return;
+  pendingSaveData = state.data;
+  // 不重置定时器：后台标签页 setTimeout 会被强节流，连续变更时至少保留第一次调度
+  if (saveTimer === null) {
+    saveTimer = setTimeout(flushPendingSave, LOCAL_SAVE_DELAY_MS);
+  }
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    flushPendingStoreSave();
+  });
+}

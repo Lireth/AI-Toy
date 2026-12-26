@@ -19,7 +19,7 @@ import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
-import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY } from '../constants';
+import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
 import { fetchWebsitesLogos } from '../services/metadata';
 import { cn } from '../utils';
@@ -77,7 +77,9 @@ export function SettingsPage() {
 
   let storageSizeKb: string;
   try {
-    storageSizeKb = ((new Blob([localStorage.getItem(STORAGE_KEY) || '']).size) / 1024).toFixed(1);
+    const coreRaw = localStorage.getItem(STORAGE_KEY) || '';
+    const visitsRaw = localStorage.getItem(VISIT_RECORDS_KEY) || '';
+    storageSizeKb = ((new Blob([coreRaw, visitsRaw]).size) / 1024).toFixed(1);
   } catch {
     storageSizeKb = '-';
   }

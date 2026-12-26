@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createInitialData } from '../services/seed';
 type StoreHook = typeof import('./useAppStore').useAppStore;
+type FlushHook = typeof import('./useAppStore').flushPendingStoreSave;
 
 function createMemoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -15,12 +16,19 @@ function createMemoryStorage(): Storage {
 }
 
 let useAppStore: StoreHook;
+let flushPendingStoreSave: FlushHook;
 
 beforeEach(async () => {
   Object.defineProperty(globalThis, 'localStorage', { value: createMemoryStorage(), configurable: true });
   const mod = await import('./useAppStore');
   useAppStore = mod.useAppStore;
+  flushPendingStoreSave = mod.flushPendingStoreSave;
   useAppStore.getState().importData(createInitialData(true));
+  flushPendingStoreSave();
+});
+
+afterEach(() => {
+  flushPendingStoreSave();
 });
 
 describe('Zustand 业务数据管理', () => {
@@ -76,6 +84,7 @@ describe('Zustand 业务数据管理', () => {
 
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
+    flushPendingStoreSave();
 
     const raw = localStorage.getItem('ai-toy:workspace:v1')!;
     const parsed = JSON.parse(raw);
