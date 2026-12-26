@@ -9,6 +9,7 @@ export const SNAPSHOT_STORAGE_KEY = 'ai-toy:snapshots:v1';
 export const CORRUPT_BACKUP_KEY = 'ai-toy:corrupt-backup';
 export const MIGRATION_BACKUP_KEY = 'ai-toy:pre-migration-backup';
 export const SEARCH_HISTORY_KEY = 'ai-toy:search-history:v1';
+export const VISITOR_PREFERENCES_KEY = 'ai-toy:visitor-preferences:v1';
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
 
 export const COLOR_PRESETS = [

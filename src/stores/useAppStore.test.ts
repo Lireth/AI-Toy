@@ -239,6 +239,12 @@ describe('Zustand 业务数据管理', () => {
     });
   });
 
+  it('开发模式下修改外观只写入工作区，不写入部署版访客本地偏好', () => {
+    useAppStore.getState().updateSettings({ theme: 'dark', density: 'compact', sidebarCollapsed: true });
+    flushPendingStoreSave();
+    expect(localStorage.getItem('ai-toy:visitor-preferences:v1')).toBeNull();
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();

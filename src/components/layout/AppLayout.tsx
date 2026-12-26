@@ -4,6 +4,7 @@ import type { AppData } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
+import { loadVisitorPreferences } from '../../services/preferences';
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -40,6 +41,17 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     root.style.setProperty('--accent-color', settings.accentColor);
     root.dataset.density = settings.density;
   }, [settings.theme, settings.accentColor, settings.density]);
+
+  useEffect(() => {
+    if (IS_LOCAL_DEV || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (loadVisitorPreferences().theme) return;
+      useAppStore.getState().applySystemTheme(event.matches ? 'dark' : 'light');
+    };
+    media.addEventListener?.('change', onChange);
+    return () => media.removeEventListener?.('change', onChange);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

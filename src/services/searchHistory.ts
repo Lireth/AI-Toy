@@ -1,9 +1,9 @@
-import { IS_LOCAL_DEV, SEARCH_HISTORY_KEY } from '../constants';
+import { SEARCH_HISTORY_KEY } from '../constants';
 
 const MAX_SEARCH_HISTORY = 6;
 
 export function loadSearchHistory(): string[] {
-  if (!IS_LOCAL_DEV || typeof localStorage === 'undefined') return [];
+  if (typeof localStorage === 'undefined') return [];
   try {
     const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
     if (!raw) return [];
@@ -19,7 +19,7 @@ export function loadSearchHistory(): string[] {
 
 export function rememberSearch(query: string): string[] {
   const value = query.trim();
-  if (!value || !IS_LOCAL_DEV || typeof localStorage === 'undefined') {
+  if (!value || typeof localStorage === 'undefined') {
     return loadSearchHistory();
   }
   const next = [
