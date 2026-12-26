@@ -128,6 +128,10 @@ export function createInitialData(includeDemo = true): AppData {
         createdAt: formatDateTime(now - (40 - order) * 3_600_000),
         lastVisitedAt: null,
         visitCount: 0,
+        healthStatus: 'unknown',
+        healthStatusCode: null,
+        healthCheckedAt: null,
+        healthFinalUrl: '',
       });
     }
   }

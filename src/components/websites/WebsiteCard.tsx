@@ -3,12 +3,15 @@ import type { CSSProperties } from 'react';
 import type { DraggableAttributes } from '@dnd-kit/core';
 import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import {
+  Activity,
   ArrowUpRight,
   Edit3,
   FolderInput,
   Github,
   GripVertical,
+  Loader2,
   MoreHorizontal,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import type { Website } from '../../types';
@@ -21,6 +24,7 @@ import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { IS_LOCAL_DEV } from '../../constants';
+import { checkWebsiteLink, healthFromResult } from '../../services/linkHealth';
 import { cn, formatRelativeTime, getDomain } from '../../utils';
 
 interface WebsiteCardProps {
@@ -53,6 +57,8 @@ export function WebsiteCard({
   const density = useAppStore((s) => s.data.settings.density);
   const moveWebsiteCategory = useAppStore((s) => s.moveWebsiteCategory);
   const deleteWebsite = useAppStore((s) => s.deleteWebsite);
+  const updateWebsite = useAppStore((s) => s.updateWebsite);
+  const updateWebsiteHealth = useAppStore((s) => s.updateWebsiteHealth);
   const recordVisit = useAppStore((s) => s.recordVisit);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const { toast } = useToast();
@@ -60,12 +66,37 @@ export function WebsiteCard({
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen);
 
   const page = pages.find((p) => p.id === website.pageId);
   const category = categories.find((c) => c.id === website.categoryId);
   const isCompact = compact || density === 'compact';
+
+  const handleCheckLink = async () => {
+    if (checkingLink) return;
+    setCheckingLink(true);
+    try {
+      const result = await checkWebsiteLink(website.url);
+      updateWebsiteHealth(website.id, healthFromResult(result));
+      toast(
+        result.ok
+          ? `「${website.name}」链接正常${result.statusCode ? `（HTTP ${result.statusCode}）` : ''}`
+          : `「${website.name}」链接异常${result.statusCode ? `（HTTP ${result.statusCode}）` : result.error ? `（${result.error}）` : ''}`,
+        result.ok ? 'success' : 'error',
+      );
+    } finally {
+      setCheckingLink(false);
+    }
+  };
+
+  const handleUseFinalUrl = () => {
+    if (!website.healthFinalUrl || website.healthFinalUrl === website.url) return;
+    updateWebsite(website.id, { url: website.healthFinalUrl });
+    toast(`已将「${website.name}」更新为最新地址`);
+    setMenuOpen(false);
+  };
 
   return (
     <>
@@ -122,6 +153,14 @@ export function WebsiteCard({
                 <span className="hidden sm:inline">OPEN SOURCE</span>
               </a>
             )}
+            {website.healthStatus === 'broken' && (
+              <span
+                className="nb-tag border-[#171717] bg-coral/60 px-1.5 py-0 text-[10px] text-[#171717]"
+                title="最近一次巡检判定为失效，可检测或编辑修复"
+              >
+                链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}
+              </span>
+            )}
             <span className="ml-1 hidden font-mono text-[10px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
             </span>
@@ -154,6 +193,26 @@ export function WebsiteCard({
 
               {menuOpen && (
                 <div className="absolute bottom-9 right-0 z-40 w-56 rounded-xl border-2 border-line bg-surface p-1.5 text-ink shadow-hard-lg animate-pop-in">
+                  <button
+                    type="button"
+                    disabled={checkingLink}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt disabled:opacity-60"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void handleCheckLink();
+                    }}
+                  >
+                    {checkingLink ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />} 检测链接状态
+                  </button>
+                  {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
+                      onClick={handleUseFinalUrl}
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" /> 更新为最新地址
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"

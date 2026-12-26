@@ -5,6 +5,7 @@
  * - POST /api/visit：上报访问；GET /api/stats：拉取汇总（可用 ?limit= 限制返回记录数）
  * - GET /api/metadata?url=：服务端抓取并解析站点标题、描述、图标
  * - GET /api/favicon?url=&size=&domain=：同源图标代理与多级兜底
+ * - GET /api/link-check?url=：服务端检测目标链接可用性、状态码与最终地址
  *
  * 统计数据按网站分片存储在 KV：stats_site:<websiteId>，网站索引存于 stats_sites，
  * 避免不同网站并发上报时相互覆盖；首次请求时会自动迁移旧版 stats_websites / stats_records。
@@ -25,6 +26,7 @@ const METADATA_MAX_BYTES = 256 * 1024;
 const METADATA_TIMEOUT_MS = 6000;
 const FAVICON_TIMEOUT_MS = 4000;
 const FAVICON_MAX_BYTES = 512 * 1024;
+const LINK_CHECK_TIMEOUT_MS = 8000;
 const METADATA_USER_AGENT = 'Mozilla/5.0 (compatible; AI-ToyMetadata/1.0)';
 
 function json(data, status = 200, cacheControl = 'no-store') {
@@ -435,34 +437,76 @@ async function readTextWithLimit(response, maxBytes) {
   return text;
 }
 
-async function fetchWithSafeRedirects(target, signal, maxRedirects = 3) {
+async function cancelResponseBody(response) {
+  try {
+    if (response.body && typeof response.body.cancel === 'function') await response.body.cancel();
+  } catch {
+    // 忽略取消响应体时的异常
+  }
+}
+
+async function fetchWithSafeRedirects(target, signal, options = {}) {
+  const {
+    method = 'GET',
+    headers = {
+      accept: 'text/html,application/xhtml+xml',
+      'user-agent': METADATA_USER_AGENT,
+    },
+    maxRedirects = 3,
+  } = options;
   let current = target;
   for (let hop = 0; hop <= maxRedirects; hop += 1) {
     const response = await fetch(current, {
-      method: 'GET',
+      method,
       redirect: 'manual',
       signal,
-      headers: {
-        accept: 'text/html,application/xhtml+xml',
-        'user-agent': METADATA_USER_AGENT,
-      },
+      headers,
     });
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
-      if (!location) return response;
+      if (!location) return { response, finalUrl: current };
       let next;
       try {
         next = normalizeTargetUrl(new URL(location, current).toString());
       } catch {
         next = null;
       }
+      await cancelResponseBody(response);
       if (!next) throw new Error('INVALID_REDIRECT');
       current = next;
       continue;
     }
-    return response;
+    return { response, finalUrl: current };
   }
   throw new Error('TOO_MANY_REDIRECTS');
+}
+
+async function handleLinkCheck(request) {
+  const url = new URL(request.url);
+  const target = normalizeTargetUrl(url.searchParams.get('url'));
+  if (!target) return json({ error: 'INVALID_URL' }, 400);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LINK_CHECK_TIMEOUT_MS);
+  const headers = { accept: '*/*', 'user-agent': METADATA_USER_AGENT };
+  try {
+    let result = await fetchWithSafeRedirects(target, controller.signal, { method: 'HEAD', headers });
+    if ([403, 405, 501].includes(result.response.status)) {
+      await cancelResponseBody(result.response);
+      result = await fetchWithSafeRedirects(target, controller.signal, {
+        method: 'GET',
+        headers: { ...headers, range: 'bytes=0-0' },
+      });
+    }
+    const statusCode = result.response.status;
+    const finalUrl = result.finalUrl;
+    await cancelResponseBody(result.response);
+    return json({ ok: statusCode >= 200 && statusCode < 400, statusCode, finalUrl });
+  } catch {
+    return json({ error: 'CHECK_FAILED' }, 502);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function handleMetadata(request) {
@@ -473,7 +517,7 @@ async function handleMetadata(request) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), METADATA_TIMEOUT_MS);
   try {
-    const response = await fetchWithSafeRedirects(target, controller.signal);
+    const { response } = await fetchWithSafeRedirects(target, controller.signal);
     if (!response.ok) return json({ error: 'METADATA_FETCH_FAILED' }, 502);
     const contentType = (response.headers.get('content-type') || '').toLowerCase();
     if (contentType && !contentType.includes('html') && !contentType.includes('xml')) {
@@ -561,6 +605,10 @@ export async function onRequest({ request, env }) {
 
   if (request.method === 'GET' && path === '/api/favicon') {
     return handleFavicon(request);
+  }
+
+  if (request.method === 'GET' && path === '/api/link-check') {
+    return handleLinkCheck(request);
   }
 
   const kv = getKv(env);

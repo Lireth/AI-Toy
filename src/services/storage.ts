@@ -194,6 +194,17 @@ export function validateAppData(raw: unknown): AppData {
     assertNumber(item.order, 'website.order');
     assertNumber(item.visitCount, 'website.visitCount');
     const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
+    const healthStatus =
+      item.healthStatus === 'ok' || item.healthStatus === 'broken' ? item.healthStatus : 'unknown';
+    const healthStatusCode =
+      typeof item.healthStatusCode === 'number' && Number.isFinite(item.healthStatusCode)
+        ? Math.floor(item.healthStatusCode)
+        : null;
+    const healthCheckedAt =
+      typeof item.healthCheckedAt === 'number' && Number.isFinite(item.healthCheckedAt)
+        ? item.healthCheckedAt
+        : null;
+    const healthFinalUrl = typeof item.healthFinalUrl === 'string' ? normalizeUrl(item.healthFinalUrl) || '' : '';
     return {
       id: item.id,
       name: item.name,
@@ -207,6 +218,10 @@ export function validateAppData(raw: unknown): AppData {
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
       visitCount: item.visitCount,
+      healthStatus,
+      healthStatusCode,
+      healthCheckedAt,
+      healthFinalUrl,
     };
   });
   if (new Set(rawWebsites.map((w) => w.id)).size !== rawWebsites.length) throw new Error('网站存在重复 ID');
