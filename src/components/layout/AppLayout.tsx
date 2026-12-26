@@ -5,6 +5,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
 import { useToast } from '../ui/Toast';
+import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -28,6 +29,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const categoryModal = useUiStore((s) => s.categoryModal);
   const importRequestCount = useUiStore((s) => s.importRequestCount);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingImport, setPendingImport] = useState<{ data: AppData; fileName: string } | null>(null);
@@ -152,7 +154,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           onConfirm={() => {
             try {
               importData(pendingImport.data);
-              toast('数据已成功导入并覆盖当前工作区');
+              notifyWithUndo('数据已成功导入并覆盖当前工作区', useAppStore.getState().lastSnapshotId);
               setPendingImport(null);
             } catch (err) {
               toast(err instanceof Error ? err.message : '导入失败，原有数据未改变', 'error');

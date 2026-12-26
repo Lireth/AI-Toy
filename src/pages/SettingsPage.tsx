@@ -2,11 +2,13 @@ import { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Camera,
   Check,
   Download,
   Eye,
   EyeOff,
   HardDrive,
+  History,
   ImageUp,
   Moon,
   Palette,
@@ -19,10 +21,12 @@ import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
+import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
 import { fetchWebsitesLogos } from '../services/metadata';
-import { cn } from '../utils';
+import { MAX_SNAPSHOTS, type SnapshotRecord } from '../services/snapshots';
+import { cn, formatDateTime } from '../utils';
 
 export function SettingsPage() {
   const settings = useAppStore((s) => s.data.settings);
@@ -35,10 +39,15 @@ export function SettingsPage() {
   const setModuleVisible = useAppStore((s) => s.setDashboardModuleVisible);
   const moveModule = useAppStore((s) => s.moveDashboardModule);
   const resetDemoData = useAppStore((s) => s.resetDemoData);
+  const snapshots = useAppStore((s) => s.snapshots);
+  const createManualSnapshot = useAppStore((s) => s.createManualSnapshot);
+  const restoreSnapshot = useAppStore((s) => s.restoreSnapshot);
   const triggerImport = useUiStore((s) => s.triggerImport);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
 
   const [confirmReset, setConfirmReset] = useState(false);
+  const [restoringSnapshot, setRestoringSnapshot] = useState<SnapshotRecord | null>(null);
   const [logoFetching, setLogoFetching] = useState(false);
   const [logoProgress, setLogoProgress] = useState({ done: 0, total: 0 });
 
@@ -299,6 +308,51 @@ export function SettingsPage() {
           )}
         </div>
 
+        {/* 历史快照与回滚 */}
+        <div className="mt-5 rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-2 text-sm font-black text-ink"><History className="h-4 w-4" />历史快照与回滚</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted">
+                删除页面/分类/网站、导入或重置前会自动保留最近 {MAX_SNAPSHOTS} 份工作区快照；快照包含页面、分类、网站与外观布局，不保存访问记录明细。也可以随时手动创建当前状态快照。
+              </p>
+            </div>
+            <button
+              type="button"
+              className="nb-btn shrink-0 text-xs"
+              onClick={() => {
+                const id = createManualSnapshot();
+                toast(id ? '已创建当前状态快照' : '快照创建失败：本地存储空间不足', id ? 'success' : 'error');
+              }}
+            >
+              <Camera className="h-4 w-4" />创建快照
+            </button>
+          </div>
+          {snapshots.length > 0 ? (
+            <div className="mt-3 space-y-2">
+              {[...snapshots].reverse().map((snapshot) => (
+                <div key={snapshot.id} className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-line bg-surface p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-black text-ink">{snapshot.title}</p>
+                    <p className="mt-0.5 font-mono text-[10px] font-bold text-muted">
+                      {formatDateTime(snapshot.createdAt)} · {snapshot.summary.pages} 页面 / {snapshot.summary.categories} 分类 / {snapshot.summary.websites} 网站
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="nb-btn px-2.5 py-1 text-xs"
+                    onClick={() => setRestoringSnapshot(snapshot)}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />恢复
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-3 text-xs font-medium text-muted">暂无历史快照。删除、导入或重置前会自动创建，也可以点击“创建快照”手动保存。</p>
+          )}
+        </div>
+
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-coral bg-coral/10 p-4">
           <div>
             <p className="text-sm font-black text-ink">重置为初始演示数据</p>
@@ -315,7 +369,7 @@ export function SettingsPage() {
           onConfirm={() => {
             try {
               resetDemoData();
-              toast('已恢复初始演示数据');
+              notifyWithUndo('已恢复初始演示数据', useAppStore.getState().lastSnapshotId);
             } catch (err) {
               toast(err instanceof Error ? err.message : '重置失败', 'error');
             }
@@ -328,6 +382,25 @@ export function SettingsPage() {
         >
           <button type="button" className="nb-btn w-full text-xs" onClick={handleExport}><Download className="h-3.5 w-3.5" />先下载当前数据备份</button>
         </ConfirmDialog>
+      )}
+
+      {restoringSnapshot && (
+        <ConfirmDialog
+          open
+          danger={false}
+          onClose={() => setRestoringSnapshot(null)}
+          onConfirm={() => {
+            const ok = restoreSnapshot(restoringSnapshot.id);
+            toast(
+              ok ? `已恢复到快照「${restoringSnapshot.title}」` : '恢复失败：快照数据校验未通过或存储写入失败',
+              ok ? 'success' : 'error',
+            );
+            setRestoringSnapshot(null);
+          }}
+          title={`恢复到快照「${restoringSnapshot.title}」？`}
+          description={`将把当前工作区替换为 ${formatDateTime(restoringSnapshot.createdAt)} 的状态（${restoringSnapshot.summary.pages} 个页面、${restoringSnapshot.summary.categories} 个分类、${restoringSnapshot.summary.websites} 个网站）。当前未快照的改动会丢失，建议先手动创建快照。`}
+          confirmText="确认恢复"
+        />
       )}
     </div>
   );

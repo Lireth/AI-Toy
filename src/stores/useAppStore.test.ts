@@ -82,6 +82,26 @@ describe('Zustand 业务数据管理', () => {
     expect(after.visitRecords.some((r) => ids.includes(r.websiteId))).toBe(false);
   });
 
+  it('删除页面会自动创建快照并可恢复到操作前状态', () => {
+    const initial = useAppStore.getState().data;
+    const page = initial.pages[0];
+    const pageCategories = initial.categories.filter((c) => c.pageId === page.id);
+    const pageWebsites = initial.websites.filter((w) => w.pageId === page.id);
+
+    useAppStore.getState().deletePage(page.id);
+    const snapshotId = useAppStore.getState().lastSnapshotId;
+    expect(snapshotId).toBeTruthy();
+    expect(useAppStore.getState().snapshots.length).toBeGreaterThan(0);
+    expect(useAppStore.getState().data.pages.some((p) => p.id === page.id)).toBe(false);
+
+    const restored = useAppStore.getState().restoreSnapshot(snapshotId!);
+    expect(restored).toBe(true);
+    const after = useAppStore.getState().data;
+    expect(after.pages.some((p) => p.id === page.id)).toBe(true);
+    expect(pageCategories.every((cat) => after.categories.some((c) => c.id === cat.id))).toBe(true);
+    expect(pageWebsites.every((site) => after.websites.some((w) => w.id === site.id))).toBe(true);
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();

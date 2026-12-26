@@ -3,14 +3,20 @@ import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 
 type ToastType = 'success' | 'error' | 'info';
 
+interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 interface ToastItem {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
 }
 
 interface ToastContextValue {
-  toast: (message: string, type?: ToastType) => void;
+  toast: (message: string, type?: ToastType, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -28,10 +34,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const toast = useCallback((message: string, type: ToastType = 'success') => {
+  const toast = useCallback((message: string, type: ToastType = 'success', action?: ToastAction) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
-    setItems((prev) => [...prev.slice(-3), { id, message, type }]);
-    window.setTimeout(() => dismiss(id), 3400);
+    setItems((prev) => [...prev.slice(-3), { id, message, type, action }]);
+    window.setTimeout(() => dismiss(id), action ? 6000 : 3400);
   }, [dismiss]);
 
   const value = useMemo(() => ({ toast }), [toast]);
@@ -56,6 +62,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             >
               <Icon className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.6]" />
               <p className="flex-1 text-sm font-bold leading-snug">{item.message}</p>
+              {item.action && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    item.action?.onClick();
+                    dismiss(item.id);
+                  }}
+                  className="shrink-0 rounded-md border-2 border-current px-2 py-0.5 text-xs font-black transition hover:bg-black/10"
+                >
+                  {item.action.label}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
