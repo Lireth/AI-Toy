@@ -250,8 +250,13 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
                 title="自动重新获取图标"
                 onClick={() => {
                   manualFields.current.icon = false;
-                  setIcon(getFaviconUrl(previewUrl));
-                  setStatus('success');
+                  const seq = ++requestSeq.current;
+                  void fetchSiteMetadata(previewUrl).then((result) => {
+                    if (seq !== requestSeq.current) return;
+                    setIcon(result.source === 'fallback' ? '' : result.favicon || '');
+                    setPartialMeta(result.source !== 'fallback' && !result.title && !result.description);
+                    setStatus(result.source === 'fallback' ? 'fallback' : 'success');
+                  });
                 }}
               >
                 <Wand2 className="h-4 w-4" />

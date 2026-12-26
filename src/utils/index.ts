@@ -38,8 +38,11 @@ export function getDomain(url: string): string {
 }
 
 export function getFaviconUrl(url: string, size = 64): string {
-  const domain = getDomain(url);
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${size}`;
+  const endpoint = `/api/favicon?url=${encodeURIComponent(url)}&size=${size}`;
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}${endpoint}`;
+  }
+  return endpoint;
 }
 
 export function hexToRgba(hex: string, alpha: number): string {

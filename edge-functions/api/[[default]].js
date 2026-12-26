@@ -1,11 +1,14 @@
 /**
- * EdgeOne Pages Edge Functions：全局访问统计后端。
+ * EdgeOne Pages Edge Functions：全局访问统计与站点元数据/图标代理。
  *
- * 路由：/api/visit（POST 上报访问）、/api/stats（GET 拉取汇总，可用 ?limit= 限制返回记录数）
+ * 路由：
+ * - POST /api/visit：上报访问；GET /api/stats：拉取汇总（可用 ?limit= 限制返回记录数）
+ * - GET /api/metadata?url=：服务端抓取并解析站点标题、描述、图标
+ * - GET /api/favicon?url=&size=&domain=：同源图标代理与多级兜底
  *
- * 数据按网站分片存储在 KV：stats_site:<websiteId>，网站索引存于 stats_sites，
+ * 统计数据按网站分片存储在 KV：stats_site:<websiteId>，网站索引存于 stats_sites，
  * 避免不同网站并发上报时相互覆盖；首次请求时会自动迁移旧版 stats_websites / stats_records。
- * 接口约定见 src/services/statsApi.ts。
+ * 接口约定见 src/services/statsApi.ts 与 src/services/metadata.ts。
  */
 
 const LEGACY_WEBSITES_KEY = 'stats_websites';
@@ -18,13 +21,18 @@ const MAX_BODY_BYTES = 4096;
 const MAX_ID_LENGTH = 128;
 const WEBSITE_ID_PATTERN = /^[\p{L}\p{N}_.-]+$/u;
 const RECORD_ID_PATTERN = /^[\p{L}\p{N}_.:-]+$/u;
+const METADATA_MAX_BYTES = 256 * 1024;
+const METADATA_TIMEOUT_MS = 6000;
+const FAVICON_TIMEOUT_MS = 4000;
+const FAVICON_MAX_BYTES = 512 * 1024;
+const METADATA_USER_AGENT = 'Mozilla/5.0 (compatible; AI-ToyMetadata/1.0)';
 
-function json(data, status = 200) {
+function json(data, status = 200, cacheControl = 'no-store') {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'content-type': 'application/json; charset=UTF-8',
-      'cache-control': 'no-store',
+      'cache-control': cacheControl,
       'x-content-type-options': 'nosniff',
     },
   });
@@ -283,12 +291,280 @@ async function handlePost(request, kv) {
   return json({ visitCount: shard.visitCount, lastVisitedAt: shard.lastVisitedAt });
 }
 
-export async function onRequest({ request, env }) {
-  const kv = getKv(env);
-  if (!kv) return json({ error: 'KV_NOT_BOUND' }, 500);
+function decodeHtmlEntities(value) {
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      try {
+        return String.fromCodePoint(Number.parseInt(hex, 16));
+      } catch {
+        return '';
+      }
+    })
+    .replace(/&#(\d+);/g, (_, num) => {
+      try {
+        return String.fromCodePoint(Number.parseInt(num, 10));
+      } catch {
+        return '';
+      }
+    })
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&');
+}
 
+function parseTagAttributes(tag) {
+  const attrs = {};
+  const pattern = /([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+  let match;
+  while ((match = pattern.exec(tag))) {
+    const name = match[1].toLowerCase();
+    if (name in attrs) continue;
+    attrs[name] = decodeHtmlEntities(match[2] ?? match[3] ?? match[4] ?? '');
+  }
+  return attrs;
+}
+
+function parseHtmlMetadata(html, baseUrl) {
+  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
+  const fallbackTitle = titleMatch ? decodeHtmlEntities(titleMatch[1].replace(/\s+/g, ' ').trim()) : '';
+
+  const metas = {};
+  for (const tag of html.match(/<meta\b[^>]*>/gi) || []) {
+    const attrs = parseTagAttributes(tag);
+    const key = (attrs.property || attrs.name || '').toLowerCase();
+    const content = (attrs.content || '').trim();
+    if (key && content && !metas[key]) metas[key] = content;
+  }
+
+  let favicon = '';
+  const iconCandidates = [];
+  for (const tag of html.match(/<link\b[^>]*>/gi) || []) {
+    const attrs = parseTagAttributes(tag);
+    const rel = (attrs.rel || '').toLowerCase();
+    const href = (attrs.href || '').trim();
+    if (!href) continue;
+    if (rel.includes('apple-touch-icon')) iconCandidates.unshift(href);
+    else if (rel.split(/\s+/).includes('icon')) iconCandidates.push(href);
+  }
+  for (const href of iconCandidates) {
+    try {
+      const resolved = new URL(href, baseUrl);
+      if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+        favicon = resolved.toString();
+        break;
+      }
+    } catch {
+      // 忽略非法图标地址，继续尝试下一个候选
+    }
+  }
+
+  return {
+    title: fallbackTitle || metas['og:title'] || metas['twitter:title'] || '',
+    description: metas['description'] || metas['og:description'] || metas['twitter:description'] || '',
+    favicon,
+  };
+}
+
+function isPrivateHostname(hostname) {
+  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host) return true;
+  if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const [a, b] = host.split('.').map(Number);
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a >= 224) return true;
+    return false;
+  }
+  if (host.includes(':')) {
+    return host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80');
+  }
+  return !host.includes('.');
+}
+
+function normalizeTargetUrl(raw) {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value || value.length > 2048) return null;
+  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (!parsed.hostname || isPrivateHostname(parsed.hostname)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function readTextWithLimit(response, maxBytes) {
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const text = await response.text();
+    return text.length > maxBytes ? text.slice(0, maxBytes) : text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        const keep = Math.max(0, value.byteLength - (total - maxBytes));
+        if (keep > 0) text += decoder.decode(value.subarray(0, keep), { stream: true });
+        await reader.cancel().catch(() => {});
+        break;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // 忽略释放异常
+    }
+  }
+  return text;
+}
+
+async function fetchWithSafeRedirects(target, signal, maxRedirects = 3) {
+  let current = target;
+  for (let hop = 0; hop <= maxRedirects; hop += 1) {
+    const response = await fetch(current, {
+      method: 'GET',
+      redirect: 'manual',
+      signal,
+      headers: {
+        accept: 'text/html,application/xhtml+xml',
+        'user-agent': METADATA_USER_AGENT,
+      },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) return response;
+      let next;
+      try {
+        next = normalizeTargetUrl(new URL(location, current).toString());
+      } catch {
+        next = null;
+      }
+      if (!next) throw new Error('INVALID_REDIRECT');
+      current = next;
+      continue;
+    }
+    return response;
+  }
+  throw new Error('TOO_MANY_REDIRECTS');
+}
+
+async function handleMetadata(request) {
+  const url = new URL(request.url);
+  const target = normalizeTargetUrl(url.searchParams.get('url'));
+  if (!target) return json({ error: 'INVALID_URL' }, 400);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), METADATA_TIMEOUT_MS);
+  try {
+    const response = await fetchWithSafeRedirects(target, controller.signal);
+    if (!response.ok) return json({ error: 'METADATA_FETCH_FAILED' }, 502);
+    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (contentType && !contentType.includes('html') && !contentType.includes('xml')) {
+      return json({ error: 'UNSUPPORTED_CONTENT_TYPE' }, 422);
+    }
+    const html = await readTextWithLimit(response, METADATA_MAX_BYTES);
+    const meta = parseHtmlMetadata(html, target);
+    if (!meta.title && !meta.description && !meta.favicon) {
+      return json({ error: 'METADATA_NOT_FOUND' }, 404);
+    }
+    return json(
+      { ...meta, domain: new URL(target).hostname.replace(/^www\./i, '') },
+      200,
+      'public, max-age=3600',
+    );
+  } catch {
+    return json({ error: 'METADATA_FETCH_FAILED' }, 502);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchFaviconBinary(source, signal) {
+  const response = await fetch(source, {
+    method: 'GET',
+    redirect: 'follow',
+    signal,
+    headers: { accept: 'image/*,*/*;q=0.8' },
+  });
+  if (!response.ok) throw new Error(`图标源 HTTP ${response.status}`);
+  const contentLength = Number(response.headers.get('content-length') || 0);
+  if (contentLength > FAVICON_MAX_BYTES) throw new Error('图标体积超出限制');
+  const buffer = await response.arrayBuffer();
+  if (!buffer.byteLength || buffer.byteLength > FAVICON_MAX_BYTES) throw new Error('图标内容无效');
+  return {
+    buffer,
+    contentType: response.headers.get('content-type') || 'image/x-icon',
+  };
+}
+
+async function handleFavicon(request) {
+  const url = new URL(request.url);
+  const rawTarget = url.searchParams.get('url') || url.searchParams.get('domain') || '';
+  const target = normalizeTargetUrl(rawTarget);
+  if (!target) return json({ error: 'INVALID_URL' }, 400);
+
+  const parsedSize = Number(url.searchParams.get('size') || 64);
+  const size = Number.isFinite(parsedSize) && parsedSize > 0 ? Math.min(256, Math.max(16, Math.floor(parsedSize))) : 64;
+  const domain = new URL(target).hostname.replace(/^www\./i, '');
+  if (!domain) return json({ error: 'INVALID_URL' }, 400);
+
+  const sources = [
+    `https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`,
+    `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=${size}`,
+  ];
+  for (const source of sources) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FAVICON_TIMEOUT_MS);
+    try {
+      const { buffer, contentType } = await fetchFaviconBinary(source, controller.signal);
+      return new Response(buffer, {
+        status: 200,
+        headers: {
+          'content-type': contentType.startsWith('image/') ? contentType : 'image/x-icon',
+          'cache-control': 'public, max-age=86400, s-maxage=604800',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    } catch {
+      // 尝试下一个图标源
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return json({ error: 'ICON_NOT_FOUND' }, 404);
+}
+
+export async function onRequest({ request, env }) {
   const { pathname } = new URL(request.url);
   const path = pathname.replace(/\/+$/, '');
+
+  if (request.method === 'GET' && path === '/api/metadata') {
+    return handleMetadata(request);
+  }
+
+  if (request.method === 'GET' && path === '/api/favicon') {
+    return handleFavicon(request);
+  }
+
+  const kv = getKv(env);
+  if (!kv) return json({ error: 'KV_NOT_BOUND' }, 500);
 
   if (request.method === 'GET' && path === '/api/stats') {
     return handleGet(request, kv);
