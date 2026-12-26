@@ -45,7 +45,10 @@ export function useHashRoute() {
           : `#/${next.name}`;
     if (window.location.hash === target) {
       setRoute(next);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const reducedMotion =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
     } else {
       window.location.hash = target;
     }

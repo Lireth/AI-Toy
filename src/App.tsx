@@ -41,9 +41,33 @@ function RoutedView() {
       content = <DashboardPage />;
   }
 
+  const routeKey = `${route.name}-${route.name === 'page' ? route.pageId : ''}`;
+
   return (
     <AppLayout route={route}>
-      <Suspense fallback={<RouteFallback />}>{content}</Suspense>
+      <ErrorBoundary
+        resetKeys={[routeKey]}
+        fallback={(error, reset) => (
+          <div role="alert" className="nb-card p-6">
+            <div className="flex flex-wrap items-start gap-4">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] bg-coral text-lg font-black text-[#171717]">!</span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-lg font-black text-ink">当前页面出现了一点问题</h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  页面渲染异常，侧边栏、导航与已保存的数据不受影响。可以重试或返回首页继续浏览。
+                </p>
+                <p className="sr-only">{error.message}</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" className="nb-btn-accent text-xs" onClick={reset}>重新加载页面</button>
+                  <a href="#/" className="nb-btn text-xs">返回首页</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      >
+        <Suspense fallback={<RouteFallback />}>{content}</Suspense>
+      </ErrorBoundary>
     </AppLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../utils';
@@ -15,22 +15,65 @@ interface ModalProps {
   footer?: ReactNode;
 }
 
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'textarea:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
+
+function getFocusableElements(panel: HTMLElement | null): HTMLElement[] {
+  if (!panel) return [];
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) =>
+      !element.hasAttribute('hidden') &&
+      element.getAttribute('aria-hidden') !== 'true' &&
+      (element.offsetParent !== null || element === document.activeElement),
+  );
+}
+
 export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, maxWidth = 'max-w-xl', children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const titleId = useId();
+  const subtitleId = useId();
 
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => {
       const autofocus = panelRef.current?.querySelector<HTMLElement>('[data-autofocus]');
-      const firstInput = panelRef.current?.querySelector<HTMLElement>('input:not([type="hidden"]), textarea, select, button');
+      const firstInput = panelRef.current?.querySelector<HTMLElement>(
+        'input:not([type="hidden"]), textarea, select, button',
+      );
       (autofocus || firstInput)?.focus();
     }, 30);
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Tab') {
+        const focusable = getFocusableElements(panelRef.current);
+        if (!focusable.length) {
+          e.preventDefault();
+          return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !panelRef.current?.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !panelRef.current?.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
+      } else if (e.key === 'Escape') {
         e.stopPropagation();
         onCloseRef.current();
       }
@@ -40,13 +83,20 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
       window.clearTimeout(timer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [open]);
 
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
+    <div
+      className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
+    >
       <div className="absolute inset-0 bg-[#171717]/55 backdrop-blur-[2px] animate-fade-up" onMouseDown={onClose} />
       <div
         ref={panelRef}
@@ -58,8 +108,8 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
         <div className="flex items-start gap-3 border-b-2 border-line px-5 py-4 sm:px-6" style={accentColor ? { backgroundColor: accentColor } : undefined}>
           <div className="min-w-0 flex-1">
             {eyebrow && <p className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest opacity-80">{eyebrow}</p>}
-            <h2 className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', accentColor ? 'text-[#171717]' : 'text-ink')}>{title}</h2>
-            {subtitle && <p className="mt-1 text-xs font-medium text-muted sm:text-sm" style={accentColor ? { color: '#2D2A24' } : undefined}>{subtitle}</p>}
+            <h2 id={titleId} className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', accentColor ? 'text-[#171717]' : 'text-ink')}>{title}</h2>
+            {subtitle && <p id={subtitleId} className="mt-1 text-xs font-medium text-muted sm:text-sm" style={accentColor ? { color: '#2D2A24' } : undefined}>{subtitle}</p>}
           </div>
           <button
             type="button"
