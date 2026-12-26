@@ -9,7 +9,7 @@ const WORKSPACE_FILE = process.env.AI_TOY_WORKSPACE_FILE
   : resolve(import.meta.dirname, '../src/data/workspace.json');
 const DATA_VERSION = 1;
 const MAX_VISIT_RECORDS = 5000;
-const DASHBOARD_MODULES = ['overview', 'categories', 'frequent', 'recent', 'added'];
+const DASHBOARD_MODULES = ['overview', 'categories', 'recent', 'added'];
 
 function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -168,7 +168,6 @@ function validateData(raw) {
       description: item.description,
       pageId,
       categoryId,
-      isPinned: Boolean(item.isPinned),
       githubUrl: githubUrl || '',
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
@@ -271,13 +270,6 @@ function optionalString(args, key, fallback = '') {
   return value;
 }
 
-function optionalBoolean(args, key) {
-  const value = args?.[key];
-  if (value === undefined) return undefined;
-  if (typeof value !== 'boolean') throw new Error(`参数 ${key} 必须是布尔值`);
-  return value;
-}
-
 function sortByOrder(items) {
   return [...items].sort((a, b) => a.order - b.order);
 }
@@ -314,7 +306,6 @@ function summarizeWebsite(website) {
     description: website.description,
     pageId: website.pageId,
     categoryId: website.categoryId,
-    isPinned: website.isPinned,
     githubUrl: website.githubUrl || '',
     order: website.order,
     createdAt: website.createdAt,
@@ -345,14 +336,13 @@ const tools = [
   },
   {
     name: 'list_websites',
-    description: '列出网站，可按 pageId、categoryId、是否置顶或关键词过滤。',
+    description: '列出网站，可按 pageId、categoryId 或关键词过滤。',
     inputSchema: {
       type: 'object',
       properties: {
         pageId: { type: 'string' },
         categoryId: { type: 'string' },
         keyword: { type: 'string', description: '匹配名称、URL 或描述' },
-        pinned: { type: 'boolean' },
       },
       additionalProperties: false,
     },
@@ -453,7 +443,6 @@ const tools = [
         categoryId: { type: 'string' },
         description: { type: 'string' },
         icon: { type: 'string', default: '' },
-        isPinned: { type: 'boolean', default: false },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，留空表示非开源', default: '' },
       },
       required: ['name', 'url', 'categoryId'],
@@ -473,7 +462,6 @@ const tools = [
         description: { type: 'string' },
         categoryId: { type: 'string' },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，传空字符串清除开源标记' },
-        isPinned: { type: 'boolean' },
       },
       required: ['id'],
       additionalProperties: false,
@@ -534,7 +522,6 @@ function handleTool(name, args = {}) {
           websites: data.websites.length,
           visitRecords: data.visitRecords.length,
           totalVisits: data.websites.reduce((sum, w) => sum + w.visitCount, 0),
-          pinnedWebsites: data.websites.filter((w) => w.isPinned).length,
         },
         settings: data.settings,
         dashboardLayout: data.dashboardLayout,
@@ -564,9 +551,13 @@ function handleTool(name, args = {}) {
     case 'list_categories': {
       const { data } = readWorkspace();
       const pageId = args.pageId;
+      const pageOrder = new Map(sortByOrder(data.pages).map((page, index) => [page.id, index]));
       const list = data.categories
         .filter((c) => (pageId ? c.pageId === pageId : true))
-        .sort((a, b) => (a.pageId === b.pageId ? a.order - b.order : a.order - b.order));
+        .sort(
+          (a, b) =>
+            (pageOrder.get(a.pageId) ?? 0) - (pageOrder.get(b.pageId) ?? 0) || a.order - b.order,
+        );
       return {
         categories: list.map((c) => ({
           ...c,
@@ -578,11 +569,9 @@ function handleTool(name, args = {}) {
     case 'list_websites': {
       const { data } = readWorkspace();
       const keyword = typeof args.keyword === 'string' ? args.keyword.trim().toLowerCase() : '';
-      const pinned = optionalBoolean(args, 'pinned');
       const list = sortByOrder(data.websites).filter((w) => {
         if (args.pageId && w.pageId !== args.pageId) return false;
         if (args.categoryId && w.categoryId !== args.categoryId) return false;
-        if (pinned !== undefined && w.isPinned !== pinned) return false;
         if (keyword) {
           const text = `${w.name} ${w.url} ${w.description}`.toLowerCase();
           if (!text.includes(keyword)) return false;
@@ -740,11 +729,11 @@ function handleTool(name, args = {}) {
       if (!url) throw new Error(`URL 格式无效：${rawUrl}`);
       const description = optionalString(args, 'description', '');
       const icon = optionalString(args, 'icon', '');
-      const isPinned = optionalBoolean(args, 'isPinned') ?? false;
+      const rawGithubUrl = optionalString(args, 'githubUrl', '').trim();
       let githubUrl = '';
-      if (args.githubUrl !== undefined && requireString(args, 'githubUrl').trim()) {
-        githubUrl = normalizeUrl(requireString(args, 'githubUrl')) || '';
-        if (!githubUrl) throw new Error(`GitHub 地址格式无效：${requireString(args, 'githubUrl')}`);
+      if (rawGithubUrl) {
+        githubUrl = normalizeUrl(rawGithubUrl) || '';
+        if (!githubUrl) throw new Error(`GitHub 地址格式无效：${rawGithubUrl}`);
       }
       return mutateWorkspace((data) => {
         const category = data.categories.find((c) => c.id === categoryId);
@@ -761,7 +750,6 @@ function handleTool(name, args = {}) {
           description,
           pageId: category.pageId,
           categoryId,
-          isPinned,
           githubUrl,
           order: nextOrder(siblings),
           createdAt: formatDateTime(),
@@ -786,12 +774,12 @@ function handleTool(name, args = {}) {
         }
         if (args.icon !== undefined) website.icon = optionalString(args, 'icon');
         if (args.description !== undefined) website.description = optionalString(args, 'description');
-        if (args.isPinned !== undefined) website.isPinned = optionalBoolean(args, 'isPinned') ?? false;
         if (args.githubUrl !== undefined) {
-          if (!requireString(args, 'githubUrl').trim()) {
+          const rawGithubUrl = optionalString(args, 'githubUrl').trim();
+          if (!rawGithubUrl) {
             website.githubUrl = '';
           } else {
-            const githubUrl = normalizeUrl(requireString(args, 'githubUrl'));
+            const githubUrl = normalizeUrl(rawGithubUrl);
             if (!githubUrl) throw new Error('GitHub 地址格式无效');
             website.githubUrl = githubUrl;
           }
