@@ -13,10 +13,8 @@ interface SiteIconProps {
 export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FFE15A', className }: SiteIconProps) {
   const isCustomImage = /^(https?:|data:image\/|blob:)/i.test(icon.trim());
   const sources = useMemo(() => {
-    const domain = url ? (() => { try { return new URL(url).hostname; } catch { return ''; } })() : '';
     const list: string[] = [];
     if (isCustomImage) list.push(icon.trim());
-    if (domain) list.push(`https://icons.duckduckgo.com/ip3/${encodeURIComponent(domain)}.ico`);
     list.push(getFaviconUrl(url, size === 'lg' ? 128 : 64));
     return Array.from(new Set(list));
   }, [icon, isCustomImage, url, size]);

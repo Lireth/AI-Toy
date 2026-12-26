@@ -2,9 +2,11 @@ import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { onRequest as handleEdgeFunction } from './edge-functions/api/[[default]].js';
 
 const WORKSPACE_FILE = resolve(__dirname, 'src/data/workspace.json');
 const WRITEBACK_ENDPOINT = '/__dev/workspace';
+const DEV_EDGE_API_PATHS = new Set(['/api/metadata', '/api/favicon']);
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -67,6 +69,25 @@ function workspaceWritebackPlugin(): Plugin {
             .then(() => send(200, { ok: true, path: WORKSPACE_FILE }))
             .catch((error: unknown) => send(500, { ok: false, error: String(error) }));
         });
+      });
+
+      // 本地开发复用边缘函数中的元数据/图标代理逻辑，避免浏览器直连公共 CORS 代理
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url ?? '').split('?')[0];
+        if (!DEV_EDGE_API_PATHS.has(path)) return next();
+        const host = req.headers.host || 'localhost';
+        const request = new Request(`http://${host}${req.url ?? ''}`, { method: req.method ?? 'GET' });
+        void handleEdgeFunction({ request, env: {} })
+          .then(async (response) => {
+            res.statusCode = response.status;
+            response.headers.forEach((value, key) => res.setHeader(key, value));
+            res.end(Buffer.from(await response.arrayBuffer()));
+          })
+          .catch((error: unknown) => {
+            res.statusCode = 502;
+            res.setHeader('Content-Type', 'application/json; charset=utf-8');
+            res.end(JSON.stringify({ error: 'DEV_PROXY_FAILED', message: String(error) }));
+          });
       });
     },
   };
