@@ -40,7 +40,7 @@ export interface AppStore {
   updateWebsite: (id: string, input: Partial<WebsiteInput>) => void;
   deleteWebsite: (id: string) => void;
   moveWebsiteCategory: (id: string, categoryId: string) => void;
-  reorderWebsites: (orderedIds: string[]) => void;
+  reorderWebsites: (orderedIds: string[], categoryId?: string) => void;
   recordVisit: (id: string) => void;
   syncGlobalStats: () => Promise<void>;
 
@@ -63,23 +63,22 @@ function sortByOrder<T extends { order: number }>(list: T[]): T[] {
   return [...list].sort((a, b) => a.order - b.order);
 }
 
-function applyOrder<T extends { id: string; order: number }>(items: T[], orderedIds: string[], scopedIds?: Set<string>): T[] {
-  const targetSet = scopedIds ?? new Set(orderedIds);
-  const targetMap = new Map(items.filter((item) => targetSet.has(item.id)).map((item) => [item.id, item]));
-  const sequence = orderedIds.map((id) => targetMap.get(id)).filter((item): item is T => Boolean(item));
-  for (const item of items) {
-    if (targetSet.has(item.id) && !sequence.some((entry) => entry.id === item.id)) sequence.push(item);
+/** 在给定集合内按 orderedIds 重排并归一化为 0..n-1，未列出的条目按原 order 追加 */
+function applyOrder<T extends { id: string; order: number }>(items: T[], orderedIds: string[]): T[] {
+  const itemMap = new Map(items.map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  const sequence: T[] = [];
+  for (const id of orderedIds) {
+    const item = itemMap.get(id);
+    if (item && !seen.has(id)) {
+      seen.add(id);
+      sequence.push(item);
+    }
   }
-  const slots: number[] = [];
-  const sorted = sortByOrder(items);
-  sorted.forEach((item, index) => {
-    if (targetSet.has(item.id)) slots.push(index);
-  });
-  const merged = [...sorted];
-  slots.forEach((slot, i) => {
-    merged[slot] = sequence[i];
-  });
-  return merged.map((item, index) => ({ ...item, order: index }));
+  for (const item of sortByOrder(items)) {
+    if (!seen.has(item.id)) sequence.push(item);
+  }
+  return sequence.map((item, index) => ({ ...item, order: index }));
 }
 
 export const useAppStore = create<AppStore>()((set, get) => ({
@@ -173,9 +172,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         websites = websites.filter((w) => !removedIds.has(w.id));
         visitRecords = visitRecords.filter((r) => !removedIds.has(r.websiteId));
       }
-      const categories = sortByOrder(state.data.categories.filter((c) => c.id !== id)).map((c, i) =>
-        c.pageId === target.pageId ? { ...c, order: i } : c,
+      const pageId = target.pageId;
+      const reorderedPageCategories = applyOrder(
+        state.data.categories.filter((c) => c.id !== id && c.pageId === pageId),
+        [],
       );
+      const pageOrderMap = new Map(reorderedPageCategories.map((c) => [c.id, c.order]));
+      const categories = state.data.categories
+        .filter((c) => c.id !== id)
+        .map((c) => (pageOrderMap.has(c.id) ? { ...c, order: pageOrderMap.get(c.id)! } : c));
       return { data: { ...state.data, categories, websites, visitRecords } };
     });
     return true;
@@ -183,16 +188,15 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   reorderCategories: (pageId, orderedIds) => {
     set(({ data }) => {
-      const scope = new Set(data.categories.filter((c) => c.pageId === pageId).map((c) => c.id));
-      const updated = applyOrder(
+      const reordered = applyOrder(
         data.categories.filter((c) => c.pageId === pageId),
         orderedIds,
-      ).map((c) => ({ ...c, order: c.order }));
-      const updatedMap = new Map(updated.map((c) => [c.id, c]));
+      );
+      const orderMap = new Map(reordered.map((c) => [c.id, c.order]));
       return {
         data: {
           ...data,
-          categories: data.categories.map((c) => (scope.has(c.id) ? updatedMap.get(c.id)! : c)),
+          categories: data.categories.map((c) => (orderMap.has(c.id) ? { ...c, order: orderMap.get(c.id)! } : c)),
         },
       };
     });
@@ -250,30 +254,47 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const website = get().data.websites.find((w) => w.id === id);
     if (website) captureSnapshotFor(get().data, 'delete-website', `删除网站「${website.name}」`);
     else useAppStore.setState({ lastSnapshotId: null });
-    set(({ data }) => ({
-      data: {
-        ...data,
-        websites: data.websites.filter((w) => w.id !== id),
-        visitRecords: data.visitRecords.filter((r) => r.websiteId !== id),
-      },
-    }));
+    set(({ data }) => {
+      const target = data.websites.find((w) => w.id === id);
+      const remaining = data.websites.filter((w) => w.id !== id);
+      if (!target) {
+        return { data: { ...data, websites: remaining, visitRecords: data.visitRecords.filter((r) => r.websiteId !== id) } };
+      }
+      const siblings = applyOrder(remaining.filter((w) => w.categoryId === target.categoryId), []);
+      const siblingOrderMap = new Map(siblings.map((w) => [w.id, w.order]));
+      const websites = remaining.map((w) =>
+        siblingOrderMap.has(w.id) ? { ...w, order: siblingOrderMap.get(w.id)! } : w,
+      );
+      return {
+        data: {
+          ...data,
+          websites,
+          visitRecords: data.visitRecords.filter((r) => r.websiteId !== id),
+        },
+      };
+    });
   },
 
   moveWebsiteCategory: (id, categoryId) => {
     set(({ data }) => {
       const target = data.categories.find((c) => c.id === categoryId);
       if (!target) return { data };
+      const maxOrder = data.websites
+        .filter((item) => item.categoryId === categoryId && item.id !== id)
+        .reduce((max, item) => Math.max(max, item.order), -1);
       return {
         data: {
           ...data,
           websites: data.websites.map((w) =>
             w.id === id
-              ? {
-                  ...w,
-                  categoryId,
-                  pageId: target.pageId,
-                  order: data.websites.filter((item) => item.categoryId === categoryId).length,
-                }
+              ? w.categoryId === categoryId
+                ? w
+                : {
+                    ...w,
+                    categoryId,
+                    pageId: target.pageId,
+                    order: maxOrder + 1,
+                  }
               : w,
           ),
         },
@@ -281,8 +302,35 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     });
   },
 
-  reorderWebsites: (orderedIds) => {
-    set(({ data }) => ({ data: { ...data, websites: applyOrder(data.websites, orderedIds) } }));
+  reorderWebsites: (orderedIds, categoryId) => {
+    set(({ data }) => {
+      let scopeId = categoryId;
+      if (!scopeId) {
+        const first = data.websites.find((w) => orderedIds.includes(w.id));
+        const candidate = first?.categoryId;
+        if (candidate) {
+          const allSameCategory = orderedIds.every((id) => {
+            const item = data.websites.find((w) => w.id === id);
+            return !item || item.categoryId === candidate;
+          });
+          if (allSameCategory) scopeId = candidate;
+        }
+      }
+      if (!scopeId) {
+        return { data: { ...data, websites: applyOrder(data.websites, orderedIds) } };
+      }
+      const reordered = applyOrder(
+        data.websites.filter((w) => w.categoryId === scopeId),
+        orderedIds,
+      );
+      const orderMap = new Map(reordered.map((w) => [w.id, w.order]));
+      return {
+        data: {
+          ...data,
+          websites: data.websites.map((w) => (orderMap.has(w.id) ? { ...w, order: orderMap.get(w.id)! } : w)),
+        },
+      };
+    });
   },
 
   recordVisit: (id) => {

@@ -99,6 +99,7 @@ export function CategorySection({
         <div className="p-4 sm:p-5">
           <SortableWebsiteGrid
             websites={websites}
+            categoryId={category.id}
             enabled={websiteDragEnabled}
             emptyState={
               <EmptyState
