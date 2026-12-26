@@ -11,12 +11,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ArrowUpRight, BarChart3, CalendarDays, Clock3, MousePointerClick, Plus, Trophy, TrendingUp } from 'lucide-react';
+import { ArrowUpRight, BarChart3, CalendarDays, Clock3, Download, MousePointerClick, Plus, Trash2, Trophy, TrendingUp } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
-import { formatDateKey, formatTime, getDomain } from '../utils';
+import { NbSelect } from '../components/ui/NbSelect';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/Toast';
+import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
+import { cn, formatDateKey, formatDateTime, formatTime, getDomain } from '../utils';
 import { IS_LOCAL_DEV } from '../constants';
 
 interface TooltipPayloadItem {
@@ -42,8 +46,52 @@ export function StatsPage() {
   const categories = useAppStore((s) => s.data.categories);
   const records = useAppStore((s) => s.data.visitRecords);
   const recordVisit = useAppStore((s) => s.recordVisit);
+  const clearVisitHistory = useAppStore((s) => s.clearVisitHistory);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
-  const [range, setRange] = useState<7 | 14>(7);
+  const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
+  const [range, setRange] = useState<7 | 14 | 30 | 90>(7);
+  const [filterPageId, setFilterPageId] = useState('all');
+  const [filterCategoryId, setFilterCategoryId] = useState('all');
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const filterActive = filterPageId !== 'all' || filterCategoryId !== 'all';
+  const filteredWebsites = useMemo(() => {
+    if (!filterActive) return websites;
+    return websites.filter(
+      (website) =>
+        (filterPageId === 'all' || website.pageId === filterPageId) &&
+        (filterCategoryId === 'all' || website.categoryId === filterCategoryId),
+    );
+  }, [websites, filterActive, filterPageId, filterCategoryId]);
+  const filteredRecords = useMemo(() => {
+    if (!filterActive) return records;
+    const ids = new Set(filteredWebsites.map((website) => website.id));
+    return records.filter((record) => ids.has(record.websiteId));
+  }, [records, filterActive, filteredWebsites]);
+  const pageNameById = useMemo(() => new Map(pages.map((page) => [page.id, page.name])), [pages]);
+  const pageFilterOptions = useMemo(
+    () => [
+      { value: 'all', label: '全部页面' },
+      ...[...pages].sort((a, b) => a.order - b.order).map((page) => ({ value: page.id, label: page.name })),
+    ],
+    [pages],
+  );
+  const categoryFilterOptions = useMemo(() => {
+    const list = categories
+      .filter((category) => filterPageId === 'all' || category.pageId === filterPageId)
+      .sort((a, b) => a.order - b.order);
+    return [
+      { value: 'all', label: '全部分类' },
+      ...list.map((category) => ({
+        value: category.id,
+        label:
+          filterPageId === 'all'
+            ? `${pageNameById.get(category.pageId) || '未知页面'} / ${category.name}`
+            : category.name,
+      })),
+    ];
+  }, [categories, filterPageId, pageNameById]);
 
   const stats = useMemo(() => {
     const dayMs = 86_400_000;
@@ -58,7 +106,7 @@ export function StatsPage() {
     let exploredCount = 0;
     const pageVisitCounts = new Map<string, number>();
     const categoryVisitCounts = new Map<string, number>();
-    for (const website of websites) {
+    for (const website of filteredWebsites) {
       totalVisits += website.visitCount;
       if (website.visitCount > 0) {
         exploredCount += 1;
@@ -73,13 +121,15 @@ export function StatsPage() {
     let todayCount = 0;
     let weekCount = 0;
     const dayCounts = new Map<string, number>();
-    for (const record of records) {
+    const hourCounts = new Array<number>(24).fill(0);
+    for (const record of filteredRecords) {
       const visitedAt = record.visitedAt;
       if (visitedAt >= todayStart) todayCount += 1;
       if (visitedAt >= weekStart) weekCount += 1;
       if (visitedAt >= rangeStart && visitedAt < tomorrowStart) {
         const key = formatDateKey(visitedAt);
         dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
+        hourCounts[new Date(visitedAt).getHours()] += 1;
       }
     }
 
@@ -95,7 +145,7 @@ export function StatsPage() {
       });
     }
 
-    const ranking = websites
+    const ranking = filteredWebsites
       .filter((website) => website.visitCount > 0)
       .sort((a, b) => b.visitCount - a.visitCount)
       .slice(0, 8);
@@ -119,8 +169,8 @@ export function StatsPage() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
 
-    const websiteMap = new Map(websites.map((website) => [website.id, website]));
-    const recentRecords = [...records]
+    const websiteMap = new Map(filteredWebsites.map((website) => [website.id, website]));
+    const recentRecords = [...filteredRecords]
       .sort((a, b) => b.visitedAt - a.visitedAt)
       .slice(0, 12)
       .map((record) => ({ record, website: websiteMap.get(record.websiteId) }))
@@ -129,18 +179,67 @@ export function StatsPage() {
           Boolean(item.website),
       );
 
-    return { todayCount, weekCount, totalVisits, exploredCount, daily, ranking, pageVisits, categoryVisits, recentRecords };
-  }, [websites, pages, categories, records, range]);
+    return { todayCount, weekCount, totalVisits, exploredCount, daily, hourCounts, ranking, pageVisits, categoryVisits, recentRecords };
+  }, [filteredWebsites, pages, categories, filteredRecords, range]);
 
   const kpis = [
-    { label: '累计访问次数', value: stats.totalVisits, note: '所有网站访问总和', color: '#FFE15A', icon: <MousePointerClick className="h-5 w-5" /> },
+    { label: '累计访问次数', value: stats.totalVisits, note: '当前筛选范围站点访问总和', color: '#FFE15A', icon: <MousePointerClick className="h-5 w-5" /> },
     { label: '今日访问', value: stats.todayCount, note: '仅统计从 AI-Toy 点击', color: '#A8DDB5', icon: <CalendarDays className="h-5 w-5" /> },
     { label: '近 7 日访问', value: stats.weekCount, note: '最近一周导航行为', color: '#C4A7FF', icon: <TrendingUp className="h-5 w-5" /> },
-    { label: '已探索网站', value: `${stats.exploredCount} / ${websites.length}`, note: '至少打开过一次的网站', color: '#FF746C', icon: <Trophy className="h-5 w-5" /> },
+    { label: '已探索网站', value: `${stats.exploredCount} / ${filteredWebsites.length}`, note: '至少打开过一次的网站', color: '#FF746C', icon: <Trophy className="h-5 w-5" /> },
   ];
 
   const maxRankVisits = stats.ranking[0]?.visitCount || 1;
   const maxCatVisits = stats.categoryVisits[0]?.count || 1;
+  const maxHourCount = Math.max(1, ...stats.hourCounts);
+
+  const escapeCsvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
+
+  const handleExportCsv = () => {
+    if (!filteredRecords.length) {
+      toast('当前筛选下没有可导出的访问记录', 'info');
+      return;
+    }
+    const websiteMap = new Map(websites.map((website) => [website.id, website]));
+    const categoryNameById = new Map(categories.map((category) => [category.id, category.name]));
+    const header = ['记录ID', '网站名称', '网站地址', '所属页面', '所属分类', '访问时间', 'ISO时间'];
+    const rows = [...filteredRecords]
+      .sort((a, b) => b.visitedAt - a.visitedAt)
+      .map((record) => {
+        const site = websiteMap.get(record.websiteId);
+        return [
+          record.id,
+          site?.name || '已删除网站',
+          site?.url || '',
+          site ? pageNameById.get(site.pageId) || '' : '',
+          site ? categoryNameById.get(site.categoryId) || '' : '',
+          formatDateTime(record.visitedAt),
+          new Date(record.visitedAt).toISOString(),
+        ]
+          .map((cell) => escapeCsvCell(String(cell)))
+          .join(',');
+      });
+    const blob = new Blob([`\uFEFF${header.join(',')}\n${rows.join('\n')}`], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `ai-toy-visits-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast(`已导出 ${rows.length} 条访问记录`);
+  };
+
+  const handleClearVisits = () => {
+    const result = clearVisitHistory();
+    if (result.cleared > 0 || result.snapshotId) {
+      notifyWithUndo(`已清空本地访问记录${result.cleared ? `（${result.cleared} 条）` : ''}`, result.snapshotId);
+    } else {
+      toast('当前没有访问记录需要清空', 'info');
+    }
+    setConfirmClear(false);
+  };
 
   return (
     <div className="space-y-6">
@@ -152,11 +251,74 @@ export function StatsPage() {
           <div>
             <p className="font-mono text-[10px] font-bold tracking-widest">LOCAL ANALYTICS</p>
             <h2 className="text-3xl font-black tracking-tight sm:text-4xl">访问统计</h2>
-            <p className="mt-1 text-sm font-semibold opacity-80">只记录你通过 AI-Toy 点击导航的行为，不追踪离开后的浏览。</p>
+            <p className="mt-1 text-sm font-semibold opacity-80">只记录你通过 AI-Toy 点击导航的行为，不追踪离开后的浏览；本地最多保留最近 5000 条记录。</p>
           </div>
         </div>
-        {IS_LOCAL_DEV && <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}><Plus className="h-4 w-4" />添加网站</button>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="nb-btn border-[#171717] bg-white text-xs text-[#171717]"
+            onClick={handleExportCsv}
+            title="导出当前筛选范围内的访问记录为 CSV"
+          >
+            <Download className="h-4 w-4" />导出 CSV
+          </button>
+          {IS_LOCAL_DEV && (
+            <button
+              type="button"
+              className="nb-btn border-[#171717] bg-white text-xs text-[#171717] hover:bg-coral"
+              onClick={() => setConfirmClear(true)}
+            >
+              <Trash2 className="h-4 w-4" />清空访问记录
+            </button>
+          )}
+          {IS_LOCAL_DEV && (
+            <button type="button" className="nb-btn-dark" onClick={() => openWebsiteModal()}>
+              <Plus className="h-4 w-4" />添加网站
+            </button>
+          )}
+        </div>
       </section>
+
+      <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
+        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">FILTER</span>
+        <div className="w-44">
+          <NbSelect
+            className="py-1.5 text-xs"
+            ariaLabel="按一级页面筛选"
+            value={filterPageId}
+            onChange={(value) => {
+              setFilterPageId(value);
+              setFilterCategoryId('all');
+            }}
+            options={pageFilterOptions}
+          />
+        </div>
+        <div className="w-56">
+          <NbSelect
+            className="py-1.5 text-xs"
+            ariaLabel="按二级分类筛选"
+            value={filterCategoryId}
+            onChange={setFilterCategoryId}
+            options={categoryFilterOptions}
+          />
+        </div>
+        {filterActive && (
+          <button
+            type="button"
+            className="text-xs font-bold text-[#5478F5] hover:underline"
+            onClick={() => {
+              setFilterPageId('all');
+              setFilterCategoryId('all');
+            }}
+          >
+            清除筛选
+          </button>
+        )}
+        <span className="ml-auto font-mono text-[11px] font-bold text-muted">
+          当前范围：{filteredWebsites.length} 个网站 · {filteredRecords.length} 条记录
+        </span>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kpis.map((item) => (
@@ -180,7 +342,7 @@ export function StatsPage() {
             description="从下方入口随便打开一个网站试试，数据会立即出现在这里。"
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                {websites.slice(0, 4).map((w) => (
+                {filteredWebsites.slice(0, 4).map((w) => (
                   <a key={w.id} href={w.url} target="_blank" rel="noopener noreferrer" onClick={() => recordVisit(w.id)} className="nb-btn text-xs">
                     {w.name} <ArrowUpRight className="h-3 w-3" />
                   </a>
@@ -200,7 +362,7 @@ export function StatsPage() {
               <p className="text-xs text-muted">基于本地 VisitRecord 聚合</p>
             </div>
             <div className="flex rounded-xl border-2 border-line bg-surfaceAlt p-1">
-              {([7, 14] as const).map((days) => (
+              {([7, 14, 30, 90] as const).map((days) => (
                 <button
                   key={days}
                   type="button"
@@ -259,6 +421,41 @@ export function StatsPage() {
           ) : (
             <div className="mt-6"><EmptyState compact title="暂无分布数据" description="产生访问后会自动生成占比图。" /></div>
           )}
+        </div>
+      </div>
+
+      {/* 访问时段分布 */}
+      <div className="nb-card p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-black text-ink">访问时段分布</h3>
+            <p className="text-xs text-muted">按 24 小时统计近 {range} 天内的访问活跃时段</p>
+          </div>
+          <span className="font-mono text-[10px] font-bold text-muted">HOURLY · 0-23</span>
+        </div>
+        <div className="flex items-end gap-1 sm:gap-1.5">
+          {stats.hourCounts.map((count, hour) => (
+            <div
+              key={hour}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1"
+              title={`${hour}:00 - ${hour}:59 · 访问 ${count} 次`}
+            >
+              <div className="flex h-28 w-full items-end">
+                <div
+                  className={cn(
+                    'w-full rounded-t border-2 transition-all',
+                    count > 0 ? 'border-[#171717] bg-[#5478F5]' : 'border-line/50 bg-surfaceAlt',
+                  )}
+                  style={{
+                    height: count > 0 ? `${Math.max(8, (count / maxHourCount) * 100)}%` : '4px',
+                  }}
+                />
+              </div>
+              <span className="font-mono text-[9px] font-bold text-muted">
+                {hour % 3 === 0 ? hour : ''}
+              </span>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -328,7 +525,7 @@ export function StatsPage() {
             <Clock3 className="h-5 w-5" />
             <h3 className="text-lg font-black text-ink">最近访问记录</h3>
           </div>
-          <span className="font-mono text-xs font-bold text-muted">{records.length} RECORDS</span>
+          <span className="font-mono text-xs font-bold text-muted">{filteredRecords.length} RECORDS</span>
         </div>
         {stats.recentRecords.length ? (
           <div className="divide-y divide-line/15">
@@ -355,6 +552,17 @@ export function StatsPage() {
           <div className="p-5"><EmptyState compact title="暂无访问记录" description="每次通过 AI-Toy 打开网站都会留下一条时间记录。" /></div>
         )}
       </div>
+
+      {IS_LOCAL_DEV && confirmClear && (
+        <ConfirmDialog
+          open
+          onClose={() => setConfirmClear(false)}
+          onConfirm={handleClearVisits}
+          title="清空本地访问记录？"
+          description="将清空当前浏览器保存的访问记录明细，并把所有网站的累计访问次数与最近访问时间重置为未访问；操作完成后可在提示中点击“撤销”完整恢复。"
+          confirmText="确认清空"
+        />
+      )}
     </div>
   );
 }
