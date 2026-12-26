@@ -15,7 +15,7 @@ import type {
 import { DATA_VERSION, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
 import { loadAppData, saveAppData, validateAppData } from '../services/storage';
-import { fetchGlobalStats, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
+import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
 import { createId, formatDateTime, normalizeUrl } from '../utils';
 
 export interface AppStore {
@@ -50,6 +50,9 @@ export interface AppStore {
 }
 
 const initialLoad = loadAppData();
+const GLOBAL_STATS_SYNC_INTERVAL_MS = 30_000;
+let lastGlobalStatsSyncAt = 0;
+let globalStatsSyncTask: Promise<void> | null = null;
 
 function sortByOrder<T extends { order: number }>(list: T[]): T[] {
   return [...list].sort((a, b) => a.order - b.order);
@@ -310,44 +313,61 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   syncGlobalStats: async () => {
     if (!isGlobalStatsEnabled) return;
-    const snapshot = await fetchGlobalStats();
-    if (!snapshot) return;
-    set(({ data }) => {
-      const websites = data.websites.map((w) => {
-        const remote = snapshot.websites[w.id];
-        if (!remote) return w;
-        const lastVisitedAt = Math.max(w.lastVisitedAt ?? 0, remote.lastVisitedAt ?? 0);
-        return {
-          ...w,
-          visitCount: Math.max(w.visitCount, remote.visitCount),
-          lastVisitedAt: lastVisitedAt > 0 ? lastVisitedAt : null,
-        };
-      });
-      const websiteMap = new Map(websites.map((w) => [w.id, w]));
-      const seenRecordIds = new Set(data.visitRecords.map((r) => r.id));
-      const extraRecords: VisitRecord[] = [];
-      for (const item of snapshot.records) {
-        const website = websiteMap.get(item.websiteId);
-        if (!website) continue;
-        const id = item.id || `visit-${item.websiteId}-${item.visitedAt}`;
-        if (seenRecordIds.has(id)) continue;
-        seenRecordIds.add(id);
-        extraRecords.push({
-          id,
-          websiteId: website.id,
-          pageId: website.pageId,
-          categoryId: website.categoryId,
-          visitedAt: item.visitedAt,
+    if (globalStatsSyncTask) return globalStatsSyncTask;
+    const now = Date.now();
+    if (now - lastGlobalStatsSyncAt < GLOBAL_STATS_SYNC_INTERVAL_MS) return;
+    lastGlobalStatsSyncAt = now;
+
+    const task = (async () => {
+      try {
+        await flushPendingVisits();
+        const snapshot = await fetchGlobalStats();
+        if (!snapshot) return;
+        set(({ data }) => {
+          const websites = data.websites.map((w) => {
+            const remote = snapshot.websites[w.id];
+            if (!remote) return w;
+            const lastVisitedAt = Math.max(w.lastVisitedAt ?? 0, remote.lastVisitedAt ?? 0);
+            return {
+              ...w,
+              visitCount: Math.max(w.visitCount, remote.visitCount),
+              lastVisitedAt: lastVisitedAt > 0 ? lastVisitedAt : null,
+            };
+          });
+          const websiteMap = new Map(websites.map((w) => [w.id, w]));
+          const seenRecordIds = new Set(data.visitRecords.map((r) => r.id));
+          const seenVisitKeys = new Set(data.visitRecords.map((r) => `${r.websiteId}:${r.visitedAt}`));
+          const extraRecords: VisitRecord[] = [];
+          for (const item of snapshot.records) {
+            const website = websiteMap.get(item.websiteId);
+            if (!website) continue;
+            const id = item.id || `visit_${item.websiteId}_${item.visitedAt}`;
+            const visitKey = `${website.id}:${item.visitedAt}`;
+            if (seenRecordIds.has(id) || seenVisitKeys.has(visitKey)) continue;
+            seenRecordIds.add(id);
+            seenVisitKeys.add(visitKey);
+            extraRecords.push({
+              id,
+              websiteId: website.id,
+              pageId: website.pageId,
+              categoryId: website.categoryId,
+              visitedAt: item.visitedAt,
+            });
+          }
+          return {
+            data: {
+              ...data,
+              websites,
+              visitRecords: [...data.visitRecords, ...extraRecords].slice(-MAX_VISIT_RECORDS),
+            },
+          };
         });
+      } finally {
+        globalStatsSyncTask = null;
       }
-      return {
-        data: {
-          ...data,
-          websites,
-          visitRecords: [...data.visitRecords, ...extraRecords].slice(-MAX_VISIT_RECORDS),
-        },
-      };
-    });
+    })();
+    globalStatsSyncTask = task;
+    return task;
   },
 
   updateSettings: (patch) => {
