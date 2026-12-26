@@ -26,6 +26,7 @@ import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY, VISIT_RECORDS_KEY } 
 import { serializeExport } from '../services/storage';
 import { fetchWebsitesLogos } from '../services/metadata';
 import { MAX_SNAPSHOTS, type SnapshotRecord } from '../services/snapshots';
+import { BatchImportModal } from '../components/modals/BatchImportModal';
 import { cn, formatDateTime } from '../utils';
 
 export function SettingsPage() {
@@ -48,6 +49,7 @@ export function SettingsPage() {
 
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoringSnapshot, setRestoringSnapshot] = useState<SnapshotRecord | null>(null);
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
   const [logoFetching, setLogoFetching] = useState(false);
   const [logoProgress, setLogoProgress] = useState({ done: 0, total: 0 });
 
@@ -308,6 +310,19 @@ export function SettingsPage() {
           )}
         </div>
 
+        {/* 批量导入 */}
+        <div className="mt-5 flex flex-wrap items-start justify-between gap-4 rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-sm font-black text-ink"><Upload className="h-4 w-4" />批量导入网站</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
+              支持导入浏览器导出的书签 HTML 文件或直接粘贴 URL 列表，自动过滤已存在站点与批次内重复项，可选用书签文件夹自动匹配分类并批量识别标题、描述与图标。
+            </p>
+          </div>
+          <button type="button" className="nb-btn shrink-0 text-xs" onClick={() => setBatchImportOpen(true)}>
+            <Upload className="h-4 w-4" />开始批量导入
+          </button>
+        </div>
+
         {/* 历史快照与回滚 */}
         <div className="mt-5 rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -383,6 +398,8 @@ export function SettingsPage() {
           <button type="button" className="nb-btn w-full text-xs" onClick={handleExport}><Download className="h-3.5 w-3.5" />先下载当前数据备份</button>
         </ConfirmDialog>
       )}
+
+      {batchImportOpen && <BatchImportModal onClose={() => setBatchImportOpen(false)} />}
 
       {restoringSnapshot && (
         <ConfirmDialog

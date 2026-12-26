@@ -12,12 +12,30 @@ import type {
   Website,
   WebsiteInput,
 } from '../types';
-import { DATA_VERSION, IS_LOCAL_DEV, MAX_VISIT_RECORDS } from '../constants';
+import { COLOR_PRESETS, DATA_VERSION, IS_LOCAL_DEV, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
 import { flushDevWorkspaceWriteback, loadAppData, saveAppData, validateAppData } from '../services/storage';
 import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
 import { addSnapshot, createSnapshotRecord, loadSnapshots, type SnapshotReason, type SnapshotRecord } from '../services/snapshots';
-import { createId, formatDateTime, normalizeUrl } from '../utils';
+import { getImportUrlKey } from '../services/bookmarkImport';
+import { createId, formatDateTime, getDomain, normalizeUrl, titleFromDomain } from '../utils';
+
+export interface BatchWebsiteInput {
+  name: string;
+  url: string;
+  description: string;
+  icon: string;
+  pageId: string;
+  categoryId?: string;
+  categoryName?: string;
+}
+
+export interface BatchWebsiteImportResult {
+  imported: number;
+  skipped: number;
+  createdCategories: number;
+  snapshotId: string | null;
+}
 
 export interface AppStore {
   data: AppData;
@@ -49,6 +67,7 @@ export interface AppStore {
   moveDashboardModule: (key: DashboardModuleKey, direction: -1 | 1) => void;
 
   importData: (data: AppData) => void;
+  importWebsitesBatch: (items: BatchWebsiteInput[]) => BatchWebsiteImportResult;
   resetDemoData: () => void;
   createManualSnapshot: () => string | null;
   restoreSnapshot: (id: string) => boolean;
@@ -464,6 +483,109 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const ok = saveAppData(validated);
     if (!ok) throw new Error('浏览器本地存储写入失败，原有数据未被修改');
     set({ data: validated, storageWarning: null });
+  },
+
+  importWebsitesBatch: (items) => {
+    const { data } = get();
+    const pageIds = new Set(data.pages.map((page) => page.id));
+    const prepared = items.filter(
+      (item) => pageIds.has(item.pageId) && Boolean(normalizeUrl(item.url)),
+    );
+    if (!prepared.length) {
+      return { imported: 0, skipped: items.length, createdCategories: 0, snapshotId: null };
+    }
+
+    const snapshotId = captureSnapshotFor(data, 'import', '批量导入网站前自动快照');
+    const categories = [...data.categories];
+    const websites = [...data.websites];
+    const existingUrlKeys = new Set<string>();
+    for (const website of websites) {
+      const key = getImportUrlKey(website.url);
+      if (key) existingUrlKeys.add(key);
+    }
+    const categoryIdByName = new Map<string, string>();
+    for (const category of categories) {
+      categoryIdByName.set(`${category.pageId}:${category.name.trim().toLowerCase()}`, category.id);
+    }
+
+    const createdAt = formatDateTime();
+    let imported = 0;
+    let skipped = items.length - prepared.length;
+    let createdCategories = 0;
+
+    for (const item of prepared) {
+      const url = normalizeUrl(item.url);
+      const urlKey = url ? getImportUrlKey(url) : null;
+      if (!url || !urlKey || existingUrlKeys.has(urlKey)) {
+        skipped += 1;
+        continue;
+      }
+
+      let categoryId = item.categoryId;
+      if (categoryId) {
+        const existingCategory = categories.find(
+          (category) => category.id === categoryId && category.pageId === item.pageId,
+        );
+        if (!existingCategory) {
+          skipped += 1;
+          continue;
+        }
+      } else {
+        const categoryName = (item.categoryName || '默认分类').trim().slice(0, 24) || '默认分类';
+        const mapKey = `${item.pageId}:${categoryName.toLowerCase()}`;
+        let mappedId = categoryIdByName.get(mapKey);
+        if (!mappedId) {
+          mappedId = createId('cat', categories.map((category) => category.id));
+          const siblings = categories.filter((category) => category.pageId === item.pageId);
+          const maxOrder = siblings.reduce((max, category) => Math.max(max, category.order), -1);
+          categories.push({
+            id: mappedId,
+            pageId: item.pageId,
+            name: categoryName,
+            description: '批量导入自动创建',
+            color: COLOR_PRESETS[(categories.length + createdCategories) % COLOR_PRESETS.length]?.value || '#FFE15A',
+            order: maxOrder + 1,
+            createdAt,
+          });
+          categoryIdByName.set(mapKey, mappedId);
+          createdCategories += 1;
+        }
+        categoryId = mappedId;
+      }
+
+      const targetCategory = categories.find((category) => category.id === categoryId)!;
+      const siteName = item.name.trim() || titleFromDomain(url);
+      const categorySites = websites.filter((website) => website.categoryId === categoryId);
+      if (categorySites.some((website) => website.name.trim().toLowerCase() === siteName.toLowerCase())) {
+        skipped += 1;
+        continue;
+      }
+
+      const maxOrder = categorySites.reduce((max, website) => Math.max(max, website.order), -1);
+      websites.push({
+        id: createId('web', websites.map((website) => website.id)),
+        name: siteName,
+        url,
+        icon: item.icon.trim(),
+        description: item.description.trim() || `${getDomain(url)} 导航入口`,
+        pageId: targetCategory.pageId,
+        categoryId: targetCategory.id,
+        githubUrl: '',
+        order: maxOrder + 1,
+        createdAt,
+        lastVisitedAt: null,
+        visitCount: 0,
+      });
+      existingUrlKeys.add(urlKey);
+      imported += 1;
+    }
+
+    if (!imported) {
+      return { imported: 0, skipped: items.length, createdCategories: 0, snapshotId };
+    }
+
+    set({ data: { ...data, categories, websites } });
+    return { imported, skipped, createdCategories, snapshotId };
   },
 
   resetDemoData: () => {

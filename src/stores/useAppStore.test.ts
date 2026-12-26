@@ -183,6 +183,36 @@ describe('Zustand 业务数据管理', () => {
     }
   });
 
+  it('批量导入支持新建/复用分类、URL 与名称去重，并可撤销恢复', () => {
+    useAppStore.getState().importData(createInitialData(true));
+    const before = useAppStore.getState().data;
+    const existing = before.websites[0];
+    const existingCategory = before.categories.find((c) => c.id === existing.categoryId)!;
+
+    const result = useAppStore.getState().importWebsitesBatch([
+      { name: '重复站点', url: existing.url, description: '', icon: '', pageId: existing.pageId, categoryId: existing.categoryId },
+      { name: '新站点 A', url: 'https://batch-a.example.com', description: '', icon: '', pageId: 'page_001', categoryName: '批量新分类' },
+      { name: '新站点 A', url: 'https://batch-a2.example.com', description: '', icon: '', pageId: 'page_001', categoryName: '批量新分类' },
+      { name: '新站点 B', url: 'https://batch-a.example.com/', description: '描述', icon: 'https://icon.example.com/a.png', pageId: 'page_001', categoryName: '批量新分类' },
+      { name: '新站点 C', url: 'https://batch-c.example.com', description: '', icon: '', pageId: 'page_001', categoryId: existingCategory.id },
+    ]);
+    expect(result.imported).toBe(2);
+    expect(result.skipped).toBe(3);
+    expect(result.createdCategories).toBe(1);
+    expect(result.snapshotId).toBeTruthy();
+
+    const after = useAppStore.getState().data;
+    const newCategory = after.categories.find((c) => c.pageId === 'page_001' && c.name === '批量新分类');
+    expect(newCategory).toBeDefined();
+    expect(after.websites.find((w) => w.name === '新站点 A')?.categoryId).toBe(newCategory!.id);
+    expect(after.websites.find((w) => w.name === '新站点 A')?.order).toBe(0);
+    expect(after.websites.find((w) => w.name === '新站点 C')?.categoryId).toBe(existingCategory.id);
+    expect(after.websites.filter((w) => w.name === '新站点 A')).toHaveLength(1);
+
+    expect(useAppStore.getState().restoreSnapshot(result.snapshotId!)).toBe(true);
+    expect(useAppStore.getState().data.websites.some((w) => w.name === '新站点 A')).toBe(false);
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();
