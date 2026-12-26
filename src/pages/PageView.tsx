@@ -12,6 +12,7 @@ import { NbSelect } from '../components/ui/NbSelect';
 import { DeleteCategoryDialog } from '../components/modals/DeleteCategoryDialog';
 import { CategorySection } from '../components/categories/CategorySection';
 import { useToast } from '../components/ui/Toast';
+import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { cn } from '../utils';
 import { IS_LOCAL_DEV } from '../constants';
 import type { Category, Website } from '../types';
@@ -56,6 +57,7 @@ export function PageView({ pageId }: { pageId: string }) {
   const openCategoryModal = useUiStore((s) => s.openCategoryModal);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
 
   const [selectedCategory, setSelectedCategory] = useState(() => {
     const saved = sessionStorage.getItem('ai-toy:selected-category');
@@ -250,7 +252,7 @@ export function PageView({ pageId }: { pageId: string }) {
           onConfirm={() => {
             const name = page.name;
             deletePage(page.id);
-            toast(`已删除一级页面「${name}」`);
+            notifyWithUndo(`已删除一级页面「${name}」`, useAppStore.getState().lastSnapshotId);
             setConfirmDeletePage(false);
             window.location.hash = '#/';
           }}

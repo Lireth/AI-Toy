@@ -8,6 +8,7 @@ import { AppIcon } from '../ui/AppIcon';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
+import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import type { Page } from '../../types';
 
 function SortablePageRow({
@@ -55,6 +56,7 @@ export function ManagePagesModal({ onClose, onEditPage, onAddPage }: { onClose: 
   const reorderPages = useAppStore((s) => s.reorderPages);
   const deletePage = useAppStore((s) => s.deletePage);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const sorted = [...pages].sort((a, b) => a.order - b.order);
@@ -125,7 +127,10 @@ export function ManagePagesModal({ onClose, onEditPage, onAddPage }: { onClose: 
           onClose={() => setDeletingId(null)}
           onConfirm={() => {
             deletePage(deleting.id);
-            toast(`已删除一级页面「${deleting.name}」及其下资源`);
+            notifyWithUndo(
+              `已删除一级页面「${deleting.name}」及其下资源`,
+              useAppStore.getState().lastSnapshotId,
+            );
             setDeletingId(null);
             if (window.location.hash.includes(deleting.id)) window.location.hash = '#/';
           }}

@@ -12,16 +12,19 @@ import type {
   Website,
   WebsiteInput,
 } from '../types';
-import { DATA_VERSION, MAX_VISIT_RECORDS } from '../constants';
+import { DATA_VERSION, IS_LOCAL_DEV, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
 import { flushDevWorkspaceWriteback, loadAppData, saveAppData, validateAppData } from '../services/storage';
 import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
+import { addSnapshot, createSnapshotRecord, loadSnapshots, type SnapshotReason, type SnapshotRecord } from '../services/snapshots';
 import { createId, formatDateTime, normalizeUrl } from '../utils';
 
 export interface AppStore {
   data: AppData;
   storageWarning: string | null;
   recoveredFromError: boolean;
+  snapshots: SnapshotRecord[];
+  lastSnapshotId: string | null;
 
   addPage: (input: PageInput) => string;
   updatePage: (id: string, input: Partial<PageInput>) => void;
@@ -47,6 +50,8 @@ export interface AppStore {
 
   importData: (data: AppData) => void;
   resetDemoData: () => void;
+  createManualSnapshot: () => string | null;
+  restoreSnapshot: (id: string) => boolean;
 }
 
 const initialLoad = loadAppData();
@@ -81,6 +86,8 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   data: initialLoad.data,
   storageWarning: null,
   recoveredFromError: initialLoad.recoveredFromError,
+  snapshots: loadSnapshots(),
+  lastSnapshotId: null,
 
   addPage: (input) => {
     const id = createId('page', get().data.pages.map((p) => p.id));
@@ -99,6 +106,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   deletePage: (id) => {
+    const page = get().data.pages.find((p) => p.id === id);
+    if (page) captureSnapshotFor(get().data, 'delete-page', `删除页面「${page.name}」`);
+    else useAppStore.setState({ lastSnapshotId: null });
     set(({ data }) => {
       const removedCategoryIds = new Set(data.categories.filter((c) => c.pageId === id).map((c) => c.id));
       const removedWebsiteIds = new Set(data.websites.filter((w) => w.pageId === id).map((w) => w.id));
@@ -145,6 +155,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       if (!targetCat) return false;
     }
 
+    captureSnapshotFor(data, 'delete-category', `删除分类「${target.name}」`);
     set((state) => {
       let websites = state.data.websites;
       let visitRecords = state.data.visitRecords;
@@ -236,6 +247,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   deleteWebsite: (id) => {
+    const website = get().data.websites.find((w) => w.id === id);
+    if (website) captureSnapshotFor(get().data, 'delete-website', `删除网站「${website.name}」`);
+    else useAppStore.setState({ lastSnapshotId: null });
     set(({ data }) => ({
       data: {
         ...data,
@@ -398,18 +412,58 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   importData: (input) => {
     const validated = validateAppData({ ...input, version: DATA_VERSION });
+    captureSnapshotFor(get().data, 'import', '导入数据前自动快照');
     const ok = saveAppData(validated);
     if (!ok) throw new Error('浏览器本地存储写入失败，原有数据未被修改');
     set({ data: validated, storageWarning: null });
   },
 
   resetDemoData: () => {
+    captureSnapshotFor(get().data, 'reset', '重置前自动快照');
     const fresh = createInitialData(true);
     const ok = saveAppData(fresh);
     if (!ok) throw new Error('浏览器本地存储写入失败');
     set({ data: fresh, storageWarning: null });
   },
+
+  createManualSnapshot: () => captureSnapshotFor(get().data, 'manual', '手动创建快照'),
+
+  restoreSnapshot: (id) => {
+    const snapshot = get().snapshots.find((item) => item.id === id);
+    if (!snapshot) return false;
+    const current = get().data;
+    const websiteIds = new Set(snapshot.data.websites.map((w) => w.id));
+    try {
+      const restored = validateAppData({
+        ...snapshot.data,
+        version: DATA_VERSION,
+        visitRecords: current.visitRecords.filter((record) => websiteIds.has(record.websiteId)),
+      });
+      const ok = saveAppData(restored);
+      if (!ok) return false;
+      set({ data: restored, storageWarning: null, lastSnapshotId: null });
+      return true;
+    } catch (error) {
+      console.warn('[AI-Toy] 恢复历史快照失败', error);
+      return false;
+    }
+  },
 }));
+
+function captureSnapshotFor(data: AppData, reason: SnapshotReason, title: string): string | null {
+  if (!IS_LOCAL_DEV) {
+    useAppStore.setState({ lastSnapshotId: null });
+    return null;
+  }
+  const record = createSnapshotRecord(data, reason, title);
+  const result = addSnapshot(useAppStore.getState().snapshots, record);
+  if (!result.ok || !result.record) {
+    useAppStore.setState({ lastSnapshotId: null });
+    return null;
+  }
+  useAppStore.setState({ snapshots: result.snapshots, lastSnapshotId: result.record.id });
+  return result.record.id;
+}
 
 const LOCAL_SAVE_DELAY_MS = 150;
 let pendingSaveData: AppData | null = null;

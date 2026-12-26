@@ -15,6 +15,7 @@ import type { Website } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { useToast } from '../ui/Toast';
+import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
@@ -55,6 +56,7 @@ export function WebsiteCard({
   const recordVisit = useAppStore((s) => s.recordVisit);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -205,7 +207,7 @@ export function WebsiteCard({
           onClose={() => setConfirmDelete(false)}
           onConfirm={() => {
             deleteWebsite(website.id);
-            toast(`已删除网站「${website.name}」`);
+            notifyWithUndo(`已删除网站「${website.name}」`, useAppStore.getState().lastSnapshotId);
             setConfirmDelete(false);
           }}
           title={`删除「${website.name}」？`}

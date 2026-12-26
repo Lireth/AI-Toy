@@ -4,6 +4,7 @@ import { Modal } from '../ui/Modal';
 import { NbSelect } from '../ui/NbSelect';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
+import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { cn } from '../../utils';
 
 export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: string; onClose: () => void }) {
@@ -13,6 +14,7 @@ export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: stri
   const websites = useAppStore((s) => s.data.websites);
   const deleteCategory = useAppStore((s) => s.deleteCategory);
   const { toast } = useToast();
+  const notifyWithUndo = useUndoSnapshotToast();
 
   const insideWebsites = websites.filter((w) => w.categoryId === categoryId);
   const otherCategories = categories
@@ -30,7 +32,10 @@ export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: stri
       toast('目标分类无效，请选择其他分类', 'error');
       return;
     }
-    toast(`已删除分类「${category.name}」${insideWebsites.length && mode === 'move' ? '，网站已安全迁移' : ''}`);
+    notifyWithUndo(
+      `已删除分类「${category.name}」${insideWebsites.length && mode === 'move' ? '，网站已安全迁移' : ''}`,
+      useAppStore.getState().lastSnapshotId,
+    );
     onClose();
   };
 
