@@ -75,7 +75,16 @@ export function PageView({ pageId }: { pageId: string }) {
     [allCategories, pageId],
   );
   const pageWebsites = useMemo(() => allWebsites.filter((w) => w.pageId === pageId), [allWebsites, pageId]);
-  const pageCatsIds = pageCategories.map((c) => c.id);
+  const pageCatsIds = useMemo(() => pageCategories.map((c) => c.id), [pageCategories]);
+  const websitesByCategory = useMemo(() => {
+    const map = new Map<string, Website[]>();
+    for (const website of pageWebsites) {
+      const list = map.get(website.categoryId);
+      if (list) list.push(website);
+      else map.set(website.categoryId, [website]);
+    }
+    return map;
+  }, [pageWebsites]);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
   const brokenCount = useMemo(
@@ -86,15 +95,15 @@ export function PageView({ pageId }: { pageId: string }) {
   const visibleCategories = useMemo(() => {
     const scoped = onlyBroken
       ? pageCategories.filter((c) =>
-          pageWebsites.some((w) => w.categoryId === c.id && w.healthStatus === 'broken'),
+          (websitesByCategory.get(c.id) ?? []).some((w) => w.healthStatus === 'broken'),
         )
       : pageCategories;
     if (selectedCategory === 'all') return scoped;
     return scoped.filter((c) => c.id === selectedCategory);
-  }, [pageCategories, pageWebsites, selectedCategory, onlyBroken]);
+  }, [pageCategories, websitesByCategory, selectedCategory, onlyBroken]);
 
   const getCategoryWebsites = (catId: string) => {
-    let list = pageWebsites.filter((w) => w.categoryId === catId);
+    let list = websitesByCategory.get(catId) ?? [];
     if (onlyBroken) list = list.filter((w) => w.healthStatus === 'broken');
     const q = filterText.trim().toLowerCase();
     if (q) list = list.filter((w) => `${w.name} ${w.description} ${w.url}`.toLowerCase().includes(q));
@@ -179,7 +188,7 @@ export function PageView({ pageId }: { pageId: string }) {
               >
                 <span className="h-2 w-2 rounded-full border border-[#171717]" style={{ backgroundColor: cat.color }} />
                 {cat.name}
-                <span className="opacity-60">{pageWebsites.filter((w) => w.categoryId === cat.id).length}</span>
+                <span className="opacity-60">{websitesByCategory.get(cat.id)?.length ?? 0}</span>
               </button>
             );
           })}

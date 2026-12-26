@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   ArrowRight,
   Clock3,
@@ -17,7 +18,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { WebsiteCard } from '../components/websites/WebsiteCard';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
 import { hexToRgba } from '../utils';
-import type { DashboardModuleKey } from '../types';
+import type { Category, DashboardModuleKey } from '../types';
 import { useToast } from '../components/ui/Toast';
 
 export function DashboardPage() {
@@ -30,10 +31,38 @@ export function DashboardPage() {
   const openPageModal = useUiStore((s) => s.openPageModal);
   const { toast } = useToast();
 
-  const sortedPages = [...pages].sort((a, b) => a.order - b.order);
-  const totalVisits = websites.reduce((sum, w) => sum + w.visitCount, 0);
-  const recent = websites.filter((w) => w.lastVisitedAt).sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0)).slice(0, 6);
-  const added = [...websites].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6);
+  const sortedPages = useMemo(() => [...pages].sort((a, b) => a.order - b.order), [pages]);
+  const pageMap = useMemo(() => new Map(sortedPages.map((page) => [page.id, page])), [sortedPages]);
+  const categoriesByPage = useMemo(() => {
+    const map = new Map<string, Category[]>();
+    for (const category of categories) {
+      const list = map.get(category.pageId);
+      if (list) list.push(category);
+      else map.set(category.pageId, [category]);
+    }
+    for (const list of map.values()) list.sort((a, b) => a.order - b.order);
+    return map;
+  }, [categories]);
+  const siteCountByPage = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const website of websites) {
+      map.set(website.pageId, (map.get(website.pageId) ?? 0) + 1);
+    }
+    return map;
+  }, [websites]);
+  const totalVisits = useMemo(() => websites.reduce((sum, w) => sum + w.visitCount, 0), [websites]);
+  const recent = useMemo(
+    () =>
+      websites
+        .filter((w) => w.lastVisitedAt)
+        .sort((a, b) => (b.lastVisitedAt || 0) - (a.lastVisitedAt || 0))
+        .slice(0, 6),
+    [websites],
+  );
+  const added = useMemo(
+    () => [...websites].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 6),
+    [websites],
+  );
 
   const openRandom = () => {
     if (!websites.length) {
@@ -106,8 +135,8 @@ export function DashboardPage() {
             {sortedPages.length ? (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {sortedPages.map((page) => {
-                  const pageCats = categories.filter((c) => c.pageId === page.id).sort((a, b) => a.order - b.order);
-                  const pageSites = websites.filter((w) => w.pageId === page.id);
+                  const pageCats = categoriesByPage.get(page.id) ?? [];
+                  const pageSiteCount = siteCountByPage.get(page.id) ?? 0;
                   return (
                     <div key={page.id} className="group flex flex-col overflow-hidden rounded-2xl border-2 border-line bg-surface shadow-hard-sm transition hover:-translate-y-1 hover:shadow-hard">
                       <a href={`#/page/${encodeURIComponent(page.id)}`} className="block border-b-2 border-line p-4 transition" style={{ backgroundColor: hexToRgba(page.color, 0.26) }}>
@@ -115,7 +144,7 @@ export function DashboardPage() {
                           <span className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[#171717] shadow-hard-sm" style={{ backgroundColor: page.color }}>
                             <AppIcon name={page.icon} className="h-6 w-6 text-[#171717]" />
                           </span>
-                          <span className="nb-tag bg-surface text-ink">{pageSites.length} SITES</span>
+                          <span className="nb-tag bg-surface text-ink">{pageSiteCount} SITES</span>
                         </div>
                         <h3 className="mt-3 flex items-center justify-between text-xl font-black text-ink">
                           {page.name}
@@ -158,7 +187,7 @@ export function DashboardPage() {
             {recent.length ? (
               <div className="grid gap-3 md:grid-cols-2">
                 {recent.map((website) => {
-                  const page = sortedPages.find((p) => p.id === website.pageId);
+                  const page = pageMap.get(website.pageId);
                   return (
                     <a
                       key={website.id}
@@ -202,7 +231,7 @@ export function DashboardPage() {
                   <WebsiteCard
                     key={website.id}
                     website={website}
-                    accentColor={sortedPages.find((p) => p.id === website.pageId)?.color || '#FFE15A'}
+                    accentColor={pageMap.get(website.pageId)?.color || '#FFE15A'}
                     showCategory
                     compact
                     sortableEnabled={false}
@@ -219,7 +248,10 @@ export function DashboardPage() {
     }
   };
 
-  const visibleModules = dashboardLayout.modules.filter((m) => m.visible);
+  const visibleModules = useMemo(
+    () => dashboardLayout.modules.filter((m) => m.visible),
+    [dashboardLayout.modules],
+  );
 
   return (
     <div className="space-y-6">

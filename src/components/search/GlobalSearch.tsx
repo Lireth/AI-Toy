@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowUpRight,
   BarChart3,
@@ -96,7 +96,9 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  const trimmedQuery = query.trim();
+  const deferredQuery = useDeferredValue(query);
+  const submittedQuery = query.trim();
+  const trimmedQuery = deferredQuery.trim();
 
   const actions: CommandAction[] = [];
   if (IS_LOCAL_DEV) {
@@ -236,8 +238,8 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
 
   const executeItem = (item: PaletteItem | undefined) => {
     if (!item) return;
-    if (trimmedQuery) {
-      setHistory(rememberSearch(trimmedQuery));
+    if (submittedQuery) {
+      setHistory(rememberSearch(submittedQuery));
     }
     if (item.type === 'website') {
       recordVisit(item.result.website.id);

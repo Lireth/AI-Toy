@@ -1,6 +1,6 @@
 import type { Category, Page, Website } from '../types';
 import { getDomain } from '../utils';
-import { getPinyinKeys, type PinyinKeys } from './pinyin';
+import { getPinyinKeys, isPinyinReady, type PinyinKeys } from './pinyin';
 
 export interface SearchResult {
   website: Website;
@@ -12,6 +12,103 @@ export interface SearchResult {
 export interface PageSearchResult {
   page: Page;
   score: number;
+}
+
+interface IndexedWebsite {
+  website: Website;
+  page?: Page;
+  category?: Category;
+  name: string;
+  domain: string;
+  description: string;
+  catName: string;
+  pageName: string;
+  namePinyin: PinyinKeys | null;
+  catPinyin: PinyinKeys | null;
+  pagePinyin: PinyinKeys | null;
+  fuzzyFields: string[];
+}
+
+interface IndexedPage {
+  page: Page;
+  name: string;
+  description: string;
+  pinyinKeys: PinyinKeys | null;
+}
+
+interface WebsiteIndexCache {
+  pages: Page[];
+  categories: Category[];
+  websites: Website[];
+  pinyinReady: boolean;
+  entries: IndexedWebsite[];
+}
+
+interface PageIndexCache {
+  pages: Page[];
+  pinyinReady: boolean;
+  entries: IndexedPage[];
+}
+
+let websiteIndexCache: WebsiteIndexCache | null = null;
+let pageIndexCache: PageIndexCache | null = null;
+
+function getWebsiteIndex(
+  pages: Page[],
+  categories: Category[],
+  websites: Website[],
+): IndexedWebsite[] {
+  const pinyinReady = isPinyinReady();
+  if (
+    websiteIndexCache &&
+    websiteIndexCache.pages === pages &&
+    websiteIndexCache.categories === categories &&
+    websiteIndexCache.websites === websites &&
+    websiteIndexCache.pinyinReady === pinyinReady
+  ) {
+    return websiteIndexCache.entries;
+  }
+  const pageMap = new Map(pages.map((page) => [page.id, page]));
+  const categoryMap = new Map(categories.map((category) => [category.id, category]));
+  const entries = websites.map((website) => {
+    const page = pageMap.get(website.pageId);
+    const category = categoryMap.get(website.categoryId);
+    const name = website.name.toLowerCase();
+    const domain = getDomain(website.url).toLowerCase();
+    const catName = (category?.name || '').toLowerCase();
+    const pageName = (page?.name || '').toLowerCase();
+    return {
+      website,
+      page,
+      category,
+      name,
+      domain,
+      description: website.description.toLowerCase(),
+      catName,
+      pageName,
+      namePinyin: pinyinReady ? getPinyinKeys(website.name) : null,
+      catPinyin: pinyinReady ? getPinyinKeys(category?.name || '') : null,
+      pagePinyin: pinyinReady ? getPinyinKeys(page?.name || '') : null,
+      fuzzyFields: [name, domain, catName, pageName].filter(Boolean),
+    };
+  });
+  websiteIndexCache = { pages, categories, websites, pinyinReady, entries };
+  return entries;
+}
+
+function getPageIndex(pages: Page[]): IndexedPage[] {
+  const pinyinReady = isPinyinReady();
+  if (pageIndexCache && pageIndexCache.pages === pages && pageIndexCache.pinyinReady === pinyinReady) {
+    return pageIndexCache.entries;
+  }
+  const entries = pages.map((page) => ({
+    page,
+    name: page.name.toLowerCase(),
+    description: page.description.toLowerCase(),
+    pinyinKeys: pinyinReady ? getPinyinKeys(page.name) : null,
+  }));
+  pageIndexCache = { pages, pinyinReady, entries };
+  return entries;
 }
 
 function tokenize(query: string): string[] {
@@ -46,22 +143,24 @@ export function searchWebsites(
 ): SearchResult[] {
   const tokens = tokenize(query);
   if (!tokens.length) return [];
-  const pageMap = new Map(pages.map((p) => [p.id, p]));
-  const categoryMap = new Map(categories.map((c) => [c.id, c]));
+  const entries = getWebsiteIndex(pages, categories, websites);
   const results: SearchResult[] = [];
 
-  for (const website of websites) {
-    const page = pageMap.get(website.pageId);
-    const category = categoryMap.get(website.categoryId);
-    const name = website.name.toLowerCase();
-    const domain = getDomain(website.url).toLowerCase();
-    const desc = website.description.toLowerCase();
-    const catName = (category?.name || '').toLowerCase();
-    const pageName = (page?.name || '').toLowerCase();
-    const namePinyin = getPinyinKeys(website.name);
-    const catPinyin = getPinyinKeys(category?.name || '');
-    const pagePinyin = getPinyinKeys(page?.name || '');
-    const fuzzyFields = [name, domain, catName, pageName].filter(Boolean);
+  for (const entry of entries) {
+    const {
+      website,
+      page,
+      category,
+      name,
+      domain,
+      description: desc,
+      catName,
+      pageName,
+      namePinyin,
+      catPinyin,
+      pagePinyin,
+      fuzzyFields,
+    } = entry;
 
     let score = 0;
     let matched = true;
@@ -101,11 +200,10 @@ export function searchWebsites(
 export function searchPages(query: string, pages: Page[], limit = 6): PageSearchResult[] {
   const tokens = tokenize(query);
   if (!tokens.length) return [];
+  const entries = getPageIndex(pages);
   const results: PageSearchResult[] = [];
-  for (const page of pages) {
-    const name = page.name.toLowerCase();
-    const description = page.description.toLowerCase();
-    const pinyinKeys = getPinyinKeys(page.name);
+  for (const entry of entries) {
+    const { page, name, description, pinyinKeys } = entry;
     let score = 0;
     let matched = true;
     for (const token of tokens) {
