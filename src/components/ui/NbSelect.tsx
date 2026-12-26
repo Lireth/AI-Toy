@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../../utils';
@@ -24,12 +24,27 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const listboxId = useId();
+  const optionId = (index: number) => `${listboxId}-option-${index}`;
+  const typeaheadRef = useRef<{ value: string; timer: number | null }>({ value: '', timer: null });
   const [open, setOpen] = useState(false);
   const [rect, setRect] = useState<{ left: number; top: number; width: number } | null>(null);
   const [flipUp, setFlipUp] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const selected = options.find((o) => o.value === value);
+
+  const resetTypeahead = useCallback(() => {
+    if (typeaheadRef.current.timer !== null) {
+      window.clearTimeout(typeaheadRef.current.timer);
+    }
+    typeaheadRef.current = { value: '', timer: null };
+  }, []);
+
+  useEffect(() => resetTypeahead, [resetTypeahead]);
+  useEffect(() => {
+    if (!open) resetTypeahead();
+  }, [open, resetTypeahead]);
 
   const updatePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -73,6 +88,26 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== ' ') {
+        e.preventDefault();
+        const nextValue = `${typeaheadRef.current.value}${e.key.toLowerCase()}`.slice(-12);
+        typeaheadRef.current.value = nextValue;
+        if (typeaheadRef.current.timer !== null) {
+          window.clearTimeout(typeaheadRef.current.timer);
+        }
+        typeaheadRef.current.timer = window.setTimeout(() => {
+          typeaheadRef.current = { value: '', timer: null };
+        }, 700);
+        const startIndex = nextValue.length === 1 && activeIndex >= 0 ? (activeIndex + 1) % options.length : 0;
+        for (let offset = 0; offset < options.length; offset += 1) {
+          const index = (startIndex + offset) % options.length;
+          if (options[index].label.toLowerCase().startsWith(nextValue)) {
+            setActiveIndex(index);
+            break;
+          }
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.stopPropagation();
         e.preventDefault();
@@ -84,6 +119,12 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
           const delta = e.key === 'ArrowDown' ? 1 : -1;
           return (i + delta + options.length) % options.length;
         });
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        setActiveIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        setActiveIndex(options.length - 1);
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         if (activeIndex >= 0 && activeIndex < options.length) {
@@ -99,18 +140,19 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [open, activeIndex, options, onChange]);
 
-  // 打开时滚动到选中项
+  // 打开时定位到当前选中项，并随键盘/键入搜索滚动活动项
   useEffect(() => {
     if (!open) return;
     const idx = options.findIndex((o) => o.value === value);
     setActiveIndex(idx >= 0 ? idx : 0);
-    const timer = window.setTimeout(() => {
-      const el = listRef.current?.querySelector<HTMLElement>('[data-selected="true"]');
-      el?.scrollIntoView({ block: 'nearest' });
-    }, 0);
-    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, activeIndex]);
 
   const handleToggle = () => {
     if (disabled) return;
@@ -133,6 +175,8 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={open && activeIndex >= 0 && activeIndex < options.length ? optionId(activeIndex) : undefined}
         onClick={handleToggle}
         className={cn(
           'flex w-full items-center justify-between gap-2 rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surfaceAlt focus:outline-none focus:ring-2 focus:ring-[#5478F5] disabled:cursor-not-allowed disabled:opacity-60',
@@ -147,7 +191,9 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
       {open && rect && createPortal(
         <div
           ref={popupRef}
+          id={listboxId}
           role="listbox"
+          aria-label={ariaLabel || '选项列表'}
           className="fixed z-[120] animate-pop-in rounded-xl border-2 border-line bg-surface text-ink shadow-hard-lg"
           style={{
             left: rect.left,
@@ -163,10 +209,12 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
               return (
                 <button
                   key={opt.value}
+                  id={optionId(i)}
                   type="button"
                   role="option"
                   aria-selected={isSelected}
                   data-selected={isSelected}
+                  data-active={i === activeIndex}
                   onMouseEnter={() => setActiveIndex(i)}
                   onMouseDown={(e) => {
                     // 在 mousedown 阶段完成选择，避免被外层的点击外部关闭逻辑先卸载

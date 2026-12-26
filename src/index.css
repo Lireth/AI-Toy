@@ -125,3 +125,19 @@ html.dark * {
 .recharts-wrapper text {
   font-family: theme('fontFamily.sans');
 }
+
+/* 遵循系统“减少动态效果”无障碍偏好 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
