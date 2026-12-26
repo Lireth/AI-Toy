@@ -1,13 +1,71 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, CornerDownLeft, Search, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import {
+  ArrowUpRight,
+  BarChart3,
+  CornerDownLeft,
+  FolderPlus,
+  Home,
+  Moon,
+  Plus,
+  Search,
+  Settings2,
+  Sun,
+  X,
+} from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { SiteIcon } from '../ui/SiteIcon';
+import { AppIcon } from '../ui/AppIcon';
 import { EmptyState } from '../ui/EmptyState';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
-import { searchWebsites, type SearchResult } from '../../services/search';
+import { searchPages, searchWebsites, type PageSearchResult, type SearchResult } from '../../services/search';
+import { ensurePinyin } from '../../services/pinyin';
+import { clearSearchHistory, loadSearchHistory, rememberSearch } from '../../services/searchHistory';
 import { cn, getDomain } from '../../utils';
 import { IS_LOCAL_DEV } from '../../constants';
+
+interface CommandAction {
+  id: string;
+  label: string;
+  description: string;
+  keywords: string;
+  icon: ReactNode;
+  run: () => void;
+}
+
+type PaletteItem =
+  | { type: 'website'; key: string; result: SearchResult }
+  | { type: 'page'; key: string; result: PageSearchResult }
+  | { type: 'action'; key: string; action: CommandAction };
+
+interface PaletteSection {
+  title: string;
+  items: PaletteItem[];
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function HighlightedText({ text, query }: { text: string; query: string }) {
+  const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length || !text) return <>{text}</>;
+  const pattern = new RegExp(`(${tokens.map(escapeRegExp).join('|')})`, 'gi');
+  const parts = text.split(pattern);
+  return (
+    <>
+      {parts.map((part, index) =>
+        tokens.includes(part.toLowerCase()) ? (
+          <mark key={`${part}-${index}`} className="rounded bg-lemon px-0.5 text-[#171717]">
+            {part}
+          </mark>
+        ) : (
+          <span key={`${part}-${index}`}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
 
 export function GlobalSearch() {
   const open = useUiStore((s) => s.searchOpen);
@@ -18,39 +76,193 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   const pages = useAppStore((s) => s.data.pages);
   const categories = useAppStore((s) => s.data.categories);
   const websites = useAppStore((s) => s.data.websites);
+  const theme = useAppStore((s) => s.data.settings.theme);
   const recordVisit = useAppStore((s) => s.recordVisit);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
+  const openPageModal = useUiStore((s) => s.openPageModal);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [history, setHistory] = useState<string[]>(() => loadSearchHistory());
+  const [, setPinyinReady] = useState(false);
 
-  const results: SearchResult[] = useMemo(() => {
-    if (!query.trim()) {
-      return websites
+  useEffect(() => {
+    let cancelled = false;
+    void ensurePinyin().then(() => {
+      if (!cancelled) setPinyinReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const trimmedQuery = query.trim();
+
+  const actions: CommandAction[] = [];
+  if (IS_LOCAL_DEV) {
+    actions.push({
+      id: 'add-website',
+      label: '添加网站',
+      description: '打开网站收录表单',
+      keywords: 'add website new url 新建 添加 网站 收录',
+      icon: <Plus className="h-4 w-4" />,
+      run: () => {
+        onClose();
+        openWebsiteModal();
+      },
+    });
+    actions.push({
+      id: 'add-page',
+      label: '新建一级页面',
+      description: '创建一个新的资源空间',
+      keywords: 'new page folder 新建 页面 空间',
+      icon: <FolderPlus className="h-4 w-4" />,
+      run: () => {
+        onClose();
+        openPageModal();
+      },
+    });
+  }
+  actions.push({
+    id: 'open-stats',
+    label: '访问统计',
+    description: '查看访问趋势与排行榜',
+    keywords: 'stats analytics 统计 访问 排行 趋势',
+    icon: <BarChart3 className="h-4 w-4" />,
+    run: () => {
+      onClose();
+      window.location.hash = '#/stats';
+    },
+  });
+  if (IS_LOCAL_DEV) {
+    actions.push({
+      id: 'toggle-theme',
+      label: theme === 'light' ? '切换到深色主题' : '切换到浅色主题',
+      description: '切换浅色 / 深色外观',
+      keywords: 'theme dark light 主题 深色 浅色 外观 切换',
+      icon: theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />,
+      run: () => {
+        onClose();
+        updateSettings({ theme: theme === 'light' ? 'dark' : 'light' });
+      },
+    });
+    actions.push({
+      id: 'open-settings',
+      label: '外观设置',
+      description: '主题、布局与数据管理',
+      keywords: 'settings appearance 设置 外观 数据 备份',
+      icon: <Settings2 className="h-4 w-4" />,
+      run: () => {
+        onClose();
+        window.location.hash = '#/settings';
+      },
+    });
+  }
+  actions.push({
+    id: 'open-home',
+    label: '返回首页',
+    description: '打开首页仪表盘',
+    keywords: 'home dashboard 首页 仪表盘 返回',
+    icon: <Home className="h-4 w-4" />,
+    run: () => {
+      onClose();
+      window.location.hash = '#/';
+    },
+  });
+
+  const tokens = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const matchedActions = tokens.length
+    ? actions.filter((action) => {
+        const text = `${action.label} ${action.description} ${action.keywords}`.toLowerCase();
+        return tokens.every((token) => text.includes(token));
+      })
+    : actions;
+
+  const pageResults = trimmedQuery ? searchPages(trimmedQuery, pages, 5) : [];
+  const websiteResults = trimmedQuery ? searchWebsites(trimmedQuery, pages, categories, websites, 20) : [];
+  const frequentResults: SearchResult[] = trimmedQuery
+    ? []
+    : websites
         .slice()
         .sort((a, b) => b.visitCount - a.visitCount)
         .slice(0, 6)
         .map((website) => ({
           website,
-          page: pages.find((p) => p.id === website.pageId),
-          category: categories.find((c) => c.id === website.categoryId),
+          page: pages.find((page) => page.id === website.pageId),
+          category: categories.find((category) => category.id === website.categoryId),
           score: 0,
         }));
+
+  const sections: PaletteSection[] = [];
+  if (!trimmedQuery) {
+    if (frequentResults.length) {
+      sections.push({
+        title: '常访网站',
+        items: frequentResults.map((result) => ({ type: 'website', key: `web-${result.website.id}`, result })),
+      });
     }
-    return searchWebsites(query, pages, categories, websites, 40);
-  }, [query, pages, categories, websites]);
+    if (actions.length) {
+      sections.push({
+        title: '快捷操作',
+        items: actions.map((action) => ({ type: 'action', key: `action-${action.id}`, action })),
+      });
+    }
+  } else {
+    if (matchedActions.length) {
+      sections.push({
+        title: '快捷操作',
+        items: matchedActions.map((action) => ({ type: 'action', key: `action-${action.id}`, action })),
+      });
+    }
+    if (pageResults.length) {
+      sections.push({
+        title: '页面跳转',
+        items: pageResults.map((result) => ({ type: 'page', key: `page-${result.page.id}`, result })),
+      });
+    }
+    if (websiteResults.length) {
+      sections.push({
+        title: '网站结果',
+        items: websiteResults.map((result) => ({ type: 'website', key: `web-${result.website.id}`, result })),
+      });
+    }
+  }
+
+  const flatItems = sections.flatMap((section) => section.items);
+  const currentIndex = flatItems.length ? Math.min(activeIndex, flatItems.length - 1) : 0;
+  const totalResults = matchedActions.length + pageResults.length + websiteResults.length;
 
   useEffect(() => setActiveIndex(0), [query]);
 
-  const visitResult = (index: number) => {
-    const target = results[index];
-    if (!target) return;
-    recordVisit(target.website.id);
-    window.open(target.website.url, '_blank', 'noopener,noreferrer');
-    onClose();
+  const executeItem = (item: PaletteItem | undefined) => {
+    if (!item) return;
+    if (trimmedQuery) {
+      setHistory(rememberSearch(trimmedQuery));
+    }
+    if (item.type === 'website') {
+      recordVisit(item.result.website.id);
+      window.open(item.result.website.url, '_blank', 'noopener,noreferrer');
+      onClose();
+      return;
+    }
+    if (item.type === 'page') {
+      onClose();
+      window.location.hash = `#/page/${encodeURIComponent(item.result.page.id)}`;
+      return;
+    }
+    item.action.run();
+  };
+
+  const moveActive = (delta: number) => {
+    if (!flatItems.length) return;
+    setActiveIndex((current) => {
+      const base = Math.min(current, flatItems.length - 1);
+      return (base + delta + flatItems.length) % flatItems.length;
+    });
   };
 
   return (
-    <Modal open onClose={onClose} title="全局搜索" eyebrow="QUICK FIND · CTRL / ⌘ + K" accentColor="#FFE15A" maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title="全局搜索" eyebrow="QUICK FIND · COMMAND PALETTE · CTRL / ⌘ + K" accentColor="#FFE15A" maxWidth="max-w-2xl">
       <div className="relative">
         <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
         <input
@@ -60,16 +272,16 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
-              setActiveIndex((i) => (results.length ? (i + 1) % results.length : 0));
+              moveActive(1);
             } else if (e.key === 'ArrowUp') {
               e.preventDefault();
-              setActiveIndex((i) => (results.length ? (i - 1 + results.length) % results.length : 0));
+              moveActive(-1);
             } else if (e.key === 'Enter') {
               e.preventDefault();
-              visitResult(activeIndex);
+              executeItem(flatItems[currentIndex]);
             }
           }}
-          placeholder="搜索网站名称、描述、域名或分类…"
+          placeholder="搜索网站、拼音/首字母、分类，或输入操作名称…"
           className="nb-input h-13 py-3.5 pl-12 pr-12 text-base font-bold shadow-hard-sm"
         />
         {query && (
@@ -80,46 +292,161 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between px-1 text-xs font-bold text-muted">
-        <span>{query.trim() ? `找到 ${results.length} 个相关网站` : '常访网站 · 快速直达'}</span>
-        <span className="hidden font-mono text-[10px] sm:block">↑↓ 选择 · ENTER 打开</span>
+        <span>
+          {trimmedQuery
+            ? `找到 ${totalResults} 个结果`
+            : '常访网站 · 快捷操作'}
+        </span>
+        <span className="hidden font-mono text-[10px] sm:block">↑↓ 选择 · ENTER 执行</span>
       </div>
 
-      <div className="mt-2.5 max-h-[46vh] min-h-[180px] space-y-2 overflow-y-auto pr-1">
-        {results.length > 0 ? (
-          results.map(({ website, page, category }, index) => (
-            <a
-              key={website.id}
-              href={website.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setActiveIndex(index)}
-              onClick={(e) => {
-                e.preventDefault();
-                visitResult(index);
-              }}
-              className={cn(
-                'flex items-center gap-3.5 rounded-xl border-2 border-line p-3 transition-all',
-                activeIndex === index ? 'bg-lemon text-[#171717] shadow-hard-sm -translate-x-0.5 -translate-y-0.5' : 'bg-surface text-ink hover:bg-surfaceAlt',
-              )}
+      {!trimmedQuery && history.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
+          <span className="text-[11px] font-bold text-muted">最近搜索</span>
+          {history.map((term) => (
+            <button
+              key={term}
+              type="button"
+              onClick={() => setQuery(term)}
+              className="rounded-md border-2 border-line bg-surface px-2 py-0.5 text-[11px] font-bold text-ink transition hover:bg-surfaceAlt"
             >
-              <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color || '#FFE15A'} />
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={cn('text-sm font-black', activeIndex === index ? 'text-[#171717]' : 'text-ink')}>{website.name}</span>
-                  <span className={cn('rounded border px-1.5 py-0.5 text-[10px] font-bold', activeIndex === index ? 'border-[#171717]/40 text-[#171717]' : 'border-line text-muted')}>
-                    {page?.name || '未分组'} / {category?.name || '未分类'}
-                  </span>
-                </div>
-                <p className={cn('mt-0.5 truncate text-xs', activeIndex === index ? 'text-[#2B2822]' : 'text-muted')}>{website.description || getDomain(website.url)}</p>
+              {term}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              clearSearchHistory();
+              setHistory([]);
+            }}
+            className="ml-auto text-[11px] font-bold text-muted hover:text-ink"
+          >
+            清空
+          </button>
+        </div>
+      )}
+
+      <div className="mt-2.5 max-h-[46vh] min-h-[180px] space-y-3 overflow-y-auto pr-1">
+        {flatItems.length > 0 ? (
+          sections.map((section) => (
+            <div key={section.title}>
+              <p className="mb-1.5 px-1 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
+                {section.title} · {section.items.length}
+              </p>
+              <div className="space-y-2">
+                {section.items.map((item) => {
+                  const index = flatItems.indexOf(item);
+                  const active = currentIndex === index;
+                  const itemClass = cn(
+                    'flex items-center gap-3.5 rounded-xl border-2 border-line p-3 transition-all',
+                    active
+                      ? 'bg-lemon text-[#171717] shadow-hard-sm -translate-x-0.5 -translate-y-0.5'
+                      : 'bg-surface text-ink hover:bg-surfaceAlt',
+                  );
+
+                  if (item.type === 'action') {
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onMouseEnter={() => setActiveIndex(index)}
+                        onClick={() => executeItem(item)}
+                        className={cn(itemClass, 'w-full text-left')}
+                      >
+                        <span
+                          className={cn(
+                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2',
+                            active ? 'border-[#171717] bg-white text-[#171717]' : 'border-line bg-surfaceAlt text-ink',
+                          )}
+                        >
+                          {item.action.icon}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>{item.action.label}</span>
+                          <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>{item.action.description}</p>
+                        </div>
+                        <CornerDownLeft className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                      </button>
+                    );
+                  }
+
+                  if (item.type === 'page') {
+                    const { page } = item.result;
+                    return (
+                      <a
+                        key={item.key}
+                        href={`#/page/${encodeURIComponent(page.id)}`}
+                        onMouseEnter={() => setActiveIndex(index)}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          executeItem(item);
+                        }}
+                        className={itemClass}
+                      >
+                        <span
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-line text-[#171717]"
+                          style={{ backgroundColor: page.color }}
+                        >
+                          <AppIcon name={page.icon} className="h-4 w-4 text-[#171717]" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
+                            <HighlightedText text={page.name} query={query} />
+                          </span>
+                          <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
+                            <HighlightedText text={page.description || '资源空间'} query={query} />
+                          </p>
+                        </div>
+                        <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                      </a>
+                    );
+                  }
+
+                  const { website, page, category } = item.result;
+                  return (
+                    <a
+                      key={item.key}
+                      href={website.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onMouseEnter={() => setActiveIndex(index)}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        executeItem(item);
+                      }}
+                      className={itemClass}
+                    >
+                      <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color || '#FFE15A'} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
+                            <HighlightedText text={website.name} query={query} />
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded border px-1.5 py-0.5 text-[10px] font-bold',
+                              active ? 'border-[#171717]/40 text-[#171717]' : 'border-line text-muted',
+                            )}
+                          >
+                            {page?.name || '未分组'} / {category?.name || '未分类'}
+                          </span>
+                        </div>
+                        <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
+                          <HighlightedText text={website.description || getDomain(website.url)} query={query} />
+                        </p>
+                      </div>
+                      <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                    </a>
+                  );
+                })}
               </div>
-              <ArrowUpRight className={cn('h-4 w-4 shrink-0', activeIndex === index ? 'text-[#171717]' : 'text-muted')} />
-            </a>
+            </div>
           ))
         ) : (
           <EmptyState
             compact
-            title={`没有找到与「${query}」相关的网站`}
-            description={IS_LOCAL_DEV ? '换个关键词试试，例如分类名、域名或用途；也可以立即把它添加进来。' : '换个关键词试试，例如分类名、网站域名或资源用途。'}
+            title={`没有找到与「${query}」相关的结果`}
+            description={IS_LOCAL_DEV ? '换个关键词试试，例如分类名、域名、拼音首字母或操作名称；也可以立即添加网站。' : '换个关键词试试，例如分类名、网站域名、拼音首字母或用途。'}
             action={
               IS_LOCAL_DEV ? (
                 <button
@@ -133,7 +460,9 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                   + 添加「{query.slice(0, 20)}」
                 </button>
               ) : (
-                <button type="button" className="nb-btn" onClick={() => setQuery('')}>清空关键词</button>
+                <button type="button" className="nb-btn" onClick={() => setQuery('')}>
+                  清空关键词
+                </button>
               )
             }
           />
@@ -141,8 +470,8 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t-2 border-dashed border-line/40 pt-3 text-[11px] font-semibold text-muted">
-        <span>快捷键：按 Ctrl/⌘ + K 或 / 唤起搜索</span>
-        <span className="inline-flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> 直接访问</span>
+        <span>快捷键：按 Ctrl/⌘ + K 或 / 唤起，↑↓ 选择，ENTER 执行</span>
+        <span className="inline-flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> 直接访问 / 执行</span>
       </div>
     </Modal>
   );
