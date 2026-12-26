@@ -14,7 +14,7 @@ import { useUiStore } from '../stores/useUiStore';
 import { AppIcon } from '../components/ui/AppIcon';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
-import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
+import { WebsiteCard } from '../components/websites/WebsiteCard';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
 import { hexToRgba } from '../utils';
 import type { DashboardModuleKey } from '../types';
@@ -196,13 +196,22 @@ export function DashboardPage() {
               '新鲜收录的数字角落',
               IS_LOCAL_DEV ? <button type="button" className="nb-btn text-xs" onClick={() => openWebsiteModal()}><Plus className="h-3.5 w-3.5" />再添加一个</button> : undefined,
             )}
-            <SortableWebsiteGrid
-              websites={added}
-              showCategory
-              compact
-              enabled={false}
-              emptyState={<EmptyState compact title="还没有收录网站" description="添加你常逛的网站，打造专属导航。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openWebsiteModal()}>添加第一个网站</button> : undefined} />}
-            />
+            {added.length ? (
+              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' }}>
+                {added.map((website) => (
+                  <WebsiteCard
+                    key={website.id}
+                    website={website}
+                    accentColor={sortedPages.find((p) => p.id === website.pageId)?.color || '#FFE15A'}
+                    showCategory
+                    compact
+                    sortableEnabled={false}
+                  />
+                ))}
+              </div>
+            ) : (
+              <EmptyState compact title="还没有收录网站" description="添加你常逛的网站，打造专属导航。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openWebsiteModal()}>添加第一个网站</button> : undefined} />
+            )}
           </div>
         );
       default:

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useHashRoute } from './hooks/useHashRoute';
 import { IS_LOCAL_DEV } from './constants';
 import { useAppStore } from './stores/useAppStore';
@@ -6,9 +6,18 @@ import { AppLayout } from './components/layout/AppLayout';
 import { ToastProvider } from './components/ui/Toast';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import { DashboardPage } from './pages/DashboardPage';
-import { PageView } from './pages/PageView';
-import { StatsPage } from './pages/StatsPage';
 import { SettingsPage } from './pages/SettingsPage';
+
+const PageView = lazy(() => import('./pages/PageView').then((module) => ({ default: module.PageView })));
+const StatsPage = lazy(() => import('./pages/StatsPage').then((module) => ({ default: module.StatsPage })));
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[240px] items-center justify-center font-mono text-xs font-bold tracking-widest text-muted">
+      LOADING…
+    </div>
+  );
+}
 
 function RoutedView() {
   const { route } = useHashRoute();
@@ -17,7 +26,7 @@ function RoutedView() {
     void useAppStore.getState().syncGlobalStats();
   }, [route.name]);
 
-  let content: React.ReactNode;
+  let content: ReactNode;
   switch (route.name) {
     case 'page':
       content = <PageView pageId={route.pageId} />;
@@ -32,7 +41,11 @@ function RoutedView() {
       content = <DashboardPage />;
   }
 
-  return <AppLayout route={route}>{content}</AppLayout>;
+  return (
+    <AppLayout route={route}>
+      <Suspense fallback={<RouteFallback />}>{content}</Suspense>
+    </AppLayout>
+  );
 }
 
 export default function App() {

@@ -86,10 +86,13 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom'],
-          charts: ['recharts'],
-          dnd: ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/recharts/')) return 'charts';
+          if (normalized.includes('/@dnd-kit/')) return 'dnd';
+          if (/\/(react|react-dom|scheduler)\//.test(normalized)) return 'react';
+          return undefined;
         },
       },
     },

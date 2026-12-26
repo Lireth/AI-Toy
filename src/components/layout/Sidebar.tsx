@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BarChart3, Home, PanelLeftClose, PanelLeftOpen, Plus, Settings2, SlidersHorizontal, X } from 'lucide-react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { AppIcon } from '../ui/AppIcon';
-import { ManagePagesModal } from '../modals/ManagePagesModal';
 import { cn } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
+
+const ManagePagesModal = lazy(() =>
+  import('../modals/ManagePagesModal').then((module) => ({ default: module.ManagePagesModal })),
+);
 
 interface SidebarProps {
   route: Route;
@@ -156,17 +159,19 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       </div>
 
       {IS_LOCAL_DEV && manageOpen && (
-        <ManagePagesModal
-          onClose={() => setManageOpen(false)}
-          onAddPage={() => {
-            setManageOpen(false);
-            openPageModal();
-          }}
-          onEditPage={(id) => {
-            setManageOpen(false);
-            openPageModal({ pageId: id });
-          }}
-        />
+        <Suspense fallback={null}>
+          <ManagePagesModal
+            onClose={() => setManageOpen(false)}
+            onAddPage={() => {
+              setManageOpen(false);
+              openPageModal();
+            }}
+            onEditPage={(id) => {
+              setManageOpen(false);
+              openPageModal({ pageId: id });
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );
