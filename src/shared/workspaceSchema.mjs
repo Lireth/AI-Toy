@@ -1,0 +1,250 @@
+/**
+ * 工作区数据契约的单一事实源：前端（浏览器）与 MCP 服务（Node）共用同一份校验、
+ * 归一化与工具函数，避免两套实现再次漂移。
+ */
+
+export const DATA_VERSION = 1;
+export const MAX_VISIT_RECORDS = 5000;
+export const DASHBOARD_MODULE_IDS = ['overview', 'categories', 'recent', 'added'];
+
+export function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function formatDateTime(timestamp = Date.now()) {
+  const date = new Date(timestamp);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+export function isValidDateTimeString(value) {
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return false;
+  return !Number.isNaN(new Date(value.replace(' ', 'T')).getTime());
+}
+
+export function createId(prefix, existingIds = []) {
+  const pattern = new RegExp(`^${prefix}_(\\d+)$`);
+  let max = 0;
+  for (const id of existingIds) {
+    const matched = pattern.exec(id);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  return `${prefix}_${String(max + 1).padStart(3, '0')}`;
+}
+
+export function normalizeUrl(raw) {
+  const value = String(raw ?? '').trim();
+  if (!value) return null;
+  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname;
+    if (!host || (!host.includes('.') && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host))) return null;
+    if (/\s/.test(host)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function assertString(value, field) {
+  if (typeof value !== 'string') throw new Error(`字段 ${field} 格式不正确`);
+}
+
+function assertNumber(value, field) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`字段 ${field} 格式不正确`);
+}
+
+function normalizeCreatedAt(value, field) {
+  if (typeof value === 'number' && Number.isFinite(value)) return formatDateTime(value);
+  if (typeof value === 'string' && isValidDateTimeString(value)) return value;
+  throw new Error(`字段 ${field} 格式不正确`);
+}
+
+function normalizeSequentialIds(items, prefix) {
+  const pattern = new RegExp(`^${prefix}_(\\d+)$`);
+  let max = 0;
+  for (const item of items) {
+    const matched = pattern.exec(item.id);
+    if (matched) max = Math.max(max, Number(matched[1]));
+  }
+  const idMap = new Map();
+  const normalized = items.map((item) => {
+    if (pattern.test(item.id)) return item;
+    const nextId = `${prefix}_${String(++max).padStart(3, '0')}`;
+    idMap.set(item.id, nextId);
+    return { ...item, id: nextId };
+  });
+  return { items: normalized, idMap };
+}
+
+export function validateAppData(raw) {
+  if (!isRecord(raw)) throw new Error('备份文件内容必须是 JSON 对象');
+  if (raw.version !== DATA_VERSION) {
+    throw new Error(`不支持的数据版本：${String(raw.version)}（当前支持版本 ${DATA_VERSION}）`);
+  }
+  for (const key of ['pages', 'categories', 'websites', 'visitRecords']) {
+    if (!Array.isArray(raw[key])) throw new Error(`数据缺少必要数组字段 ${key}`);
+  }
+  if (!isRecord(raw.settings) || !isRecord(raw.dashboardLayout) || !Array.isArray(raw.dashboardLayout.modules)) {
+    throw new Error('数据缺少设置或首页布局信息');
+  }
+
+  const rawPages = raw.pages.map((item, index) => {
+    if (!isRecord(item)) throw new Error(`第 ${index + 1} 个页面数据无效`);
+    assertString(item.id, 'page.id');
+    assertString(item.name, 'page.name');
+    if (!item.id || !item.name.trim()) throw new Error('一级页面 ID 和名称不能为空');
+    assertString(item.icon, 'page.icon');
+    assertString(item.description, 'page.description');
+    assertString(item.color, 'page.color');
+    assertNumber(item.order, 'page.order');
+    return {
+      id: item.id,
+      name: item.name,
+      icon: item.icon,
+      description: item.description,
+      color: item.color,
+      order: item.order,
+      createdAt: normalizeCreatedAt(item.createdAt, 'page.createdAt'),
+    };
+  });
+  if (new Set(rawPages.map((page) => page.id)).size !== rawPages.length) throw new Error('一级页面存在重复 ID');
+  const { items: pages, idMap: pageIdMap } = normalizeSequentialIds(rawPages, 'page');
+  const rawPageIds = new Set(rawPages.map((page) => page.id));
+
+  const rawCategories = raw.categories.map((item, index) => {
+    if (!isRecord(item)) throw new Error(`第 ${index + 1} 个分类数据无效`);
+    assertString(item.id, 'category.id');
+    assertString(item.pageId, 'category.pageId');
+    assertString(item.name, 'category.name');
+    assertString(item.description, 'category.description');
+    assertString(item.color, 'category.color');
+    assertNumber(item.order, 'category.order');
+    if (!rawPageIds.has(item.pageId)) throw new Error(`分类「${item.name}」所属的一级页面不存在`);
+    return {
+      id: item.id,
+      pageId: item.pageId,
+      name: item.name,
+      description: item.description,
+      color: item.color,
+      order: item.order,
+      createdAt: normalizeCreatedAt(item.createdAt, 'category.createdAt'),
+    };
+  });
+  if (new Set(rawCategories.map((category) => category.id)).size !== rawCategories.length) throw new Error('二级分类存在重复 ID');
+  const { items: normalizedCategories, idMap: categoryIdMap } = normalizeSequentialIds(rawCategories, 'cat');
+  const categories = normalizedCategories.map((category) => ({
+    ...category,
+    pageId: pageIdMap.get(category.pageId) ?? category.pageId,
+  }));
+
+  const categoryMap = new Map(categories.map((category) => [category.id, category]));
+  if (categoryMap.size !== categories.length) throw new Error('二级分类存在重复 ID');
+
+  const rawWebsites = raw.websites.map((item, index) => {
+    if (!isRecord(item)) throw new Error(`第 ${index + 1} 个网站数据无效`);
+    assertString(item.id, 'website.id');
+    assertString(item.name, 'website.name');
+    assertString(item.url, 'website.url');
+    assertString(item.icon, 'website.icon');
+    assertString(item.description, 'website.description');
+    assertString(item.pageId, 'website.pageId');
+    assertString(item.categoryId, 'website.categoryId');
+    const normalizedUrl = normalizeUrl(item.url);
+    if (!item.name.trim() || !normalizedUrl) throw new Error(`网站「${item.name}」的名称或 URL 无效`);
+    const pageId = pageIdMap.get(item.pageId) ?? item.pageId;
+    const categoryId = categoryIdMap.get(item.categoryId) ?? item.categoryId;
+    const category = categoryMap.get(categoryId);
+    if (!category || category.pageId !== pageId) {
+      throw new Error(`网站「${item.name}」的页面与分类关联不一致`);
+    }
+    assertNumber(item.order, 'website.order');
+    assertNumber(item.visitCount, 'website.visitCount');
+    const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
+    const healthStatus = item.healthStatus === 'ok' || item.healthStatus === 'broken' ? item.healthStatus : 'unknown';
+    const healthStatusCode =
+      typeof item.healthStatusCode === 'number' && Number.isFinite(item.healthStatusCode)
+        ? Math.floor(item.healthStatusCode)
+        : null;
+    const healthCheckedAt =
+      typeof item.healthCheckedAt === 'number' && Number.isFinite(item.healthCheckedAt)
+        ? item.healthCheckedAt
+        : null;
+    const healthFinalUrl = typeof item.healthFinalUrl === 'string' ? normalizeUrl(item.healthFinalUrl) || '' : '';
+    return {
+      id: item.id,
+      name: item.name,
+      url: normalizedUrl,
+      icon: item.icon,
+      description: item.description,
+      pageId,
+      categoryId,
+      githubUrl: githubUrl || '',
+      order: item.order,
+      createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
+      lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
+      visitCount: item.visitCount,
+      healthStatus,
+      healthStatusCode,
+      healthCheckedAt,
+      healthFinalUrl,
+    };
+  });
+  if (new Set(rawWebsites.map((website) => website.id)).size !== rawWebsites.length) throw new Error('网站存在重复 ID');
+  const { items: websites, idMap: websiteIdMap } = normalizeSequentialIds(rawWebsites, 'web');
+
+  const rawVisitRecords = raw.visitRecords.map((item) => {
+    if (!isRecord(item)) throw new Error('访问记录格式无效');
+    assertString(item.id, 'record.id');
+    assertString(item.websiteId, 'record.websiteId');
+    assertNumber(item.visitedAt, 'record.visitedAt');
+    return {
+      id: item.id,
+      websiteId: websiteIdMap.get(item.websiteId) ?? item.websiteId,
+      pageId: typeof item.pageId === 'string' ? (pageIdMap.get(item.pageId) ?? item.pageId) : '',
+      categoryId: typeof item.categoryId === 'string' ? (categoryIdMap.get(item.categoryId) ?? item.categoryId) : '',
+      visitedAt: item.visitedAt,
+    };
+  });
+  const { items: visitRecords } = normalizeSequentialIds(rawVisitRecords, 'visit');
+
+  const settingsRaw = raw.settings;
+  assertString(settingsRaw.accentColor, 'settings.accentColor');
+
+  const knownModules = new Set(DASHBOARD_MODULE_IDS);
+  const importedModules = raw.dashboardLayout.modules
+    .filter((module) => isRecord(module) && typeof module.id === 'string' && knownModules.has(module.id))
+    .map((module) => ({ id: module.id, visible: Boolean(module.visible) }));
+  const seenModuleIds = new Set(importedModules.map((module) => module.id));
+  for (const id of DASHBOARD_MODULE_IDS) {
+    if (!seenModuleIds.has(id)) importedModules.push({ id, visible: true });
+  }
+
+  return {
+    version: DATA_VERSION,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    pages: [...pages].sort((a, b) => a.order - b.order),
+    categories,
+    websites,
+    visitRecords: visitRecords.slice(-MAX_VISIT_RECORDS),
+    settings: {
+      theme: settingsRaw.theme === 'dark' ? 'dark' : 'light',
+      accentColor: settingsRaw.accentColor,
+      sidebarCollapsed: Boolean(settingsRaw.sidebarCollapsed),
+      density: settingsRaw.density === 'compact' ? 'compact' : 'comfortable',
+    },
+    dashboardLayout: { modules: importedModules },
+  };
+}
+
+export function parseExportPayload(payload) {
+  if (!isRecord(payload)) throw new Error('文件内容不是有效的 JSON 对象');
+  if ('app' in payload || 'data' in payload) {
+    if (payload.app !== 'AI-Toy') throw new Error('这不是 AI-Toy 导出的备份文件');
+    if (payload.version !== DATA_VERSION) throw new Error(`不支持的备份版本：${String(payload.version)}`);
+    return validateAppData(payload.data);
+  }
+  return validateAppData(payload);
+}

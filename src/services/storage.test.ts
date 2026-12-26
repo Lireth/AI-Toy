@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CORRUPT_BACKUP_KEY, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
+import { CORRUPT_BACKUP_KEY, DASHBOARD_MODULE_META, DATA_VERSION, MAX_VISIT_RECORDS, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
+import { DASHBOARD_MODULE_IDS } from '../shared/workspaceSchema.mjs';
 import { createInitialData } from './seed';
 import { loadAppData, parseExportPayload, saveAppData, serializeExport, validateAppData } from './storage';
 import { normalizeUrl } from '../utils';
@@ -104,6 +105,31 @@ describe('数据持久化与导入校验', () => {
     expect(migrated.data.visitRecords).toEqual(data.visitRecords);
     expect(JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY)!)).toHaveLength(1);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).visitRecords).toEqual([]);
+  });
+
+  it('共享校验模块与前端常量单一来源一致，并兼容缺少巡检字段的旧数据', () => {
+    expect(DATA_VERSION).toBe(1);
+    expect(MAX_VISIT_RECORDS).toBe(5000);
+    expect(DASHBOARD_MODULE_IDS).toEqual(DASHBOARD_MODULE_META.map((module) => module.id));
+
+    const legacy = structuredClone(createInitialData(true)) as unknown as {
+      websites: Array<Record<string, unknown>>;
+    };
+    for (const website of legacy.websites) {
+      delete website.healthStatus;
+      delete website.healthStatusCode;
+      delete website.healthCheckedAt;
+      delete website.healthFinalUrl;
+    }
+    legacy.websites[0].healthStatus = 'unexpected-value';
+    const validated = validateAppData({ ...legacy, version: DATA_VERSION });
+    expect(validated.websites.every((website) => website.healthStatus === 'unknown')).toBe(true);
+    expect(validated.websites[0]).toMatchObject({
+      healthStatus: 'unknown',
+      healthStatusCode: null,
+      healthCheckedAt: null,
+      healthFinalUrl: '',
+    });
   });
 
   it('URL 校验与协议补全符合规则', () => {
