@@ -88,6 +88,7 @@ export interface AppStore {
 
   importData: (data: AppData) => void;
   importWebsitesBatch: (items: BatchWebsiteInput[]) => BatchWebsiteImportResult;
+  clearVisitHistory: () => { cleared: number; snapshotId: string | null };
   resetDemoData: () => void;
   createManualSnapshot: () => string | null;
   restoreSnapshot: (id: string) => boolean;
@@ -711,6 +712,30 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     return { imported, skipped, createdCategories, snapshotId };
   },
 
+  clearVisitHistory: () => {
+    const { data } = get();
+    const hasVisits =
+      data.visitRecords.length > 0 ||
+      data.websites.some((website) => website.visitCount > 0 || website.lastVisitedAt !== null);
+    if (!hasVisits) return { cleared: 0, snapshotId: null };
+
+    const snapshotId = captureSnapshotFor(data, 'batch', '清空访问记录前自动快照', {
+      includeVisitRecords: true,
+    });
+    set({
+      data: {
+        ...data,
+        visitRecords: [],
+        websites: data.websites.map((website) => ({
+          ...website,
+          visitCount: 0,
+          lastVisitedAt: null,
+        })),
+      },
+    });
+    return { cleared: data.visitRecords.length, snapshotId };
+  },
+
   resetDemoData: () => {
     captureSnapshotFor(get().data, 'reset', '重置前自动快照');
     const fresh = createInitialData(true);
@@ -727,10 +752,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     const current = get().data;
     const websiteIds = new Set(snapshot.data.websites.map((w) => w.id));
     try {
+      const snapshotRecords = snapshot.data.visitRecords ?? [];
+      const sourceRecords = snapshotRecords.length ? snapshotRecords : current.visitRecords;
       const restored = validateAppData({
         ...snapshot.data,
         version: DATA_VERSION,
-        visitRecords: current.visitRecords.filter((record) => websiteIds.has(record.websiteId)),
+        visitRecords: sourceRecords.filter((record) => websiteIds.has(record.websiteId)),
       });
       const ok = saveAppData(restored);
       if (!ok) return false;
@@ -743,12 +770,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 }));
 
-function captureSnapshotFor(data: AppData, reason: SnapshotReason, title: string): string | null {
+function captureSnapshotFor(
+  data: AppData,
+  reason: SnapshotReason,
+  title: string,
+  options: { includeVisitRecords?: boolean } = {},
+): string | null {
   if (!IS_LOCAL_DEV) {
     useAppStore.setState({ lastSnapshotId: null });
     return null;
   }
-  const record = createSnapshotRecord(data, reason, title);
+  const record = createSnapshotRecord(data, reason, title, options);
   const result = addSnapshot(useAppStore.getState().snapshots, record);
   if (!result.ok || !result.record) {
     useAppStore.setState({ lastSnapshotId: null });

@@ -90,9 +90,17 @@ function sameSnapshotData(a: AppData, b: AppData): boolean {
   return normalize(a) === normalize(b);
 }
 
-export function createSnapshotRecord(data: AppData, reason: SnapshotReason, title: string): SnapshotRecord {
+export function createSnapshotRecord(
+  data: AppData,
+  reason: SnapshotReason,
+  title: string,
+  options: { includeVisitRecords?: boolean } = {},
+): SnapshotRecord {
   const createdAt = Date.now();
-  const snapshotData: AppData = { ...data, visitRecords: [] };
+  const snapshotData: AppData = {
+    ...data,
+    visitRecords: options.includeVisitRecords ? [...data.visitRecords] : [],
+  };
   return {
     id: `snap_${createdAt}_${Math.random().toString(36).slice(2, 8)}`,
     createdAt,

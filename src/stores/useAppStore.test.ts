@@ -301,6 +301,30 @@ describe('Zustand 业务数据管理', () => {
     ).toHaveLength(3);
   });
 
+  it('清空访问记录会重置网站访问统计并可完整恢复记录明细', () => {
+    useAppStore.getState().importData(createInitialData(true));
+    const site = useAppStore.getState().data.websites[0];
+    useAppStore.getState().recordVisit(site.id);
+    useAppStore.getState().recordVisit(site.id);
+
+    const result = useAppStore.getState().clearVisitHistory();
+    expect(result.cleared).toBe(2);
+    expect(result.snapshotId).toBeTruthy();
+    const cleared = useAppStore.getState().data;
+    expect(cleared.visitRecords).toEqual([]);
+    expect(cleared.websites.find((website) => website.id === site.id)).toMatchObject({
+      visitCount: 0,
+      lastVisitedAt: null,
+    });
+
+    expect(useAppStore.getState().restoreSnapshot(result.snapshotId!)).toBe(true);
+    const restored = useAppStore.getState().data;
+    expect(restored.visitRecords).toHaveLength(2);
+    expect(restored.websites.find((website) => website.id === site.id)).toMatchObject({
+      visitCount: 2,
+    });
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();
