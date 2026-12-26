@@ -1,32 +1,14 @@
+import {
+  createId,
+  formatDateTime,
+  isValidDateTimeString,
+  normalizeUrl,
+} from '../shared/workspaceSchema.mjs';
+
+export { createId, formatDateTime, isValidDateTimeString, normalizeUrl };
+
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
-}
-
-export function createId(prefix: string, existingIds: Iterable<string> = []): string {
-  const pattern = new RegExp(`^${prefix}_(\\d+)$`);
-  let max = 0;
-  for (const id of existingIds) {
-    const matched = pattern.exec(id);
-    if (matched) max = Math.max(max, Number(matched[1]));
-  }
-  return `${prefix}_${String(max + 1).padStart(3, '0')}`;
-}
-
-export function normalizeUrl(raw: string): string | null {
-  const value = raw.trim();
-  if (!value) return null;
-  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-  try {
-    const parsed = new URL(withProtocol);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    if (!parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(parsed.hostname))) {
-      return null;
-    }
-    if (/\s/.test(parsed.hostname)) return null;
-    return parsed.toString();
-  } catch {
-    return null;
-  }
 }
 
 export function getDomain(url: string): string {
@@ -63,23 +45,6 @@ export function getContrastText(hex: string): string {
   const b = num & 255;
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.58 ? '#171717' : '#FFFFFF';
-}
-
-export function formatDateTime(timestamp: number = Date.now()): string {
-  const d = new Date(timestamp);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const h = String(d.getHours()).padStart(2, '0');
-  const min = String(d.getMinutes()).padStart(2, '0');
-  const s = String(d.getSeconds()).padStart(2, '0');
-  return `${y}-${m}-${day} ${h}:${min}:${s}`;
-}
-
-export function isValidDateTimeString(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) return false;
-  const parsed = new Date(value.replace(' ', 'T'));
-  return !Number.isNaN(parsed.getTime());
 }
 
 export function formatDate(date: Date | number = new Date()): string {

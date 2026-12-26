@@ -31,6 +31,18 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/shared/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+        URL: 'readonly',
+      },
+    },
+  },
+  {
     files: [
       'scripts/**/*.mjs',
       'vite.config.ts',
