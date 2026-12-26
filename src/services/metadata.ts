@@ -101,8 +101,8 @@ function probeImage(url: string, timeoutMs: number): Promise<string> {
 const LOGO_PROBE_TIMEOUT = 6000;
 
 async function probeSiteLogo(url: string, signal?: AbortSignal): Promise<Partial<SiteMetadata>> {
-  let origin = '';
-  let domain = '';
+  let origin: string;
+  let domain: string;
   try {
     const parsed = new URL(url);
     origin = parsed.origin;

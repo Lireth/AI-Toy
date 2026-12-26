@@ -61,7 +61,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 
 1. 先读取 workspace.json，保持现有数组结构与字段完整。
 2. 手写新增条目时严格遵循上述 ID、时间、关联规则。
-3. 修改后运行 `npm test` 和 `npm run build` 验证。
+3. 修改后运行 `npm run lint`、`npm test` 和 `npm run build` 验证。
 4. 不要手动修改 `dist/` 或 `node_modules/`。
 
 ## 常见任务
@@ -75,6 +75,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 完成数据改动后执行：
 
 ```bash
+npm run lint
 npm test
 npm run build
 ```

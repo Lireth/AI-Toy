@@ -75,7 +75,7 @@ export function SettingsPage() {
     }
   };
 
-  let storageSizeKb = '0';
+  let storageSizeKb: string;
   try {
     storageSizeKb = ((new Blob([localStorage.getItem(STORAGE_KEY) || '']).size) / 1024).toFixed(1);
   } catch {
