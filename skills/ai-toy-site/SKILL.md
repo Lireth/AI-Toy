@@ -66,7 +66,7 @@ description: 维护 AI-Toy 导航站的页面、分类与网站数据。用于�
 
 ## 常见任务
 
-- 添加导航网站：`add_website { name, url, categoryId, description?, icon?, isPinned?, githubUrl? }`，需要新分类时先 `add_category { pageId, name }`。开源项目传入 `githubUrl`。
+- 添加导航网站：`add_website { name, url, categoryId, description?, icon?, githubUrl? }`，需要新分类时先 `add_category { pageId, name }`。开源项目传入 `githubUrl`。
 - 批量整理：多次调用工具后再用 `reorder { type, orderedIds, pageId?/categoryId? }` 调整顺序。
 - 排查数据异常：`get_workspace` 看统计与页面结构，`list_websites` 按 keyword 搜索；校验逻辑参考 [src/services/storage.ts](../../src/services/storage.ts)。
 
