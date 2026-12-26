@@ -30,6 +30,7 @@ interface SortableWebsiteGridProps {
   showCategory?: boolean;
   compact?: boolean;
   enabled?: boolean;
+  categoryId?: string;
   onReorder?: (orderedIds: string[]) => void;
   minCardWidth?: string;
   emptyState?: ReactNode;
@@ -40,6 +41,7 @@ export function SortableWebsiteGrid({
   showCategory = false,
   compact = false,
   enabled = true,
+  categoryId,
   onReorder,
   minCardWidth = '230px',
   emptyState,
@@ -60,7 +62,7 @@ export function SortableWebsiteGrid({
     if (oldIndex < 0 || newIndex < 0) return;
     const next = arrayMove(ids, oldIndex, newIndex);
     if (onReorder) onReorder(next);
-    else reorderWebsites(next);
+    else reorderWebsites(next, categoryId);
   };
 
   const grid = (

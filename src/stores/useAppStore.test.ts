@@ -102,6 +102,87 @@ describe('Zustand 业务数据管理', () => {
     expect(pageWebsites.every((site) => after.websites.some((w) => w.id === site.id))).toBe(true);
   });
 
+  it('跨分类移动使用 max(order)+1 避免冲突，删除网站后分类内顺序保持连续', () => {
+    const data = createInitialData(true);
+    const targetCatId = data.categories[0].id;
+    const targetSites = data.websites.filter((w) => w.categoryId === targetCatId);
+    targetSites[0].order = 0;
+    targetSites[1].order = 2;
+    targetSites[2].order = 5;
+    const sourceSite = data.websites.find((w) => w.categoryId !== targetCatId)!;
+
+    useAppStore.getState().importData(data);
+    useAppStore.getState().moveWebsiteCategory(sourceSite.id, targetCatId);
+    const moved = useAppStore.getState().data.websites.find((w) => w.id === sourceSite.id)!;
+    expect(moved.categoryId).toBe(targetCatId);
+    expect(moved.order).toBe(6);
+    const orders = useAppStore.getState().data.websites
+      .filter((w) => w.categoryId === targetCatId)
+      .map((w) => w.order);
+    expect(new Set(orders).size).toBe(orders.length);
+
+    useAppStore.getState().deleteWebsite(moved.id);
+    const remainingOrders = useAppStore.getState().data.websites
+      .filter((w) => w.categoryId === targetCatId)
+      .sort((a, b) => a.order - b.order)
+      .map((w) => w.order);
+    expect(remainingOrders).toEqual(remainingOrders.map((_, index) => index));
+  });
+
+  it('分类与网站重排仅在各自作用域内归一化 order，不影响其他范围', () => {
+    useAppStore.getState().importData(createInitialData(true));
+    const initial = useAppStore.getState().data;
+    const pageCats = initial.categories.filter((c) => c.pageId === 'page_001').sort((a, b) => a.order - b.order);
+    const otherCategory = initial.categories.find((c) => c.pageId !== 'page_001')!;
+    const otherCategoryOrder = otherCategory.order;
+
+    const reversedCats = [...pageCats].reverse().map((c) => c.id);
+    useAppStore.getState().reorderCategories('page_001', reversedCats);
+    const afterCats = useAppStore.getState().data.categories;
+    expect(
+      afterCats.filter((c) => c.pageId === 'page_001').sort((a, b) => a.order - b.order).map((c) => c.id),
+    ).toEqual(reversedCats);
+    expect(
+      afterCats.filter((c) => c.pageId === 'page_001').map((c) => c.order).sort((a, b) => a - b),
+    ).toEqual([0, 1, 2]);
+    expect(afterCats.find((c) => c.id === otherCategory.id)!.order).toBe(otherCategoryOrder);
+
+    const categoryId = pageCats[0].id;
+    const catSites = useAppStore.getState().data.websites
+      .filter((w) => w.categoryId === categoryId)
+      .sort((a, b) => a.order - b.order);
+    const otherSite = useAppStore.getState().data.websites.find((w) => w.categoryId !== categoryId)!;
+    const otherSiteOrder = otherSite.order;
+    const reversedSites = [...catSites].reverse().map((w) => w.id);
+    useAppStore.getState().reorderWebsites(reversedSites, categoryId);
+    const afterSites = useAppStore.getState().data.websites;
+    expect(
+      afterSites.filter((w) => w.categoryId === categoryId).sort((a, b) => a.order - b.order).map((w) => w.id),
+    ).toEqual(reversedSites);
+    expect(
+      afterSites.filter((w) => w.categoryId === categoryId).map((w) => w.order).sort((a, b) => a - b),
+    ).toEqual([0, 1, 2]);
+    expect(afterSites.find((w) => w.id === otherSite.id)!.order).toBe(otherSiteOrder);
+  });
+
+  it('删除分类后仅对所属页面内分类归一化 order', () => {
+    const data = createInitialData(true);
+    useAppStore.getState().importData(data);
+    const pageCats = data.categories.filter((c) => c.pageId === 'page_001').sort((a, b) => a.order - b.order);
+    const otherPageCats = data.categories.filter((c) => c.pageId === 'page_002');
+    const otherBefore = otherPageCats.map((c) => [c.id, c.order] as const);
+
+    const target = pageCats[1];
+    useAppStore.getState().deleteCategory(target.id, { mode: 'move', targetCategoryId: pageCats[0].id });
+    const after = useAppStore.getState().data.categories;
+    expect(
+      after.filter((c) => c.pageId === 'page_001').sort((a, b) => a.order - b.order).map((c) => c.order),
+    ).toEqual([0, 1]);
+    for (const [id, order] of otherBefore) {
+      expect(after.find((c) => c.id === id)!.order).toBe(order);
+    }
+  });
+
   it('外观设置与排序状态持久化且不包含个人档案或常用标记字段', () => {
     useAppStore.getState().updateSettings({ accentColor: '#A8DDB5' });
     flushPendingStoreSave();
