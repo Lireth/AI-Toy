@@ -1,22 +1,44 @@
+import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { onRequest as handleEdgeFunction } from './edge-functions/api/[[default]].js';
+import { DATA_VERSION, parseExportPayload } from './src/shared/workspaceSchema.mjs';
 
 const WORKSPACE_FILE = resolve(__dirname, 'src/data/workspace.json');
 const WRITEBACK_ENDPOINT = '/__dev/workspace';
 const DEV_EDGE_API_PATHS = new Set(['/api/metadata', '/api/favicon', '/api/link-check']);
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+const DEV_WRITEBACK_TOKEN = randomBytes(16).toString('hex');
 
-function isWorkspacePayload(payload: unknown): boolean {
-  if (typeof payload !== 'object' || payload === null) return false;
+function isAllowedOrigin(origin: string | undefined): boolean {
+  if (!origin) return true;
+  try {
+    const parsed = new URL(origin);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && LOOPBACK_HOSTNAMES.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+function normalizeWorkspacePayload(payload: unknown) {
+  if (typeof payload !== 'object' || payload === null) return null;
   const record = payload as Record<string, unknown>;
-  if (record.app !== 'AI-Toy' || record.version !== 1) return false;
-  const data = record.data as Record<string, unknown> | undefined;
-  if (typeof data !== 'object' || data === null) return false;
-  return ['pages', 'categories', 'websites', 'visitRecords'].every((key) => Array.isArray(data[key]));
+  if (record.app !== 'AI-Toy' || record.version !== DATA_VERSION || !('data' in record)) return null;
+  try {
+    const validated = parseExportPayload(record);
+    return {
+      app: 'AI-Toy' as const,
+      version: DATA_VERSION,
+      exportedAt: typeof record.exportedAt === 'string' ? record.exportedAt : new Date().toISOString(),
+      data: { ...validated, updatedAt: new Date().toISOString() },
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** 本地开发时把界面变更回写到 src/data/workspace.json，供 git 推送后由 EdgeOne 部署生效 */
@@ -35,6 +57,16 @@ function workspaceWritebackPlugin(): Plugin {
         if (req.method !== 'POST') return send(405, { ok: false, error: 'Method Not Allowed' });
         if (!LOOPBACK_ADDRESSES.has(req.socket.remoteAddress ?? '')) {
           return send(403, { ok: false, error: '只允许本机访问回写接口' });
+        }
+        if (!isAllowedOrigin(req.headers.origin)) {
+          return send(403, { ok: false, error: '只允许来自本地开发页面的回写请求' });
+        }
+        const contentType = String(req.headers['content-type'] || '').toLowerCase();
+        if (!contentType.startsWith('application/json')) {
+          return send(415, { ok: false, error: '回写请求必须使用 application/json' });
+        }
+        if (req.headers['x-ai-toy-token'] !== DEV_WRITEBACK_TOKEN) {
+          return send(403, { ok: false, error: '回写令牌无效' });
         }
 
         const chunks: Buffer[] = [];
@@ -61,10 +93,11 @@ function workspaceWritebackPlugin(): Plugin {
           } catch {
             return send(400, { ok: false, error: '请求体不是有效的 JSON' });
           }
-          if (!isWorkspacePayload(payload)) {
+          const envelope = normalizeWorkspacePayload(payload);
+          if (!envelope) {
             return send(400, { ok: false, error: '数据格式不符合 AI-Toy 快照约定' });
           }
-          const content = `${JSON.stringify(payload, null, 2)}\n`;
+          const content = `${JSON.stringify(envelope, null, 2)}\n`;
           writeFile(WORKSPACE_FILE, content, 'utf8')
             .then(() => send(200, { ok: true, path: WORKSPACE_FILE }))
             .catch((error: unknown) => send(500, { ok: false, error: String(error) }));
@@ -95,6 +128,9 @@ function workspaceWritebackPlugin(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: {
+    __AI_TOY_WRITEBACK_TOKEN__: JSON.stringify(DEV_WRITEBACK_TOKEN),
+  },
   plugins: [react(), workspaceWritebackPlugin()],
   server: {
     host: true,
