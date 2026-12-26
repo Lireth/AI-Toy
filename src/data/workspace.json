@@ -1,10 +1,10 @@
 {
   "app": "AI-Toy",
-  "version": 1,
-  "exportedAt": "2026-12-26T06:22:25.029Z",
+  "version": 2,
+  "exportedAt": "2026-12-26T06:59:37.793Z",
   "data": {
-    "version": 1,
-    "updatedAt": "2026-12-26T06:22:25.029Z",
+    "version": 2,
+    "updatedAt": "2026-12-26T06:59:37.795Z",
     "pages": [
       {
         "id": "page_001",
@@ -166,7 +166,11 @@
         "order": 0,
         "createdAt": "2026-12-21 04:45:35",
         "lastVisitedAt": 1798182897968,
-        "visitCount": 1
+        "visitCount": 1,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_002",
@@ -180,7 +184,11 @@
         "order": 1,
         "createdAt": "2026-12-21 05:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_003",
@@ -194,7 +202,11 @@
         "order": 2,
         "createdAt": "2026-12-21 06:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_004",
@@ -208,7 +220,11 @@
         "order": 3,
         "createdAt": "2026-12-21 07:45:35",
         "lastVisitedAt": 1798013203006,
-        "visitCount": 1
+        "visitCount": 1,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_005",
@@ -222,7 +238,11 @@
         "order": 4,
         "createdAt": "2026-12-21 08:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_006",
@@ -236,7 +256,11 @@
         "order": 5,
         "createdAt": "2026-12-21 09:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_007",
@@ -250,7 +274,11 @@
         "order": 6,
         "createdAt": "2026-12-21 10:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_008",
@@ -264,7 +292,11 @@
         "order": 7,
         "createdAt": "2026-12-21 11:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_009",
@@ -278,7 +310,11 @@
         "order": 8,
         "createdAt": "2026-12-21 12:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_010",
@@ -292,7 +328,11 @@
         "order": 9,
         "createdAt": "2026-12-21 13:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_011",
@@ -306,7 +346,11 @@
         "order": 10,
         "createdAt": "2026-12-21 14:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_012",
@@ -320,7 +364,11 @@
         "order": 11,
         "createdAt": "2026-12-21 15:45:35",
         "lastVisitedAt": 1797939951355,
-        "visitCount": 1
+        "visitCount": 1,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_013",
@@ -334,7 +382,11 @@
         "order": 12,
         "createdAt": "2026-12-21 16:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_014",
@@ -348,7 +400,11 @@
         "order": 13,
         "createdAt": "2026-12-21 17:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_015",
@@ -362,7 +418,11 @@
         "order": 14,
         "createdAt": "2026-12-21 18:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_016",
@@ -376,7 +436,11 @@
         "order": 15,
         "createdAt": "2026-12-21 19:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_017",
@@ -390,7 +454,11 @@
         "order": 16,
         "createdAt": "2026-12-21 20:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_018",
@@ -404,7 +472,11 @@
         "order": 17,
         "createdAt": "2026-12-21 21:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_019",
@@ -418,7 +490,11 @@
         "order": 18,
         "createdAt": "2026-12-21 22:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_020",
@@ -432,7 +508,11 @@
         "order": 19,
         "createdAt": "2026-12-21 23:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_021",
@@ -446,7 +526,11 @@
         "order": 20,
         "createdAt": "2026-12-22 00:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_022",
@@ -460,7 +544,11 @@
         "order": 21,
         "createdAt": "2026-12-22 01:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_023",
@@ -474,7 +562,11 @@
         "order": 22,
         "createdAt": "2026-12-22 02:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_024",
@@ -488,7 +580,11 @@
         "order": 23,
         "createdAt": "2026-12-22 03:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_025",
@@ -502,7 +598,11 @@
         "order": 24,
         "createdAt": "2026-12-22 04:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_026",
@@ -516,7 +616,11 @@
         "order": 25,
         "createdAt": "2026-12-22 05:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_027",
@@ -530,7 +634,11 @@
         "order": 26,
         "createdAt": "2026-12-22 06:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_028",
@@ -544,7 +652,11 @@
         "order": 27,
         "createdAt": "2026-12-22 07:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       },
       {
         "id": "web_029",
@@ -558,29 +670,27 @@
         "order": 3,
         "createdAt": "2026-12-22 08:45:35",
         "lastVisitedAt": null,
-        "visitCount": 0
+        "visitCount": 0,
+        "healthStatus": "unknown",
+        "healthStatusCode": null,
+        "healthCheckedAt": null,
+        "healthFinalUrl": ""
       }
     ],
     "visitRecords": [
       {
         "id": "visit_001",
         "websiteId": "web_012",
-        "pageId": "page_002",
-        "categoryId": "cat_005",
         "visitedAt": 1797939951355
       },
       {
         "id": "visit_002",
         "websiteId": "web_004",
-        "pageId": "page_001",
-        "categoryId": "cat_002",
         "visitedAt": 1798013203006
       },
       {
         "id": "visit_003",
         "websiteId": "web_001",
-        "pageId": "page_001",
-        "categoryId": "cat_001",
         "visitedAt": 1798182897968
       }
     ],

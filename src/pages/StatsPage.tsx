@@ -46,53 +46,88 @@ export function StatsPage() {
   const [range, setRange] = useState<7 | 14>(7);
 
   const stats = useMemo(() => {
+    const dayMs = 86_400_000;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayStart = today.getTime();
-    const weekStart = todayStart - 6 * 86_400_000;
-    const todayCount = records.filter((r) => r.visitedAt >= todayStart).length;
-    const weekCount = records.filter((r) => r.visitedAt >= weekStart).length;
-    const totalVisits = websites.reduce((sum, w) => sum + w.visitCount, 0);
-    const exploredCount = websites.filter((w) => w.visitCount > 0).length;
+    const tomorrowStart = todayStart + dayMs;
+    const weekStart = todayStart - 6 * dayMs;
+    const rangeStart = todayStart - (range - 1) * dayMs;
+
+    let totalVisits = 0;
+    let exploredCount = 0;
+    const pageVisitCounts = new Map<string, number>();
+    const categoryVisitCounts = new Map<string, number>();
+    for (const website of websites) {
+      totalVisits += website.visitCount;
+      if (website.visitCount > 0) {
+        exploredCount += 1;
+        pageVisitCounts.set(website.pageId, (pageVisitCounts.get(website.pageId) ?? 0) + website.visitCount);
+        categoryVisitCounts.set(
+          website.categoryId,
+          (categoryVisitCounts.get(website.categoryId) ?? 0) + website.visitCount,
+        );
+      }
+    }
+
+    let todayCount = 0;
+    let weekCount = 0;
+    const dayCounts = new Map<string, number>();
+    for (const record of records) {
+      const visitedAt = record.visitedAt;
+      if (visitedAt >= todayStart) todayCount += 1;
+      if (visitedAt >= weekStart) weekCount += 1;
+      if (visitedAt >= rangeStart && visitedAt < tomorrowStart) {
+        const key = formatDateKey(visitedAt);
+        dayCounts.set(key, (dayCounts.get(key) ?? 0) + 1);
+      }
+    }
 
     const daily = [];
-    for (let i = range - 1; i >= 0; i--) {
-      const d = new Date(todayStart - i * 86_400_000);
-      const next = d.getTime() + 86_400_000;
+    for (let i = range - 1; i >= 0; i -= 1) {
+      const d = new Date(todayStart - i * dayMs);
       const key = formatDateKey(d.getTime());
       daily.push({
         key,
         label: `${d.getMonth() + 1}/${d.getDate()}`,
         fullLabel: `${d.getMonth() + 1}月${d.getDate()}日`,
-        count: records.filter((r) => r.visitedAt >= d.getTime() && r.visitedAt < next).length,
+        count: dayCounts.get(key) ?? 0,
       });
     }
 
-    const ranking = websites.filter((w) => w.visitCount > 0).sort((a, b) => b.visitCount - a.visitCount).slice(0, 8);
-    const pageVisits = pages
-      .map((p) => ({
-        name: p.name,
-        count: websites.filter((w) => w.pageId === p.id).reduce((sum, w) => sum + w.visitCount, 0),
-        color: p.color,
-      }))
-      .filter((p) => p.count > 0);
+    const ranking = websites
+      .filter((website) => website.visitCount > 0)
+      .sort((a, b) => b.visitCount - a.visitCount)
+      .slice(0, 8);
 
+    const pageVisits = pages
+      .map((page) => ({
+        name: page.name,
+        count: pageVisitCounts.get(page.id) ?? 0,
+        color: page.color,
+      }))
+      .filter((page) => page.count > 0);
+
+    const pageNameMap = new Map(pages.map((page) => [page.id, page.name]));
     const categoryVisits = categories
-      .map((c) => ({
-        category: c,
-        pageName: pages.find((p) => p.id === c.pageId)?.name || '',
-        count: websites.filter((w) => w.categoryId === c.id).reduce((sum, w) => sum + w.visitCount, 0),
+      .map((category) => ({
+        category,
+        pageName: pageNameMap.get(category.pageId) || '',
+        count: categoryVisitCounts.get(category.id) ?? 0,
       }))
       .filter((item) => item.count > 0)
       .sort((a, b) => b.count - a.count)
       .slice(0, 8);
 
-    const websiteMap = new Map(websites.map((w) => [w.id, w]));
+    const websiteMap = new Map(websites.map((website) => [website.id, website]));
     const recentRecords = [...records]
       .sort((a, b) => b.visitedAt - a.visitedAt)
       .slice(0, 12)
-      .map((r) => ({ record: r, website: websiteMap.get(r.websiteId) }))
-      .filter((item): item is { record: typeof item.record; website: NonNullable<typeof item.website> } => Boolean(item.website));
+      .map((record) => ({ record, website: websiteMap.get(record.websiteId) }))
+      .filter(
+        (item): item is { record: typeof item.record; website: NonNullable<typeof item.website> } =>
+          Boolean(item.website),
+      );
 
     return { todayCount, weekCount, totalVisits, exploredCount, daily, ranking, pageVisits, categoryVisits, recentRecords };
   }, [websites, pages, categories, records, range]);
