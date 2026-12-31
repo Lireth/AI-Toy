@@ -3,7 +3,7 @@
  * 归一化与工具函数，避免两套实现再次漂移。
  */
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 3;
 export const MAX_VISIT_RECORDS = 5000;
 export const DASHBOARD_MODULE_IDS = ['overview', 'categories', 'recent', 'added'];
 
@@ -17,6 +17,8 @@ const MAX_DESCRIPTION_LENGTH = 1000;
 const MAX_ICON_LENGTH = 4096;
 const MAX_COLOR_LENGTH = 32;
 const MAX_URL_LENGTH = 2048;
+const MAX_TAGS = 12;
+const MAX_TAG_LENGTH = 24;
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export function isRecord(value) {
@@ -128,9 +130,43 @@ function migrateV1ToV2(raw) {
   return { ...raw, version: 2, visitRecords };
 }
 
+/** v2 -> v3：网站新增收藏、置顶与标签字段，兼容旧版 isFavorite / isPinned 标记 */
+function migrateV2ToV3(raw) {
+  const websites = Array.isArray(raw.websites)
+    ? raw.websites.map((item) => {
+        if (!isRecord(item)) return item;
+        return {
+          ...item,
+          favorite: typeof item.favorite === 'boolean' ? item.favorite : Boolean(item.isFavorite),
+          pinned: typeof item.pinned === 'boolean' ? item.pinned : Boolean(item.isPinned),
+          tags: Array.isArray(item.tags) ? item.tags : [],
+        };
+      })
+    : raw.websites;
+  return { ...raw, version: 3, websites };
+}
+
 const MIGRATIONS = {
   1: migrateV1ToV2,
+  2: migrateV2ToV3,
 };
+
+export function normalizeTags(input) {
+  if (!Array.isArray(input)) return [];
+  const tags = [];
+  const seen = new Set();
+  for (const item of input) {
+    if (typeof item !== 'string') continue;
+    const cleaned = item.trim().slice(0, MAX_TAG_LENGTH);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    tags.push(cleaned);
+    if (tags.length >= MAX_TAGS) break;
+  }
+  return tags;
+}
 
 export function migrateAppData(raw) {
   if (!isRecord(raw)) throw new Error('备份文件内容必须是 JSON 对象');
@@ -302,6 +338,9 @@ export function validateAppData(rawInput) {
       pageId,
       categoryId,
       githubUrl: githubUrl || '',
+      favorite: typeof item.favorite === 'boolean' ? item.favorite : Boolean(item.isFavorite),
+      pinned: typeof item.pinned === 'boolean' ? item.pinned : Boolean(item.isPinned),
+      tags: normalizeTags(item.tags),
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
       lastVisitedAt:

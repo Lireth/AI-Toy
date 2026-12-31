@@ -5,7 +5,7 @@ import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
-import { getDomain, getFaviconUrl, normalizeUrl, titleFromDomain } from '../../utils';
+import { getDomain, getFaviconUrl, normalizeTags, normalizeUrl, titleFromDomain } from '../../utils';
 import { fetchSiteMetadata } from '../../services/metadata';
 import { getImportUrlKey } from '../../services/bookmarkImport';
 
@@ -33,6 +33,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
   const [url, setUrl] = useState(existing?.url || initialUrl || '');
   const [name, setName] = useState(existing?.name || initialName || '');
   const [description, setDescription] = useState(existing?.description || '');
+  const [tagsText, setTagsText] = useState(existing?.tags?.join(', ') || '');
   const [icon, setIcon] = useState(existing?.icon || '');
   const [pageId, setPageId] = useState(initialPageId);
   const [categoryId, setCategoryId] = useState(() => {
@@ -141,6 +142,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
       pageId,
       categoryId: finalCategoryId,
       githubUrl: isOpenSource ? normalizedGithub! : '',
+      tags: normalizeTags(tagsText.split(/[,，、;；\s]+/)),
     };
 
     if (existing) {
@@ -305,6 +307,19 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
               setDescription(e.target.value);
             }}
           />
+        </div>
+
+        <div>
+          <label htmlFor="site-tags" className="nb-label">标签</label>
+          <input
+            id="site-tags"
+            className="nb-input"
+            maxLength={120}
+            placeholder="用逗号或空格分隔，例如：AI, 设计, 工具"
+            value={tagsText}
+            onChange={(e) => setTagsText(e.target.value)}
+          />
+          <p className="mt-1.5 text-xs text-muted">最多 12 个标签，每个最多 24 个字符</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">

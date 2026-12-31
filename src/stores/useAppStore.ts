@@ -260,6 +260,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         .reduce((max, w) => Math.max(max, w.order), -1);
       const website: Website = {
         ...input,
+        favorite: Boolean(input.favorite),
+        pinned: Boolean(input.pinned),
+        tags: Array.isArray(input.tags) ? input.tags : [],
         id,
         url,
         pageId,
@@ -723,6 +726,9 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         pageId: targetCategory.pageId,
         categoryId: targetCategory.id,
         githubUrl: '',
+        favorite: false,
+        pinned: false,
+        tags: [],
         order: maxOrder + 1,
         createdAt,
         lastVisitedAt: null,

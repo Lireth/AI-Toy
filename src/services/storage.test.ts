@@ -64,11 +64,16 @@ describe('数据持久化与导入校验', () => {
 
   it('旧版备份包含收藏、常用标记或个人资料字段时可兼容导入并剥离旧字段', () => {
     const legacy = structuredClone(createInitialData(true)) as unknown as Record<string, unknown>;
+    legacy.version = 2;
     const settings = legacy.settings as Record<string, unknown>;
     settings.nickname = '旧昵称';
     settings.avatarEmoji = '🦊';
-    (legacy.websites as Array<Record<string, unknown>>)[0].isFavorite = true;
-    (legacy.websites as Array<Record<string, unknown>>)[0].isPinned = true;
+    const legacySites = legacy.websites as Array<Record<string, unknown>>;
+    delete legacySites[0].favorite;
+    delete legacySites[0].pinned;
+    delete legacySites[0].tags;
+    legacySites[0].isFavorite = true;
+    legacySites[0].isPinned = true;
     (legacy.dashboardLayout as { modules: Array<{ id: string; visible: boolean }> }).modules.push({ id: 'favorites', visible: true });
     (legacy.dashboardLayout as { modules: Array<{ id: string; visible: boolean }> }).modules.push({ id: 'frequent', visible: true });
 
@@ -76,6 +81,7 @@ describe('数据持久化与导入校验', () => {
     expect('nickname' in parsed.settings).toBe(false);
     expect('isFavorite' in parsed.websites[0]).toBe(false);
     expect('isPinned' in parsed.websites[0]).toBe(false);
+    expect(parsed.websites[0]).toMatchObject({ favorite: true, pinned: true, tags: [] });
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('favorites');
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('frequent');
   });
@@ -140,7 +146,7 @@ describe('数据持久化与导入校验', () => {
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(legacy));
     const loaded = loadAppData();
-    expect(loaded.data.version).toBe(2);
+    expect(loaded.data.version).toBe(DATA_VERSION);
     expect(loaded.data.visitRecords).toEqual([
       { id: 'visit_001', websiteId: website.id, visitedAt: 1700000000000 },
       { id: 'visit_web_001_1700000000999', websiteId: website.id, visitedAt: 1700000000999 },
@@ -152,7 +158,7 @@ describe('数据持久化与导入校验', () => {
     expect(JSON.parse(backup.core).visitRecords[0]).toHaveProperty('pageId');
 
     const savedCore = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
-    expect(savedCore.version).toBe(2);
+    expect(savedCore.version).toBe(DATA_VERSION);
     expect(savedCore.visitRecords).toEqual([]);
     expect(JSON.parse(localStorage.getItem(VISIT_RECORDS_KEY)!)).toEqual(loaded.data.visitRecords);
 
@@ -162,12 +168,45 @@ describe('数据持久化与导入校验', () => {
       exportedAt: new Date().toISOString(),
       data: legacy,
     });
-    expect(parsed.version).toBe(2);
+    expect(parsed.version).toBe(DATA_VERSION);
     expect(parsed.visitRecords).toEqual(loaded.data.visitRecords);
   });
 
+  it('v2 数据迁移到 v3：补齐收藏、置顶与标签并兼容旧版标记', () => {
+    const base = createInitialData(true);
+    const v2 = structuredClone(base) as unknown as { version: number; websites: Array<Record<string, unknown>> };
+    v2.version = 2;
+    for (const website of v2.websites) {
+      delete website.favorite;
+      delete website.pinned;
+      delete website.tags;
+    }
+    v2.websites[0].isFavorite = true;
+    v2.websites[1].isPinned = true;
+    const parsed = parseExportPayload({
+      app: 'AI-Toy',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      data: v2,
+    });
+    expect(parsed.version).toBe(3);
+    expect(parsed.websites[0]).toMatchObject({ favorite: true, pinned: false, tags: [] });
+    expect(parsed.websites[1]).toMatchObject({ favorite: false, pinned: true, tags: [] });
+    expect(parsed.websites[0]).not.toHaveProperty('isFavorite');
+    expect(parsed.websites[1]).not.toHaveProperty('isPinned');
+  });
+
+  it('标签会去重、裁剪长度并限制数量', () => {
+    const data = structuredClone(createInitialData(true)) as unknown as {
+      websites: Array<{ tags: unknown[] }>;
+    };
+    data.websites[0].tags = [' AI ', 'ai', '', 123, '设计', 'x'.repeat(30)];
+    const validated = validateAppData({ ...data, version: DATA_VERSION });
+    expect(validated.websites[0].tags).toEqual(['AI', '设计', 'x'.repeat(24)]);
+  });
+
   it('共享校验模块与前端常量单一来源一致，并兼容缺少巡检字段的旧数据', () => {
-    expect(DATA_VERSION).toBe(2);
+    expect(DATA_VERSION).toBe(3);
     expect(MAX_VISIT_RECORDS).toBe(5000);
     expect(DASHBOARD_MODULE_IDS).toEqual(DASHBOARD_MODULE_META.map((module) => module.id));
 

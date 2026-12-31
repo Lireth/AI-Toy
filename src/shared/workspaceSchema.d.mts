@@ -33,6 +33,12 @@ export interface Website {
   categoryId: string;
   /** 开源项目的 GitHub 仓库地址，空字符串表示非开源 */
   githubUrl: string;
+  /** 是否收藏 */
+  favorite: boolean;
+  /** 是否置顶（在分类内优先展示） */
+  pinned: boolean;
+  /** 自定义标签，已去重并限制数量 */
+  tags: string[];
   order: number;
   createdAt: string;
   lastVisitedAt: number | null;
@@ -93,6 +99,7 @@ export function isValidDateTimeString(value: string): boolean;
 export function createId(prefix: string, existingIds?: Iterable<string>): string;
 export function normalizeUrl(raw: string): string | null;
 export function getUrlKey(raw: string): string | null;
+export function normalizeTags(input: unknown): string[];
 export function migrateAppData(raw: unknown): AppData;
 export function validateAppData(raw: unknown): AppData;
 export function parseExportPayload(payload: unknown): AppData;

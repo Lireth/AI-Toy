@@ -81,6 +81,20 @@ describe('Zustand 业务数据管理', () => {
     expect(useAppStore.getState().data.websites).toHaveLength(countAfterFirst);
   });
 
+  it('网站收藏、置顶与标签可更新并持久化', () => {
+    const site = useAppStore.getState().data.websites[0];
+    useAppStore.getState().updateWebsite(site.id, { favorite: true, pinned: true, tags: ['AI', '工具'] });
+    const updated = useAppStore.getState().data.websites.find((w) => w.id === site.id);
+    expect(updated).toMatchObject({ favorite: true, pinned: true, tags: ['AI', '工具'] });
+    flushPendingStoreSave();
+    const saved = JSON.parse(localStorage.getItem('ai-toy:workspace:v1')!);
+    expect(saved.websites.find((w: { id: string }) => w.id === site.id)).toMatchObject({
+      favorite: true,
+      pinned: true,
+      tags: ['AI', '工具'],
+    });
+  });
+
   it('批量更新网站健康状态与图标', () => {
     const state = useAppStore.getState();
     const [first, second] = state.data.websites;

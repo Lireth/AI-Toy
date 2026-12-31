@@ -11,6 +11,7 @@ import {
   formatDateTime,
   getUrlKey,
   isRecord,
+  normalizeTags,
   normalizeUrl,
   parseExportPayload as parseWorkspacePayload,
 } from '../src/shared/workspaceSchema.mjs';
@@ -116,6 +117,9 @@ function summarizeWebsite(website) {
     pageId: website.pageId,
     categoryId: website.categoryId,
     githubUrl: website.githubUrl || '',
+    favorite: Boolean(website.favorite),
+    pinned: Boolean(website.pinned),
+    tags: Array.isArray(website.tags) ? website.tags : [],
     order: website.order,
     createdAt: website.createdAt,
     lastVisitedAt: website.lastVisitedAt,
@@ -257,6 +261,9 @@ const tools = [
         description: { type: 'string' },
         icon: { type: 'string', default: '' },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，留空表示非开源', default: '' },
+        favorite: { type: 'boolean', description: '是否收藏', default: false },
+        pinned: { type: 'boolean', description: '是否在分类内置顶', default: false },
+        tags: { type: 'array', items: { type: 'string' }, description: '标签列表，自动去重并限制数量', default: [] },
       },
       required: ['name', 'url', 'categoryId'],
       additionalProperties: false,
@@ -275,6 +282,9 @@ const tools = [
         description: { type: 'string' },
         categoryId: { type: 'string' },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，传空字符串清除开源标记' },
+        favorite: { type: 'boolean', description: '是否收藏' },
+        pinned: { type: 'boolean', description: '是否在分类内置顶' },
+        tags: { type: 'array', items: { type: 'string' }, description: '标签列表，传空数组清除全部标签' },
       },
       required: ['id'],
       additionalProperties: false,
@@ -576,6 +586,9 @@ function handleTool(name, args = {}) {
         githubUrl = normalizeUrl(rawGithubUrl) || '';
         if (!githubUrl) throw new Error(`GitHub 地址格式无效：${rawGithubUrl}`);
       }
+      const favorite = args.favorite === true;
+      const pinned = args.pinned === true;
+      const tags = normalizeTags(args.tags);
       return mutateWorkspace((data) => {
         const category = data.categories.find((c) => c.id === categoryId);
         if (!category) throw new Error(`未找到分类：${categoryId}`);
@@ -595,6 +608,9 @@ function handleTool(name, args = {}) {
           pageId: category.pageId,
           categoryId,
           githubUrl,
+          favorite,
+          pinned,
+          tags,
           order: nextOrder(siblings),
           createdAt: formatDateTime(),
           lastVisitedAt: null,
@@ -659,6 +675,18 @@ function handleTool(name, args = {}) {
             if (!githubUrl) throw new Error('GitHub 地址格式无效');
             website.githubUrl = githubUrl;
           }
+        }
+        if (args.favorite !== undefined) {
+          if (typeof args.favorite !== 'boolean') throw new Error('参数 favorite 必须是布尔值');
+          website.favorite = args.favorite;
+        }
+        if (args.pinned !== undefined) {
+          if (typeof args.pinned !== 'boolean') throw new Error('参数 pinned 必须是布尔值');
+          website.pinned = args.pinned;
+        }
+        if (args.tags !== undefined) {
+          if (!Array.isArray(args.tags)) throw new Error('参数 tags 必须是字符串数组');
+          website.tags = normalizeTags(args.tags);
         }
         if (nextCategoryId !== website.categoryId) {
           const siblings = data.websites.filter((w) => w.categoryId === nextCategoryId && w.id !== website.id);

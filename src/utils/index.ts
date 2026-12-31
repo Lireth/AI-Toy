@@ -2,10 +2,11 @@ import {
   createId,
   formatDateTime,
   isValidDateTimeString,
+  normalizeTags,
   normalizeUrl,
 } from '../shared/workspaceSchema.mjs';
 
-export { createId, formatDateTime, isValidDateTimeString, normalizeUrl };
+export { createId, formatDateTime, isValidDateTimeString, normalizeTags, normalizeUrl };
 
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');

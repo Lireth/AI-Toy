@@ -127,7 +127,10 @@ describe('MCP 服务与前端数据契约', () => {
     try {
       const toolsResponse = await client.send('tools/list', {});
       const serializedTools = JSON.stringify(toolsResponse.result.tools);
-      expect(serializedTools).not.toMatch(/isPinned|"pinned"|frequent|置顶/);
+      expect(serializedTools).not.toMatch(/isPinned|frequent|pinnedWebsites/);
+      expect(serializedTools).toMatch(/favorite/);
+      expect(serializedTools).toMatch(/pinned/);
+      expect(serializedTools).toMatch(/tags/);
 
       const workspace = await client.callTool('get_workspace');
       expect(workspace.isError).toBe(false);
@@ -156,6 +159,7 @@ describe('MCP 服务与前端数据契约', () => {
       expect(added.isError).toBe(false);
       expect(added.data.website.githubUrl).toBe('');
       expect(added.data.website).not.toHaveProperty('isPinned');
+      expect(added.data.website).toMatchObject({ favorite: false, pinned: false, tags: [] });
 
       const websiteId = added.data.website.id;
       const setGithub = await client.callTool('update_website', {
@@ -168,6 +172,15 @@ describe('MCP 服务与前端数据契约', () => {
       const clearGithub = await client.callTool('update_website', { id: websiteId, githubUrl: '' });
       expect(clearGithub.isError).toBe(false);
       expect(clearGithub.data.website.githubUrl).toBe('');
+
+      const flags = await client.callTool('update_website', {
+        id: websiteId,
+        favorite: true,
+        pinned: true,
+        tags: ['AI', 'ai', '工具'],
+      });
+      expect(flags.isError).toBe(false);
+      expect(flags.data.website).toMatchObject({ favorite: true, pinned: true, tags: ['AI', '工具'] });
 
       const file = client.readWorkspace();
       expect(JSON.stringify(file.data.websites)).not.toContain('isPinned');
@@ -258,8 +271,8 @@ describe('MCP 服务与前端数据契约', () => {
       const added = await client.callTool('add_page', { name: '迁移测试页面' });
       expect(added.isError).toBe(false);
       const file = client.readWorkspace();
-      expect(file.version).toBe(2);
-      expect(file.data.version).toBe(2);
+      expect(file.version).toBe(3);
+      expect(file.data.version).toBe(3);
       expect(file.data.visitRecords).toEqual([
         { id: 'visit_001', websiteId: site.id, visitedAt: 1700000000000 },
       ]);

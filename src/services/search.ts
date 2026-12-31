@@ -23,6 +23,7 @@ interface IndexedWebsite {
   description: string;
   catName: string;
   pageName: string;
+  tags: string;
   namePinyin: PinyinKeys | null;
   catPinyin: PinyinKeys | null;
   pagePinyin: PinyinKeys | null;
@@ -86,6 +87,7 @@ function getWebsiteIndex(
       description: website.description.toLowerCase(),
       catName,
       pageName,
+      tags: (website.tags || []).join(' ').toLowerCase(),
       namePinyin: pinyinReady ? getPinyinKeys(website.name) : null,
       catPinyin: pinyinReady ? getPinyinKeys(category?.name || '') : null,
       pagePinyin: pinyinReady ? getPinyinKeys(page?.name || '') : null,
@@ -156,6 +158,7 @@ export function searchWebsites(
       description: desc,
       catName,
       pageName,
+      tags,
       namePinyin,
       catPinyin,
       pagePinyin,
@@ -180,6 +183,7 @@ export function searchWebsites(
           const pagePinyinScore = pinyinScore(pagePinyin, token);
           if (catPinyinScore) tokenScore = Math.round(catPinyinScore * 0.42);
           else if (pagePinyinScore) tokenScore = Math.round(pagePinyinScore * 0.38);
+          else if (tags.includes(token)) tokenScore = 35;
           else if (desc.includes(token)) tokenScore = 25;
           else if (fuzzyFields.some((field) => isSubsequence(token, field))) tokenScore = 20;
         }
@@ -211,12 +215,13 @@ export function websiteMatchesFilter(
   const url = website.url.toLowerCase();
   const categoryName = (category?.name || '').toLowerCase();
   const pageName = (page?.name || '').toLowerCase();
+  const tags = (website.tags || []).join(' ').toLowerCase();
   const namePinyin = pinyinReady ? getPinyinKeys(website.name) : null;
   const categoryPinyin = pinyinReady ? getPinyinKeys(category?.name || '') : null;
   const pagePinyin = pinyinReady ? getPinyinKeys(page?.name || '') : null;
   return tokens.every((token) => {
     if (name.includes(token) || description.includes(token) || url.includes(token)) return true;
-    if (categoryName.includes(token) || pageName.includes(token)) return true;
+    if (categoryName.includes(token) || pageName.includes(token) || tags.includes(token)) return true;
     return Boolean(
       pinyinScore(namePinyin, token) ||
         pinyinScore(categoryPinyin, token) ||

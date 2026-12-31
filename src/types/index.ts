@@ -35,7 +35,8 @@ export type CategoryInput = Pick<Category, 'name' | 'pageId' | 'description' | '
 export type WebsiteInput = Pick<
   Website,
   'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'githubUrl'
->;
+> &
+  Partial<Pick<Website, 'favorite' | 'pinned' | 'tags'>>;
 
 export type CategoryDeleteStrategy =
   | { mode: 'move'; targetCategoryId: string }

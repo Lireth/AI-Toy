@@ -12,7 +12,9 @@ import {
   GripVertical,
   Loader2,
   MoreHorizontal,
+  Pin,
   RefreshCw,
+  Star,
   Trash2,
 } from 'lucide-react';
 import type { Category, Page, Website } from '../../types';
@@ -185,6 +187,12 @@ export function WebsiteCard({
             <div className="min-w-0 flex-1 pr-1">
               <div className="flex items-center gap-1.5">
                 <h4 className="truncate text-[15px] font-black tracking-tight text-ink">{website.name}</h4>
+                {website.pinned && (
+                  <Pin className="h-3.5 w-3.5 shrink-0 fill-lemon text-[#171717]" aria-label="已置顶" />
+                )}
+                {website.favorite && (
+                  <Star className="h-3.5 w-3.5 shrink-0 fill-lemon text-[#171717]" aria-label="已收藏" />
+                )}
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
               <p className="mt-0.5 font-mono text-[11px] font-bold text-muted">{getDomain(website.url)}</p>
@@ -193,6 +201,22 @@ export function WebsiteCard({
           <p className={cn('mt-3 text-xs leading-relaxed text-muted', isCompact ? 'line-clamp-1' : 'line-clamp-2 min-h-[2.25rem]')}>
             {website.description || (IS_LOCAL_DEV ? '这个网站还没有描述，点击编辑补充一句话介绍。' : '这个网站还没有描述。')}
           </p>
+
+          {website.tags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {website.tags.slice(0, 3).map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded border border-line/40 bg-surfaceAlt px-1.5 py-0.5 text-[10px] font-bold text-muted"
+                >
+                  #{tag}
+                </span>
+              ))}
+              {website.tags.length > 3 && (
+                <span className="text-[10px] font-bold text-muted">+{website.tags.length - 3}</span>
+              )}
+            </div>
+          )}
 
           {showCategory && (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -277,6 +301,32 @@ export function WebsiteCard({
                     }}
                   >
                     {checkingLink ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />} 检测链接状态
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
+                    onClick={() => {
+                      updateWebsite(website.id, { favorite: !website.favorite });
+                      toast(website.favorite ? `已取消收藏「${website.name}」` : `已收藏「${website.name}」`);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Star className={cn('h-3.5 w-3.5', website.favorite && 'fill-lemon text-[#171717]')} />
+                    {website.favorite ? '取消收藏' : '收藏网站'}
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
+                    onClick={() => {
+                      updateWebsite(website.id, { pinned: !website.pinned });
+                      toast(website.pinned ? `已取消置顶「${website.name}」` : `已置顶「${website.name}」`);
+                      setMenuOpen(false);
+                    }}
+                  >
+                    <Pin className={cn('h-3.5 w-3.5', website.pinned && 'fill-lemon text-[#171717]')} />
+                    {website.pinned ? '取消置顶' : '置顶网站'}
                   </button>
                   {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
                     <button

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, Edit3, FolderPlus, LayoutList, Plus, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Edit3, FolderPlus, LayoutList, Plus, Search, Star, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -83,6 +83,7 @@ export function PageView({ pageId }: { pageId: string }) {
   const [filterText, setFilterText] = useState('');
   const [sortMode, setSortMode] = useState<'manual' | 'name' | 'visits'>('manual');
   const [onlyBroken, setOnlyBroken] = useState(false);
+  const [onlyFavorite, setOnlyFavorite] = useState(false);
   const [deletingCategoryId, setDeletingCategoryId] = useState<string | null>(null);
   const [confirmDeletePage, setConfirmDeletePage] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
@@ -134,6 +135,10 @@ export function PageView({ pageId }: { pageId: string }) {
     () => pageWebsites.filter((w) => w.healthStatus === 'broken').length,
     [pageWebsites],
   );
+  const favoriteCount = useMemo(
+    () => pageWebsites.filter((w) => w.favorite).length,
+    [pageWebsites],
+  );
 
   const selectedWebsites = useMemo(
     () => pageWebsites.filter((website) => selectedWebsiteIds.has(website.id)),
@@ -158,24 +163,26 @@ export function PageView({ pageId }: { pageId: string }) {
   }, [allPages, allCategories]);
 
   const visibleCategories = useMemo(() => {
-    const scoped = onlyBroken
-      ? pageCategories.filter((c) =>
-          (websitesByCategory.get(c.id) ?? []).some((w) => w.healthStatus === 'broken'),
-        )
-      : pageCategories;
+    const scoped = pageCategories.filter((category) => {
+      const list = websitesByCategory.get(category.id) ?? [];
+      if (onlyBroken && !list.some((w) => w.healthStatus === 'broken')) return false;
+      if (onlyFavorite && !list.some((w) => w.favorite)) return false;
+      return true;
+    });
     if (selectedCategory === 'all') return scoped;
     return scoped.filter((c) => c.id === selectedCategory);
-  }, [pageCategories, websitesByCategory, selectedCategory, onlyBroken]);
+  }, [pageCategories, websitesByCategory, selectedCategory, onlyBroken, onlyFavorite]);
 
   const getCategoryWebsites = (catId: string) => {
     let list = websitesByCategory.get(catId) ?? [];
     if (onlyBroken) list = list.filter((w) => w.healthStatus === 'broken');
+    if (onlyFavorite) list = list.filter((w) => w.favorite);
     if (filterText.trim()) {
       list = list.filter((w) => websiteMatchesFilter(filterText, w, page, categoryById.get(w.categoryId), pinyinReady));
     }
     if (sortMode === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
     if (sortMode === 'visits') return [...list].sort((a, b) => b.visitCount - a.visitCount);
-    return [...list].sort((a, b) => a.order - b.order);
+    return [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.order - b.order);
   };
 
   const visibleWebsites = useMemo(() => {
@@ -184,21 +191,22 @@ export function PageView({ pageId }: { pageId: string }) {
     for (const category of visibleCategories) {
       for (const website of websitesByCategory.get(category.id) ?? []) {
         if (onlyBroken && website.healthStatus !== 'broken') continue;
+        if (onlyFavorite && !website.favorite) continue;
         if (hasQuery && !websiteMatchesFilter(filterText, website, page, categoryById.get(website.categoryId), pinyinReady)) continue;
         result.push(website);
       }
     }
     return result;
-  }, [visibleCategories, websitesByCategory, onlyBroken, filterText, page, categoryById, pinyinReady]);
+  }, [visibleCategories, websitesByCategory, onlyBroken, onlyFavorite, filterText, page, categoryById, pinyinReady]);
   const allSelected =
     visibleWebsites.length > 0 && visibleWebsites.every((website) => selectedWebsiteIds.has(website.id));
 
   if (!page) return null;
 
   const canSortCategories =
-    IS_LOCAL_DEV && selectedCategory === 'all' && !filterText.trim() && !onlyBroken && !selectionMode;
+    IS_LOCAL_DEV && selectedCategory === 'all' && !filterText.trim() && !onlyBroken && !onlyFavorite && !selectionMode;
   const canSortWebsites =
-    IS_LOCAL_DEV && sortMode === 'manual' && !filterText.trim() && !onlyBroken && !selectionMode;
+    IS_LOCAL_DEV && sortMode === 'manual' && !filterText.trim() && !onlyBroken && !onlyFavorite && !selectionMode;
 
   const toggleWebsiteSelection = (websiteId: string) => {
     setSelectedWebsiteIds((current) => {
@@ -413,6 +421,17 @@ export function PageView({ pageId }: { pageId: string }) {
           >
             <AlertTriangle className="h-3.5 w-3.5" />仅看失效链接 ({brokenCount})
           </button>
+          <button
+            type="button"
+            onClick={() => setOnlyFavorite((value) => !value)}
+            className={cn(
+              'nb-btn text-xs',
+              onlyFavorite ? 'border-[#171717] bg-lemon text-[#171717]' : 'text-ink',
+            )}
+            title="仅显示已收藏的网站"
+          >
+            <Star className="h-3.5 w-3.5" />仅看收藏 ({favoriteCount})
+          </button>
           {IS_LOCAL_DEV && (
             <button
               type="button"
@@ -426,7 +445,7 @@ export function PageView({ pageId }: { pageId: string }) {
               {selectionMode ? '退出批量管理' : '批量管理'}
             </button>
           )}
-          {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && !onlyBroken && !selectionMode && (
+          {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && !onlyBroken && !onlyFavorite && !selectionMode && (
             <span className="text-[11px] font-semibold text-muted">清除筛选后可拖拽分类</span>
           )}
         </div>
@@ -492,11 +511,13 @@ export function PageView({ pageId }: { pageId: string }) {
         </div>
       ) : visibleCategories.length === 0 ? (
         <EmptyState
-          title={onlyBroken ? '当前没有失效链接' : '该分类不存在或已被删除'}
+          title={onlyBroken ? '当前没有失效链接' : onlyFavorite ? '当前没有收藏的网站' : '该分类不存在或已被删除'}
           description={
             onlyBroken
               ? '可以取消“仅看失效链接”筛选，或到设置页重新巡检全部网站。'
-              : '该分类可能刚刚被移除，你可以返回查看其他分类。'
+              : onlyFavorite
+                ? '可以通过网站卡片的更多操作菜单收藏常逛的站点。'
+                : '该分类可能刚刚被移除，你可以返回查看其他分类。'
           }
           action={
             <button
@@ -504,10 +525,11 @@ export function PageView({ pageId }: { pageId: string }) {
               className="nb-btn"
               onClick={() => {
                 if (onlyBroken) setOnlyBroken(false);
+                if (onlyFavorite) setOnlyFavorite(false);
                 setSelectedCategory('all');
               }}
             >
-              {onlyBroken ? '查看全部链接' : '查看全部分类'}
+              {onlyBroken ? '查看全部链接' : onlyFavorite ? '查看全部网站' : '查看全部分类'}
             </button>
           }
         />
