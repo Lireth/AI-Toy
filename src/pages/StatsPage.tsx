@@ -14,6 +14,7 @@ import {
 import { ArrowUpRight, BarChart3, CalendarDays, Clock3, Download, MousePointerClick, Plus, Trash2, Trophy, TrendingUp } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
+import { PageHeader } from '../components/layout/PageHeader';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { NbSelect } from '../components/ui/NbSelect';
@@ -243,18 +244,14 @@ export function StatsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-[#171717] bg-mint p-6 text-[#171717] shadow-[5px_5px_0_#171717] sm:p-7">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#171717] bg-white shadow-hard-sm">
-            <BarChart3 className="h-8 w-8 text-[#171717]" />
-          </div>
-          <div>
-            <p className="font-mono text-[10px] font-bold tracking-widest">LOCAL ANALYTICS</p>
-            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">访问统计</h2>
-            <p className="mt-1 text-sm font-semibold opacity-80">只记录你通过 AI-Toy 点击导航的行为，不追踪离开后的浏览；本地最多保留最近 5000 条记录。</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        color="#A8DDB5"
+        icon={<BarChart3 className="h-8 w-8 text-[#171717]" />}
+        eyebrow="LOCAL ANALYTICS"
+        title="访问统计"
+        description="只记录你通过 AI-Toy 点击导航的行为，不追踪离开后的浏览；本地最多保留最近 5000 条记录。"
+        actions={
+          <>
           <button
             type="button"
             className="nb-btn border-[#171717] bg-white text-xs text-[#171717]"
@@ -277,8 +274,9 @@ export function StatsPage() {
               <Plus className="h-4 w-4" />添加网站
             </button>
           )}
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
         <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">FILTER</span>

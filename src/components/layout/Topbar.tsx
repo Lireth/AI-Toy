@@ -5,6 +5,11 @@ import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
 import { VisitorPreferencesMenu } from './VisitorPreferencesMenu';
 
+const SEARCH_SHORTCUT_LABEL =
+  typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.userAgent)
+    ? '⌘ K'
+    : 'Ctrl K';
+
 export function Topbar({ route }: { route: Route }) {
   const pages = useAppStore((s) => s.data.pages);
   const settings = useAppStore((s) => s.data.settings);
@@ -12,28 +17,14 @@ export function Topbar({ route }: { route: Route }) {
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
-
   const currentPage = route.name === 'page' ? pages.find((p) => p.id === route.pageId) : undefined;
-  const titleMap: Record<string, { title: string; eyebrow: string }> = {
-    home: { title: '首页仪表盘', eyebrow: 'DASHBOARD' },
-    stats: { title: '访问统计', eyebrow: 'ANALYTICS' },
-    settings: { title: '外观设置', eyebrow: 'APPEARANCE' },
-  };
-  const meta = route.name === 'page'
-    ? { title: currentPage?.name || '资源页面', eyebrow: 'COLLECTION SPACE' }
-    : titleMap[route.name] || titleMap.home;
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-line bg-paper/95 backdrop-blur-md">
-      <div className="flex h-[76px] items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-[76px] w-full max-w-[1500px] items-center gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
         <button type="button" className="nb-icon-btn h-10 w-10 lg:hidden" onClick={() => setMobileSidebarOpen(true)} aria-label="打开侧边栏">
           <Menu className="h-5 w-5" />
         </button>
-
-        <div className="min-w-0 shrink-0 sm:w-40 lg:w-52">
-          <p className="hidden font-mono text-[10px] font-bold tracking-widest text-muted sm:block">{meta.eyebrow}</p>
-          <h1 className="truncate font-display text-lg font-black tracking-tight text-ink sm:text-xl">{meta.title}</h1>
-        </div>
 
         <button
           type="button"
@@ -43,7 +34,7 @@ export function Topbar({ route }: { route: Route }) {
         >
           <Search className="h-4 w-4 shrink-0 text-muted" />
           <span className="truncate text-xs font-semibold text-muted sm:text-sm">搜索网站、域名或分类…</span>
-          <kbd className="ml-auto hidden shrink-0 rounded-md border-2 border-line bg-surfaceAlt px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink md:block">Ctrl K</kbd>
+          <kbd className="ml-auto hidden shrink-0 rounded-md border-2 border-line bg-surfaceAlt px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink md:block">{SEARCH_SHORTCUT_LABEL}</kbd>
         </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">

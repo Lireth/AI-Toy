@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
+import { PageHeader } from '../components/layout/PageHeader';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
@@ -135,18 +136,13 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-[#171717] bg-lemon p-6 text-[#171717] shadow-[5px_5px_0_#171717] sm:p-7">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#171717] bg-white shadow-hard-sm">
-            <Palette className="h-8 w-8 text-[#171717]" />
-          </div>
-          <div>
-            <p className="font-mono text-[10px] font-bold tracking-widest">MAKE IT YOURS</p>
-            <h2 className="text-3xl font-black tracking-tight sm:text-4xl">外观设置</h2>
-            <p className="mt-1 text-sm font-semibold opacity-80">所有更改立即生效，并自动保存到当前浏览器。</p>
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        color="#FFE15A"
+        icon={<Palette className="h-8 w-8 text-[#171717]" />}
+        eyebrow="MAKE IT YOURS"
+        title="外观设置"
+        description="所有更改立即生效，并自动保存到当前浏览器。"
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 主题与强调色 */}

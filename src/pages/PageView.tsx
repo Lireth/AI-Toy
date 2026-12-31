@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, Edit3, FolderPlus, LayoutList, Plus, Search, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
+import { PageHeader } from '../components/layout/PageHeader';
 import { AppIcon } from '../components/ui/AppIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -234,21 +235,15 @@ export function PageView({ pageId }: { pageId: string }) {
   return (
     <div className="space-y-6">
       {/* 页面主题横幅 */}
-      <section className="relative overflow-hidden rounded-3xl border-2 border-[#171717] p-6 shadow-[5px_5px_0_#171717] sm:p-7" style={{ backgroundColor: page.color }}>
-        <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
-          <div className="flex min-w-0 items-start gap-4 sm:items-center">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-[#171717] bg-white shadow-[3px_3px_0_#171717] sm:h-20 sm:w-20">
-              <AppIcon name={page.icon} className="h-8 w-8 text-[#171717] sm:h-10 sm:w-10" />
-            </div>
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] font-bold tracking-widest text-[#171717]/75">COLLECTION SPACE · {pageWebsites.length} SITES</p>
-              <h2 className="mt-1 text-3xl font-black tracking-tight text-[#171717] sm:text-4xl">{page.name}</h2>
-              <p className="mt-1.5 max-w-2xl text-sm font-semibold text-[#171717]/80">{page.description || '为这一主题自由创建二级分类并整理网站。'}</p>
-            </div>
-          </div>
-
-          {IS_LOCAL_DEV && (
-            <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        color={page.color}
+        icon={<AppIcon name={page.icon} className="h-8 w-8 text-[#171717] sm:h-10 sm:w-10" />}
+        eyebrow={`COLLECTION SPACE · ${pageWebsites.length} SITES`}
+        title={page.name}
+        description={page.description || '为这一主题自由创建二级分类并整理网站。'}
+        actions={
+          IS_LOCAL_DEV ? (
+            <>
               <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => openPageModal({ pageId: page.id })}>
                 <Edit3 className="h-3.5 w-3.5" /> 编辑页面
               </button>
@@ -261,10 +256,10 @@ export function PageView({ pageId }: { pageId: string }) {
               <button type="button" className="nb-icon-btn border-[#171717] bg-white text-[#171717] hover:bg-coral" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
                 <Trash2 className="h-4 w-4" />
               </button>
-            </div>
-          )}
-        </div>
-      </section>
+            </>
+          ) : undefined
+        }
+      />
 
       {/* 分类筛选与工具栏 */}
       <div className="space-y-3">

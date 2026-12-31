@@ -4,6 +4,7 @@ import {
   Clock3,
   FolderTree,
   Globe,
+  LayoutDashboard,
   Layers,
   MousePointerClick,
   Plus,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
+import { PageHeader } from '../components/layout/PageHeader';
 import { AppIcon } from '../components/ui/AppIcon';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -255,6 +257,18 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <PageHeader
+        color="#C4A7FF"
+        icon={<LayoutDashboard className="h-8 w-8 text-[#171717]" />}
+        eyebrow="DASHBOARD · COLLECT YOUR WORLD"
+        title="首页仪表盘"
+        description="收藏你的数字世界——从这里进入各资源空间，查看最近访问与新增网站。"
+        actions={
+          <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={openRandom}>
+            <Shuffle className="h-3.5 w-3.5" />随机探索
+          </button>
+        }
+      />
       {visibleModules.length > 0 ? (
         <div className="grid grid-cols-12 items-start gap-6">
           {visibleModules.map((item) => (

@@ -114,7 +114,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-[70] flex lg:hidden">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={() => setMobileSidebarOpen(false)} />
-          <div className="relative z-10 animate-pop-in">
+          <div className="relative z-10 animate-slide-in-left">
             <Sidebar route={route} mobile />
           </div>
         </div>
