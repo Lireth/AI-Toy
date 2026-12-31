@@ -1,0 +1,19 @@
+{
+  "name": "AI-Toy — 收藏你的数字世界",
+  "short_name": "AI-Toy",
+  "description": "个人数字资源导航与管理工作台，收藏并整理你的数字世界。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F3E8",
+  "theme_color": "#FFE15A",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

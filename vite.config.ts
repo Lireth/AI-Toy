@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { onRequest as handleEdgeFunction } from './edge-functions/api/[[default]].js';
 import { DATA_VERSION, parseExportPayload } from './src/shared/workspaceSchema.mjs';
@@ -126,32 +126,56 @@ function workspaceWritebackPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
-  define: {
-    __AI_TOY_WRITEBACK_TOKEN__: JSON.stringify(DEV_WRITEBACK_TOKEN),
-  },
-  plugins: [react(), workspaceWritebackPlugin()],
-  server: {
-    host: 'localhost',
-    port: 5173,
-    watch: {
-      // 回写 workspace.json 时不要让开发服务器整页刷新
-      ignored: ['**/src/data/workspace.json'],
+/** 构建时生成 robots.txt，并在配置了 VITE_SITE_URL 时生成 sitemap.xml */
+function seoFilesPlugin(siteUrlInput: string): Plugin {
+  const siteUrl = siteUrlInput.trim().replace(/\/+$/, '');
+  return {
+    name: 'ai-toy-seo-files',
+    apply: 'build',
+    generateBundle() {
+      const robots = ['User-agent: *', 'Allow: /'];
+      if (siteUrl) robots.push('', `Sitemap: ${siteUrl}/sitemap.xml`);
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots.join('\n')}\n` });
+      if (siteUrl) {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${siteUrl}/</loc><changefreq>weekly</changefreq></url>\n</urlset>\n`,
+        });
+      }
     },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          const normalized = id.replace(/\\/g, '/');
-          if (normalized.includes('/recharts/')) return 'charts';
-          if (normalized.includes('/@dnd-kit/')) return 'dnd';
-          if (/\/(react|react-dom|scheduler)\//.test(normalized)) return 'react';
-          return undefined;
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  return {
+    base: './',
+    define: {
+      __AI_TOY_WRITEBACK_TOKEN__: JSON.stringify(DEV_WRITEBACK_TOKEN),
+    },
+    plugins: [react(), workspaceWritebackPlugin(), seoFilesPlugin(env.VITE_SITE_URL || '')],
+    server: {
+      host: 'localhost',
+      port: 5173,
+      watch: {
+        // 回写 workspace.json 时不要让开发服务器整页刷新
+        ignored: ['**/src/data/workspace.json'],
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            const normalized = id.replace(/\\/g, '/');
+            if (normalized.includes('/recharts/')) return 'charts';
+            if (normalized.includes('/@dnd-kit/')) return 'dnd';
+            if (/\/(react|react-dom|scheduler)\//.test(normalized)) return 'react';
+            return undefined;
+          },
         },
       },
     },
-  },
+  };
 });

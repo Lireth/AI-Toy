@@ -21,10 +21,25 @@ function RouteFallback() {
 
 function RoutedView() {
   const { route } = useHashRoute();
+  const pages = useAppStore((s) => s.data.pages);
 
   useEffect(() => {
     void useAppStore.getState().syncGlobalStats();
   }, [route.name]);
+
+  useEffect(() => {
+    const baseTitle = 'AI-Toy — 收藏你的数字世界';
+    let title = baseTitle;
+    if (route.name === 'page') {
+      const page = pages.find((p) => p.id === route.pageId);
+      if (page) title = `${page.name} · AI-Toy`;
+    } else if (route.name === 'stats') {
+      title = '访问统计 · AI-Toy';
+    } else if (route.name === 'settings') {
+      title = '外观设置 · AI-Toy';
+    }
+    document.title = title;
+  }, [route, pages]);
 
   let content: ReactNode;
   switch (route.name) {
