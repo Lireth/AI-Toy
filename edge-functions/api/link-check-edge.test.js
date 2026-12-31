@@ -98,7 +98,17 @@ describe('链接健康巡检边缘接口', () => {
   it('拒绝非法/内网目标，并将上游网络异常转换为 CHECK_FAILED', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    for (const raw of ['', 'localhost:3000', 'http://127.0.0.1/', 'https://192.168.1.2/']) {
+    for (const raw of [
+      '',
+      'localhost:3000',
+      'http://127.0.0.1/',
+      'https://192.168.1.2/',
+      'http://localhost./',
+      'http://[::ffff:127.0.0.1]/',
+      'http://[::ffff:10.0.0.1]/',
+      'http://[fe90::1]/',
+      'http://100.64.0.1/',
+    ]) {
       const response = await onRequest({
         request: get(`/api/link-check?url=${encodeURIComponent(raw)}`),
         env: {},

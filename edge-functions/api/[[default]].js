@@ -370,21 +370,60 @@ function parseHtmlMetadata(html, baseUrl) {
   };
 }
 
+function parseIpv4(host) {
+  const parts = host.split('.');
+  if (parts.length !== 4) return null;
+  const octets = parts.map((part) => (/^\d{1,3}$/.test(part) ? Number(part) : Number.NaN));
+  if (octets.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) return null;
+  return octets;
+}
+
+function isPrivateIpv4(octets) {
+  const [a, b, c] = octets;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function ipv4FromMappedIpv6(rest) {
+  if (rest.includes('.')) return parseIpv4(rest);
+  const groups = rest.split(':');
+  if (groups.length !== 2 || !/^[0-9a-f]{1,4}$/.test(groups[0]) || !/^[0-9a-f]{1,4}$/.test(groups[1])) return null;
+  const hi = Number.parseInt(groups[0], 16);
+  const lo = Number.parseInt(groups[1], 16);
+  return [(hi >> 8) & 255, hi & 255, (lo >> 8) & 255, lo & 255];
+}
+
 function isPrivateHostname(hostname) {
-  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  // 去掉 IPv6 方括号与 FQDN 末尾点，避免 localhost. 之类的写法绕过校验
+  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
   if (!host) return true;
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-    const [a, b] = host.split('.').map(Number);
-    if (a === 0 || a === 10 || a === 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    if (a >= 224) return true;
-    return false;
-  }
+  const ipv4 = parseIpv4(host);
+  if (ipv4) return isPrivateIpv4(ipv4);
   if (host.includes(':')) {
-    return host === '::1' || host === '::' || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80');
+    if (host === '::1' || host === '::') return true;
+    if (host.startsWith('::ffff:')) {
+      const mapped = ipv4FromMappedIpv6(host.slice('::ffff:'.length));
+      return mapped ? isPrivateIpv4(mapped) : true;
+    }
+    if (host.startsWith('64:ff9b:')) return true;
+    const firstGroup = host.split(':')[0];
+    if (!firstGroup) return true;
+    const leading = Number.parseInt(firstGroup, 16);
+    if (!Number.isFinite(leading)) return true;
+    if ((leading & 0xfe00) === 0xfc00) return true;
+    if ((leading & 0xffc0) === 0xfe80) return true;
+    if ((leading & 0xff00) === 0xff00) return true;
+    return false;
   }
   return !host.includes('.');
 }

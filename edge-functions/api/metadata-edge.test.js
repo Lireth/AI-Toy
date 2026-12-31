@@ -41,7 +41,22 @@ describe('站点元数据与图标代理', () => {
   it('拒绝非法与内网/本机目标地址且不发起请求', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    for (const raw of ['', 'javascript:alert(1)', 'http://127.0.0.1/x', 'localhost:3000', 'https://192.168.1.2', 'https://10.0.0.5']) {
+    for (const raw of [
+      '',
+      'javascript:alert(1)',
+      'http://127.0.0.1/x',
+      'localhost:3000',
+      'https://192.168.1.2',
+      'https://10.0.0.5',
+      'http://localhost./x',
+      'http://foo.localhost./',
+      'http://[::ffff:127.0.0.1]/',
+      'http://[::ffff:192.168.1.1]/',
+      'http://[fe90::1]/',
+      'http://[fc00::1]/',
+      'http://100.64.0.1/',
+      'http://169.254.169.254/latest/meta-data/',
+    ]) {
       const response = await onRequest({
         request: get(`/api/metadata?url=${encodeURIComponent(raw)}`),
         env: {},
@@ -50,6 +65,19 @@ describe('站点元数据与图标代理', () => {
       expect(await response.json()).toEqual({ error: 'INVALID_URL' });
     }
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('允许访问公网 IPv6 目标地址', async () => {
+    const html = '<html><head><title>IPv6 Site</title></head></html>';
+    const fetchMock = vi.fn(async () => new Response(html, { status: 200, headers: { 'content-type': 'text/html' } }));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await onRequest({
+      request: get(`/api/metadata?url=${encodeURIComponent('https://[2606:4700:4700::1111]/')}`),
+      env: {},
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).title).toBe('IPv6 Site');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('上游非 HTML、失败或网络异常时返回标准化错误', async () => {
@@ -112,6 +140,12 @@ describe('站点元数据与图标代理', () => {
     const invalid = await onRequest({ request: get('/api/favicon?url=localhost%3A3000'), env: {} });
     expect(invalid.status).toBe(400);
     expect(await invalid.json()).toEqual({ error: 'INVALID_URL' });
+    const invalidMapped = await onRequest({
+      request: get(`/api/favicon?url=${encodeURIComponent('http://[::ffff:127.0.0.1]/')}`),
+      env: {},
+    });
+    expect(invalidMapped.status).toBe(400);
+    expect(await invalidMapped.json()).toEqual({ error: 'INVALID_URL' });
     expect(fetchMock).not.toHaveBeenCalled();
 
     const failingFetch = vi.fn(async () => new Response('missing', { status: 404 }));
