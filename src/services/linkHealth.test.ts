@@ -32,6 +32,13 @@ describe('链接健康巡检', () => {
       healthStatusCode: 404,
       healthFinalUrl: '',
     });
+
+    expect(
+      healthFromResult({ ok: false, statusCode: 403, finalUrl: '', checkedAt: 1 }),
+    ).toMatchObject({ healthStatus: 'unknown', healthStatusCode: 403 });
+    expect(
+      healthFromResult({ ok: false, statusCode: 401, finalUrl: '', checkedAt: 1 }),
+    ).toMatchObject({ healthStatus: 'unknown', healthStatusCode: 401 });
   });
 
   it('处理服务端错误与网络异常', async () => {

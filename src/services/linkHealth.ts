@@ -108,12 +108,15 @@ export async function checkWebsitesLinks(
   return summary;
 }
 
+const BLOCKED_STATUS_CODES = new Set([401, 403, 429]);
+
 export function healthFromResult(result: LinkCheckResult): Pick<
   Website,
   'healthStatus' | 'healthStatusCode' | 'healthCheckedAt' | 'healthFinalUrl'
 > {
+  const blocked = !result.ok && result.statusCode !== null && BLOCKED_STATUS_CODES.has(result.statusCode);
   return {
-    healthStatus: result.ok ? 'ok' : 'broken',
+    healthStatus: result.ok ? 'ok' : blocked ? 'unknown' : 'broken',
     healthStatusCode: result.statusCode,
     healthCheckedAt: result.checkedAt,
     healthFinalUrl: result.ok && result.finalUrl ? result.finalUrl : '',
