@@ -520,10 +520,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
     lastGlobalStatsSyncAt = now;
 
     const task = (async () => {
+      let succeeded = false;
       try {
         await flushPendingVisits();
         const snapshot = await fetchGlobalStats();
         if (!snapshot) return;
+        succeeded = true;
         set(({ data }) => {
           const websites = data.websites.map((w) => {
             const remote = snapshot.websites[w.id];
@@ -561,7 +563,10 @@ export const useAppStore = create<AppStore>()((set, get) => ({
             },
           };
         });
+      } catch (error) {
+        console.warn('[AI-Toy] 同步全局访问统计失败，稍后重试', error);
       } finally {
+        if (!succeeded) lastGlobalStatsSyncAt = 0;
         globalStatsSyncTask = null;
       }
     })();

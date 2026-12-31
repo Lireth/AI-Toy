@@ -53,4 +53,27 @@ describe('部署版访问上报 ID', () => {
     const localRecord = useAppStore.getState().data.visitRecords.at(-1);
     expect(localRecord?.id).toMatch(/^visit_\d+$/);
   });
+
+  it('全局统计拉取失败后重置冷却，下一次同步会立即重试', async () => {
+    vi.stubEnv('DEV', false);
+    vi.stubEnv('VITE_STATS_API_URL', 'https://stats.example.com/api');
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ websites: {}, records: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    vi.resetModules();
+
+    const { useAppStore } = await import('./useAppStore');
+    await useAppStore.getState().syncGlobalStats();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await useAppStore.getState().syncGlobalStats();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
