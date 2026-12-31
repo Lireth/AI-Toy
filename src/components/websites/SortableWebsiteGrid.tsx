@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Website } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
@@ -51,8 +50,6 @@ interface SortableWebsiteGridProps {
   showCategory?: boolean;
   compact?: boolean;
   enabled?: boolean;
-  categoryId?: string;
-  onReorder?: (orderedIds: string[]) => void;
   minCardWidth?: string;
   emptyState?: ReactNode;
   selectable?: boolean;
@@ -65,8 +62,6 @@ export function SortableWebsiteGrid({
   showCategory = false,
   compact = false,
   enabled = true,
-  categoryId,
-  onReorder,
   minCardWidth = '230px',
   emptyState,
   selectable = false,
@@ -74,23 +69,10 @@ export function SortableWebsiteGrid({
   onToggleSelect,
 }: SortableWebsiteGridProps) {
   const pages = useAppStore((s) => s.data.pages);
-  const reorderWebsites = useAppStore((s) => s.reorderWebsites);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const ids = websites.map((w) => w.id);
   const sortable = IS_LOCAL_DEV && enabled;
 
   if (!websites.length) return <>{emptyState}</>;
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIndex = ids.indexOf(String(active.id));
-    const newIndex = ids.indexOf(String(over.id));
-    if (oldIndex < 0 || newIndex < 0) return;
-    const next = arrayMove(ids, oldIndex, newIndex);
-    if (onReorder) onReorder(next);
-    else reorderWebsites(next, categoryId);
-  };
 
   const grid = (
     <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}), 1fr))` }}>
@@ -130,10 +112,8 @@ export function SortableWebsiteGrid({
   if (!sortable) return grid;
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={ids} strategy={rectSortingStrategy}>
-        {grid}
-      </SortableContext>
-    </DndContext>
+    <SortableContext items={ids} strategy={rectSortingStrategy}>
+      {grid}
+    </SortableContext>
   );
 }

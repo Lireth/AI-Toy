@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { DraggableAttributes } from '@dnd-kit/core';
+import { useDroppable, type DraggableAttributes } from '@dnd-kit/core';
 import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import { ChevronDown, Edit3, FolderOpen, GripVertical, Plus, Trash2 } from 'lucide-react';
 import type { Category, Website } from '../../types';
@@ -43,12 +43,24 @@ export function CategorySection({
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const openCategoryModal = useUiStore((s) => s.openCategoryModal);
   const [expanded, setExpanded] = useState(true);
+  const { setNodeRef: setDropRef, isOver } = useDroppable({
+    id: `drop-cat-${category.id}`,
+    disabled: !websiteDragEnabled,
+  });
+  const setSectionRef = (node: HTMLElement | null) => {
+    innerRef?.(node);
+    setDropRef(node);
+  };
 
   return (
     <section
-      ref={innerRef}
+      ref={setSectionRef}
       style={dragStyle}
-      className={cn('nb-card overflow-visible transition-shadow', isDragging && 'z-30 rotate-[0.6deg] opacity-95 shadow-hard-lg')}
+      className={cn(
+        'nb-card overflow-visible transition-shadow',
+        isDragging && 'z-30 rotate-[0.6deg] opacity-95 shadow-hard-lg',
+        isOver && !isDragging && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-page)]',
+      )}
     >
       <div className="flex flex-wrap items-center gap-3 rounded-t-2xl border-b-2 border-line bg-surface px-4 py-3.5 sm:px-5">
         {categoryDragEnabled && dragListeners && (
@@ -106,7 +118,6 @@ export function CategorySection({
         <div className="p-4 sm:p-5">
           <SortableWebsiteGrid
             websites={websites}
-            categoryId={category.id}
             enabled={websiteDragEnabled}
             selectable={selectable}
             selectedIds={selectedIds}

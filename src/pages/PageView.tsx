@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { DndContext, PointerSensor, closestCenter, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, Edit3, FolderPlus, LayoutList, Plus, Search, Trash2, X } from 'lucide-react';
@@ -66,6 +66,7 @@ export function PageView({ pageId }: { pageId: string }) {
   const allWebsites = useAppStore((s) => s.data.websites);
   const deletePage = useAppStore((s) => s.deletePage);
   const reorderCategories = useAppStore((s) => s.reorderCategories);
+  const reorderWebsites = useAppStore((s) => s.reorderWebsites);
   const batchDeleteWebsites = useAppStore((s) => s.batchDeleteWebsites);
   const batchMoveWebsites = useAppStore((s) => s.batchMoveWebsites);
   const openPageModal = useUiStore((s) => s.openPageModal);
@@ -117,6 +118,7 @@ export function PageView({ pageId }: { pageId: string }) {
   const pageWebsites = useMemo(() => allWebsites.filter((w) => w.pageId === pageId), [allWebsites, pageId]);
   const pageCatsIds = useMemo(() => pageCategories.map((c) => c.id), [pageCategories]);
   const categoryById = useMemo(() => new Map(allCategories.map((category) => [category.id, category])), [allCategories]);
+  const websiteById = useMemo(() => new Map(allWebsites.map((website) => [website.id, website])), [allWebsites]);
   const websitesByCategory = useMemo(() => {
     const map = new Map<string, Website[]>();
     for (const website of pageWebsites) {
@@ -253,11 +255,60 @@ export function PageView({ pageId }: { pageId: string }) {
   const onCategoryDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const oldIndex = pageCatsIds.indexOf(String(active.id));
-    const newIndex = pageCatsIds.indexOf(String(over.id));
-    if (oldIndex < 0 || newIndex < 0) return;
-    reorderCategories(page.id, arrayMove(pageCatsIds, oldIndex, newIndex));
-    toast('分类顺序已保存');
+    const activeId = String(active.id);
+    const overId = String(over.id);
+    if (pageCatsIds.includes(activeId)) {
+      const oldIndex = pageCatsIds.indexOf(activeId);
+      const newIndex = pageCatsIds.indexOf(overId);
+      if (oldIndex < 0 || newIndex < 0) return;
+      reorderCategories(page.id, arrayMove(pageCatsIds, oldIndex, newIndex));
+      toast('分类顺序已保存');
+      return;
+    }
+    const activeWebsite = websiteById.get(activeId);
+    if (!activeWebsite) return;
+    let targetCategoryId: string | undefined;
+    let overWebsiteId: string | undefined;
+    if (overId.startsWith('drop-cat-')) {
+      targetCategoryId = overId.slice('drop-cat-'.length);
+    } else {
+      const overWebsite = websiteById.get(overId);
+      if (!overWebsite) return;
+      targetCategoryId = overWebsite.categoryId;
+      overWebsiteId = overWebsite.id;
+    }
+    if (!targetCategoryId || !categoryById.has(targetCategoryId)) return;
+    if (activeWebsite.categoryId !== targetCategoryId) {
+      const result = batchMoveWebsites([activeId], targetCategoryId);
+      if (result.moved > 0) {
+        notifyWithUndo(
+          `已移动到「${categoryById.get(targetCategoryId)?.name || '目标分类'}」`,
+          result.snapshotId,
+        );
+      }
+      return;
+    }
+    if (!overWebsiteId) return;
+    const orderedIds = getCategoryWebsites(targetCategoryId).map((website) => website.id);
+    const oldIndex = orderedIds.indexOf(activeId);
+    const newIndex = orderedIds.indexOf(overWebsiteId);
+    if (oldIndex < 0 || newIndex < 0 || oldIndex === newIndex) return;
+    reorderWebsites(arrayMove(orderedIds, oldIndex, newIndex), targetCategoryId);
+    toast('网站顺序已保存');
+  };
+
+  const collisionDetection: CollisionDetection = (args) => {
+    const activeId = String(args.active.id);
+    const draggingCategory = pageCatsIds.includes(activeId);
+    const activeWebsite = draggingCategory ? undefined : websiteById.get(activeId);
+    const droppableContainers = args.droppableContainers.filter((container) => {
+      const id = String(container.id);
+      if (draggingCategory) return pageCatsIds.includes(id);
+      // 同分类内拖拽只与卡片碰撞以保持排序；跨分类时允许落到其他分类容器
+      if (activeWebsite && id === `drop-cat-${activeWebsite.categoryId}`) return false;
+      return !pageCatsIds.includes(id);
+    });
+    return closestCenter({ ...args, droppableContainers });
   };
 
   const handleAddCategory = () => {
@@ -461,7 +512,7 @@ export function PageView({ pageId }: { pageId: string }) {
           }
         />
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onCategoryDragEnd}>
+        <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragEnd={onCategoryDragEnd}>
           <SortableContext items={pageCatsIds} strategy={verticalListSortingStrategy}>
             <div className="space-y-6">
               {visibleCategories.map((cat) => (
