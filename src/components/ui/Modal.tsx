@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn, getContrastText } from '../../utils';
+import { isTopModal, pushModal, removeModal } from './modalStack';
 
 interface ModalProps {
   open: boolean;
@@ -36,6 +37,8 @@ function getFocusableElements(panel: HTMLElement | null): HTMLElement[] {
 
 export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, maxWidth = 'max-w-xl', children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const modalIdRef = useRef<symbol | null>(null);
+  if (modalIdRef.current === null) modalIdRef.current = Symbol('modal');
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const titleId = useId();
@@ -44,9 +47,9 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
 
   useEffect(() => {
     if (!open) return;
-    const previousOverflow = document.body.style.overflow;
+    const modalId = modalIdRef.current!;
+    pushModal(modalId);
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
     const timer = window.setTimeout(() => {
       const autofocus = panelRef.current?.querySelector<HTMLElement>('[data-autofocus]');
       const firstInput = panelRef.current?.querySelector<HTMLElement>(
@@ -56,6 +59,7 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
     }, 30);
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!isTopModal(modalId)) return;
       if (e.key === 'Tab') {
         const focusable = getFocusableElements(panelRef.current);
         if (!focusable.length) {
@@ -82,8 +86,8 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
     window.addEventListener('keydown', onKeyDown);
     return () => {
       window.clearTimeout(timer);
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      removeModal(modalId);
       if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
   }, [open]);
