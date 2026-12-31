@@ -85,4 +85,16 @@ describe('全局访问统计上报与重试队列', () => {
     expect(JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body))).toEqual(legacyV1);
     expect(JSON.parse(localStorage.getItem(PENDING_KEY) || '[]')).toEqual([legacyV1]);
   });
+
+  it('上报记录 ID 全局唯一，不会与本地顺序 ID 相同', async () => {
+    const statsApi = await loadStatsApi();
+    const base = { id: 'visit_004', websiteId: 'web_001', visitedAt: 1700000000000 };
+    const first = statsApi.toReportVisitRecord(base);
+    const second = statsApi.toReportVisitRecord(base);
+    expect(first.id).not.toBe('visit_004');
+    expect(first.id).toMatch(/^visit_web_001_1700000000000_[a-z0-9]+$/);
+    expect(first.id).not.toBe(second.id);
+    expect(first.websiteId).toBe(base.websiteId);
+    expect(first.visitedAt).toBe(base.visitedAt);
+  });
 });

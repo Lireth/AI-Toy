@@ -15,7 +15,7 @@ import type {
 import { COLOR_PRESETS, DATA_VERSION, IS_LOCAL_DEV, MAX_VISIT_RECORDS } from '../constants';
 import { createInitialData } from '../services/seed';
 import { flushDevWorkspaceWriteback, loadAppData, saveAppData, validateAppData } from '../services/storage';
-import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit } from '../services/statsApi';
+import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit, toReportVisitRecord } from '../services/statsApi';
 import { addSnapshot, createSnapshotRecord, loadSnapshots, type SnapshotReason, type SnapshotRecord } from '../services/snapshots';
 import { getImportUrlKey } from '../services/bookmarkImport';
 import { extractVisitorPreferencePatch, saveVisitorPreferences } from '../services/preferences';
@@ -488,7 +488,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       },
     }));
     if (!isGlobalStatsEnabled) return;
-    void reportVisit(record).then((stat) => {
+    void reportVisit(toReportVisitRecord(record)).then((stat) => {
       if (!stat) return;
       set(({ data }) => ({
         data: {

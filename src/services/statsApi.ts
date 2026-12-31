@@ -30,6 +30,20 @@ const PENDING_STORAGE_KEY = 'ai-toy:stats-pending:v1';
 const MAX_PENDING_VISITS = 100;
 const REPORT_TIMEOUT_MS = 8000;
 
+/**
+ * 生成全局唯一的上报记录 ID。
+ * 本地访问记录使用顺序 ID（visit_001…），不同访客会生成相同序号；
+ * 上报到全局统计时必须使用包含站点、时间与随机后缀的唯一 ID，避免边缘函数按 ID 幂等去重时互相覆盖。
+ */
+export function createReportVisitId(record: Pick<VisitRecord, 'websiteId' | 'visitedAt'>): string {
+  const suffix = Math.random().toString(36).slice(2, 10).padEnd(6, '0');
+  return `visit_${record.websiteId}_${record.visitedAt}_${suffix}`;
+}
+
+export function toReportVisitRecord(record: VisitRecord): VisitRecord {
+  return { ...record, id: createReportVisitId(record) };
+}
+
 export interface GlobalWebsiteStat {
   visitCount: number;
   lastVisitedAt: number | null;
