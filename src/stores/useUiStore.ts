@@ -5,6 +5,8 @@ interface WebsiteModalOptions {
   websiteId?: string;
   defaultPageId?: string;
   defaultCategoryId?: string;
+  initialUrl?: string;
+  initialName?: string;
 }
 
 interface PageModalOptions {

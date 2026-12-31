@@ -178,6 +178,8 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           websiteId={websiteModal.websiteId}
           defaultPageId={websiteModal.defaultPageId}
           defaultCategoryId={websiteModal.defaultCategoryId}
+          initialUrl={websiteModal.initialUrl}
+          initialName={websiteModal.initialName}
           onClose={() => useUiStore.getState().closeWebsiteModal()}
         />
       )}

@@ -21,7 +21,7 @@ import { useUiStore } from '../../stores/useUiStore';
 import { searchPages, searchWebsites, type PageSearchResult, type SearchResult } from '../../services/search';
 import { ensurePinyin } from '../../services/pinyin';
 import { clearSearchHistory, loadSearchHistory, rememberSearch } from '../../services/searchHistory';
-import { cn, getDomain } from '../../utils';
+import { cn, getDomain, normalizeUrl } from '../../utils';
 import { IS_LOCAL_DEV } from '../../constants';
 
 interface CommandAction {
@@ -457,8 +457,10 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                   type="button"
                   className="nb-btn-accent"
                   onClick={() => {
+                    const q = trimmedQuery;
+                    const asUrl = normalizeUrl(q);
                     onClose();
-                    openWebsiteModal();
+                    openWebsiteModal(asUrl ? { initialUrl: asUrl } : { initialName: q });
                   }}
                 >
                   + 添加「{query.slice(0, 20)}」

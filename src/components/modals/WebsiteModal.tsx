@@ -13,10 +13,12 @@ interface WebsiteModalProps {
   websiteId?: string;
   defaultPageId?: string;
   defaultCategoryId?: string;
+  initialUrl?: string;
+  initialName?: string;
   onClose: () => void;
 }
 
-export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onClose }: WebsiteModalProps) {
+export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, initialUrl, initialName, onClose }: WebsiteModalProps) {
   const pages = useAppStore((s) => s.data.pages);
   const categories = useAppStore((s) => s.data.categories);
   const existing = useAppStore((s) => s.data.websites.find((w) => w.id === websiteId));
@@ -28,8 +30,8 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
   const sortedPages = useMemo(() => [...pages].sort((a, b) => a.order - b.order), [pages]);
   const initialPageId = existing?.pageId || defaultPageId || sortedPages[0]?.id || '';
 
-  const [url, setUrl] = useState(existing?.url || '');
-  const [name, setName] = useState(existing?.name || '');
+  const [url, setUrl] = useState(existing?.url || initialUrl || '');
+  const [name, setName] = useState(existing?.name || initialName || '');
   const [description, setDescription] = useState(existing?.description || '');
   const [icon, setIcon] = useState(existing?.icon || '');
   const [pageId, setPageId] = useState(initialPageId);
@@ -46,7 +48,11 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
   const [partialMeta, setPartialMeta] = useState(false);
   const [error, setError] = useState('');
 
-  const manualFields = useRef({ name: Boolean(existing), description: Boolean(existing), icon: Boolean(existing) });
+  const manualFields = useRef({
+    name: Boolean(existing) || Boolean(initialName),
+    description: Boolean(existing),
+    icon: Boolean(existing),
+  });
   const requestSeq = useRef(0);
   const pageCategories = useMemo(
     () => categories.filter((c) => c.pageId === pageId).sort((a, b) => a.order - b.order),
