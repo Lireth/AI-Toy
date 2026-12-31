@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -55,17 +55,20 @@ export function StatsPage() {
   const [range, setRange] = useState<7 | 14 | 30 | 90>(7);
   const [filterPageId, setFilterPageId] = useState('all');
   const [filterCategoryId, setFilterCategoryId] = useState('all');
+  const [filterWebsiteId, setFilterWebsiteId] = useState('all');
+  const [recordPage, setRecordPage] = useState(1);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const filterActive = filterPageId !== 'all' || filterCategoryId !== 'all';
+  const filterActive = filterPageId !== 'all' || filterCategoryId !== 'all' || filterWebsiteId !== 'all';
   const filteredWebsites = useMemo(() => {
     if (!filterActive) return websites;
     return websites.filter(
       (website) =>
         (filterPageId === 'all' || website.pageId === filterPageId) &&
-        (filterCategoryId === 'all' || website.categoryId === filterCategoryId),
+        (filterCategoryId === 'all' || website.categoryId === filterCategoryId) &&
+        (filterWebsiteId === 'all' || website.id === filterWebsiteId),
     );
-  }, [websites, filterActive, filterPageId, filterCategoryId]);
+  }, [websites, filterActive, filterPageId, filterCategoryId, filterWebsiteId]);
   const filteredRecords = useMemo(() => {
     if (!filterActive) return records;
     const ids = new Set(filteredWebsites.map((website) => website.id));
@@ -94,6 +97,23 @@ export function StatsPage() {
       })),
     ];
   }, [categories, filterPageId, pageNameById]);
+  const websiteFilterOptions = useMemo(() => {
+    const list = websites
+      .filter(
+        (website) =>
+          (filterPageId === 'all' || website.pageId === filterPageId) &&
+          (filterCategoryId === 'all' || website.categoryId === filterCategoryId),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+    return [
+      { value: 'all', label: '全部网站' },
+      ...list.map((website) => ({ value: website.id, label: website.name })),
+    ];
+  }, [websites, filterPageId, filterCategoryId]);
+
+  useEffect(() => {
+    setRecordPage(1);
+  }, [filterPageId, filterCategoryId, filterWebsiteId]);
 
   const stats = useMemo(() => {
     const dayMs = 86_400_000;
@@ -174,15 +194,28 @@ export function StatsPage() {
     const websiteMap = new Map(filteredWebsites.map((website) => [website.id, website]));
     const recentRecords = [...filteredRecords]
       .sort((a, b) => b.visitedAt - a.visitedAt)
-      .slice(0, 12)
       .map((record) => ({ record, website: websiteMap.get(record.websiteId) }))
       .filter(
         (item): item is { record: typeof item.record; website: NonNullable<typeof item.website> } =>
           Boolean(item.website),
       );
 
-    return { todayCount, weekCount, totalVisits, exploredCount, daily, hourCounts, ranking, pageVisits, categoryVisits, recentRecords };
+    let streak = 0;
+    for (let i = daily.length - 1; i >= 0; i -= 1) {
+      if (daily[i].count > 0) streak += 1;
+      else break;
+    }
+
+    return { todayCount, weekCount, totalVisits, exploredCount, daily, hourCounts, ranking, pageVisits, categoryVisits, recentRecords, streak };
   }, [filteredWebsites, pages, categories, filteredRecords, range]);
+
+  const RECORDS_PAGE_SIZE = 10;
+  const totalRecordPages = Math.max(1, Math.ceil(stats.recentRecords.length / RECORDS_PAGE_SIZE));
+  const currentRecordPage = Math.min(recordPage, totalRecordPages);
+  const pagedRecords = stats.recentRecords.slice(
+    (currentRecordPage - 1) * RECORDS_PAGE_SIZE,
+    currentRecordPage * RECORDS_PAGE_SIZE,
+  );
 
   const kpis = [
     { label: '累计访问次数', value: stats.totalVisits, note: '当前筛选范围站点访问总和', color: '#FFE15A', icon: <MousePointerClick className="h-5 w-5" /> },
@@ -287,6 +320,7 @@ export function StatsPage() {
             onChange={(value) => {
               setFilterPageId(value);
               setFilterCategoryId('all');
+              setFilterWebsiteId('all');
             }}
             options={pageFilterOptions}
           />
@@ -296,8 +330,20 @@ export function StatsPage() {
             size="sm"
             ariaLabel="按二级分类筛选"
             value={filterCategoryId}
-            onChange={setFilterCategoryId}
+            onChange={(value) => {
+              setFilterCategoryId(value);
+              setFilterWebsiteId('all');
+            }}
             options={categoryFilterOptions}
+          />
+        </div>
+        <div className="w-52">
+          <NbSelect
+            size="sm"
+            ariaLabel="按网站筛选"
+            value={filterWebsiteId}
+            onChange={setFilterWebsiteId}
+            options={websiteFilterOptions}
           />
         </div>
         {filterActive && (
@@ -307,6 +353,7 @@ export function StatsPage() {
             onClick={() => {
               setFilterPageId('all');
               setFilterCategoryId('all');
+              setFilterWebsiteId('all');
             }}
           >
             清除筛选
@@ -456,6 +503,40 @@ export function StatsPage() {
         </div>
       </div>
 
+      {/* 访问热力图 */}
+      <div className="nb-card p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-lg font-black text-ink">访问热力图</h3>
+            <p className="text-xs text-muted">近 {range} 天每日访问次数 · 连续访问 {stats.streak} 天</p>
+          </div>
+          <span className="font-mono text-[11px] font-bold text-muted">HEATMAP · {range} DAYS</span>
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(26px,1fr))] gap-1.5">
+          {stats.daily.map((day) => {
+            const count = day.count;
+            const levelClass =
+              count === 0
+                ? 'bg-surfaceAlt border-line/40'
+                : count <= 1
+                  ? 'bg-[#A8DDB5] border-line'
+                  : count <= 3
+                    ? 'bg-[#7DD3FC] border-line'
+                    : count <= 6
+                      ? 'bg-[#5478F5] border-line'
+                      : 'bg-[#FF746C] border-line';
+            return (
+              <div
+                key={day.key}
+                title={`${day.fullLabel}：访问 ${count} 次`}
+                aria-label={`${day.fullLabel}：访问 ${count} 次`}
+                className={cn('aspect-square rounded-md border-2 transition-colors', levelClass)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 排行榜 */}
         <div className="nb-card p-5 sm:p-6">
@@ -524,30 +605,53 @@ export function StatsPage() {
           </div>
           <span className="font-mono text-xs font-bold text-muted">{filteredRecords.length} RECORDS</span>
         </div>
-        {stats.recentRecords.length ? (
-          <div className="divide-y divide-line/15">
-            {stats.recentRecords.map(({ record, website }) => (
-              <a
-                key={record.id}
-                href={website.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => recordVisit(website.id)}
-                onAuxClick={(event) => {
-                  if (event.button === 1) recordVisit(website.id);
-                }}
-                className="flex items-center gap-3 px-5 py-3 transition hover:bg-surfaceAlt"
-              >
-                <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-black text-ink">{website.name}</p>
-                  <p className="font-mono text-[11px] text-muted">{getDomain(website.url)}</p>
-                </div>
-                <span className="font-mono text-xs font-bold text-muted">{formatTime(record.visitedAt)}</span>
-                <ArrowUpRight className="h-4 w-4 text-muted" />
-              </a>
-            ))}
-          </div>
+        {pagedRecords.length ? (
+          <>
+            <div className="divide-y divide-line/15">
+              {pagedRecords.map(({ record, website }) => (
+                <a
+                  key={record.id}
+                  href={website.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => recordVisit(website.id)}
+                  onAuxClick={(event) => {
+                    if (event.button === 1) recordVisit(website.id);
+                  }}
+                  className="flex items-center gap-3 px-5 py-3 transition hover:bg-surfaceAlt"
+                >
+                  <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-black text-ink">{website.name}</p>
+                    <p className="font-mono text-[11px] text-muted">{getDomain(website.url)}</p>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-muted">{formatTime(record.visitedAt)}</span>
+                  <ArrowUpRight className="h-4 w-4 text-muted" />
+                </a>
+              ))}
+            </div>
+            {totalRecordPages > 1 && (
+              <div className="flex items-center justify-between border-t-2 border-line/15 px-5 py-3 text-xs font-bold text-muted">
+                <button
+                  type="button"
+                  className="nb-btn px-2.5 py-1 text-xs"
+                  disabled={currentRecordPage <= 1}
+                  onClick={() => setRecordPage((page) => Math.max(1, page - 1))}
+                >
+                  上一页
+                </button>
+                <span className="font-mono">第 {currentRecordPage} / {totalRecordPages} 页</span>
+                <button
+                  type="button"
+                  className="nb-btn px-2.5 py-1 text-xs"
+                  disabled={currentRecordPage >= totalRecordPages}
+                  onClick={() => setRecordPage((page) => Math.min(totalRecordPages, page + 1))}
+                >
+                  下一页
+                </button>
+              </div>
+            )}
+          </>
         ) : (
           <div className="p-5"><EmptyState compact title="暂无访问记录" description="每次通过 AI-Toy 打开网站都会留下一条时间记录。" /></div>
         )}
