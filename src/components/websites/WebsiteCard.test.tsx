@@ -1,0 +1,32 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { ToastProvider } from '../ui/Toast';
+import { WebsiteCard } from './WebsiteCard';
+import { useAppStore } from '../../stores/useAppStore';
+import { createInitialData } from '../../services/seed';
+
+beforeEach(() => {
+  useAppStore.getState().importData(createInitialData(true));
+});
+
+afterEach(cleanup);
+
+describe('WebsiteCard 交互', () => {
+  it('通过更多操作菜单收藏与置顶网站', () => {
+    const website = useAppStore.getState().data.websites[0];
+    render(
+      <ToastProvider>
+        <WebsiteCard website={website} />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: `更多操作：${website.name}` }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /收藏网站/ }));
+    expect(useAppStore.getState().data.websites.find((w) => w.id === website.id)?.favorite).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: `更多操作：${website.name}` }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /置顶网站/ }));
+    expect(useAppStore.getState().data.websites.find((w) => w.id === website.id)?.pinned).toBe(true);
+  });
+});
