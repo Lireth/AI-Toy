@@ -124,7 +124,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
         <Topbar route={route} />
 
         {(storageWarning || recoveredFromError) && (
-          <div className="mx-4 mt-4 rounded-xl border-2 border-[#171717] bg-coral/30 px-4 py-2.5 text-xs font-bold text-ink sm:mx-6 lg:mx-8">
+          <div className="mx-4 mt-4 rounded-xl border-2 border-line bg-coral/30 px-4 py-2.5 text-xs font-bold text-ink sm:mx-6 lg:mx-8">
             {storageWarning || '检测到本地数据曾损坏，已自动备份原始内容并恢复初始数据。'}
           </div>
         )}

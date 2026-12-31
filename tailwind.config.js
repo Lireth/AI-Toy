@@ -18,10 +18,10 @@ export default {
         lemon: '#FFE15A',
       },
       boxShadow: {
-        hard: '4px 4px 0px var(--border-color)',
-        'hard-sm': '2px 2px 0px var(--border-color)',
-        'hard-lg': '6px 6px 0px var(--border-color)',
-        'hard-hover': '6px 6px 0px var(--border-color)',
+        hard: '4px 4px 0px var(--shadow-color)',
+        'hard-sm': '2px 2px 0px var(--shadow-color)',
+        'hard-lg': '6px 6px 0px var(--shadow-color)',
+        'hard-hover': '6px 6px 0px var(--shadow-color)',
       },
       spacing: {
         '4.5': '1.125rem',

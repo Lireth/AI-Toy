@@ -226,9 +226,9 @@ export function SettingsPage() {
               role="switch"
               aria-checked={settings.sidebarCollapsed}
               onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
-              className={cn('flex h-8 w-14 items-center rounded-full border-2 border-[#171717] p-1 transition', settings.sidebarCollapsed ? 'bg-lemon' : 'bg-surface')}
+              className={cn('flex h-8 w-14 items-center rounded-full border-2 border-line p-1 transition', settings.sidebarCollapsed ? 'bg-lemon' : 'bg-surface')}
             >
-              <span className={cn('h-5 w-5 rounded-full border-2 border-[#171717] bg-white transition-transform', settings.sidebarCollapsed && 'translate-x-6')} />
+              <span className={cn('h-5 w-5 rounded-full border-2 border-line bg-white transition-transform', settings.sidebarCollapsed && 'translate-x-6')} />
             </button>
           </div>
 

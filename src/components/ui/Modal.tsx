@@ -101,7 +101,7 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
       <div
         ref={panelRef}
         className={cn(
-          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#171717] bg-surface text-ink shadow-[8px_8px_0_#171717] animate-pop-in',
+          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border-2 border-line bg-surface text-ink shadow-hard-lg animate-pop-in',
           maxWidth,
         )}
       >

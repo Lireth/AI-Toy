@@ -33,7 +33,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: Tooltip
   if (!active || !payload?.length) return null;
   const item = payload[0];
   return (
-    <div className="rounded-xl border-2 border-[#171717] bg-white px-3 py-2 text-xs text-[#171717] shadow-[3px_3px_0_#171717]">
+    <div className="rounded-xl border-2 border-line bg-surface px-3 py-2 text-xs text-ink shadow-hard-sm">
       <p className="font-bold">{item.payload?.fullLabel || item.payload?.name || item.payload?.label}</p>
       <p className="mt-0.5 font-mono font-black">访问 {item.value ?? 0} 次</p>
     </div>
@@ -402,7 +402,7 @@ export function StatsPage() {
               <div className="mt-2 h-[190px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={stats.pageVisits} dataKey="count" nameKey="name" innerRadius={52} outerRadius={80} startAngle={90} endAngle={450} stroke="#171717" strokeWidth={2} paddingAngle={3}>
+                    <Pie data={stats.pageVisits} dataKey="count" nameKey="name" innerRadius={52} outerRadius={80} startAngle={90} endAngle={450} stroke="var(--border-color)" strokeWidth={2} paddingAngle={3}>
                       {stats.pageVisits.map((item) => <Cell key={item.name} fill={item.color} />)}
                     </Pie>
                     <Tooltip content={<ChartTooltip />} />
@@ -412,7 +412,7 @@ export function StatsPage() {
               <div className="mt-2 space-y-1.5">
                 {stats.pageVisits.map((item) => (
                   <div key={item.name} className="flex items-center justify-between text-xs font-bold">
-                    <span className="flex items-center gap-2 text-ink"><span className="h-3 w-3 rounded-sm border border-[#171717]" style={{ backgroundColor: item.color }} />{item.name}</span>
+                    <span className="flex items-center gap-2 text-ink"><span className="h-3 w-3 rounded-sm border border-line" style={{ backgroundColor: item.color }} />{item.name}</span>
                     <span className="font-mono text-muted">{item.count}</span>
                   </div>
                 ))}
@@ -444,7 +444,7 @@ export function StatsPage() {
                 <div
                   className={cn(
                     'w-full rounded-t border-2 transition-all',
-                    count > 0 ? 'border-[#171717] bg-[#5478F5]' : 'border-line/50 bg-surfaceAlt',
+                    count > 0 ? 'border-line bg-[#5478F5]' : 'border-line/50 bg-surfaceAlt',
                   )}
                   style={{
                     height: count > 0 ? `${Math.max(8, (count / maxHourCount) * 100)}%` : '4px',

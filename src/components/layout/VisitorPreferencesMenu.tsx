@@ -88,13 +88,13 @@ export function VisitorPreferencesMenu() {
               aria-label="切换折叠侧边栏"
               onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
               className={cn(
-                'flex h-6 w-11 items-center rounded-full border-2 border-[#171717] p-0.5 transition',
+                'flex h-6 w-11 items-center rounded-full border-2 border-line p-0.5 transition',
                 settings.sidebarCollapsed ? 'bg-lemon' : 'bg-surface',
               )}
             >
               <span
                 className={cn(
-                  'h-4 w-4 rounded-full border-2 border-[#171717] bg-white transition-transform',
+                  'h-4 w-4 rounded-full border-2 border-line bg-white transition-transform',
                   settings.sidebarCollapsed && 'translate-x-5',
                 )}
               />

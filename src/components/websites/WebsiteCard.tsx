@@ -125,7 +125,7 @@ export function WebsiteCard({
               onToggleSelect?.();
             }}
             className={cn(
-              'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-md border-2 border-[#171717] transition',
+              'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-md border-2 border-line transition',
               selected ? 'bg-[#5478F5] text-white' : 'bg-surface text-transparent hover:bg-surfaceAlt',
             )}
             aria-pressed={selected}

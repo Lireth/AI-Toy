@@ -343,7 +343,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
           </div>
         )}
 
-        {error && <p className="rounded-lg border-2 border-[#171717] bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
+        {error && <p className="rounded-lg border-2 border-line bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
       </div>
     </Modal>
   );

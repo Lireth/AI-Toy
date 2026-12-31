@@ -428,7 +428,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        {error && <p className="rounded-lg border-2 border-[#171717] bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
+        {error && <p className="rounded-lg border-2 border-line bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
 
         <p className="text-[11px] leading-relaxed text-muted">
           导入前会自动创建历史快照，导入后可在提示中点击“撤销”回滚；已存在的网站 URL（忽略协议、www、末尾斜杠与 # 锚点）以及批次内重复项会自动跳过。

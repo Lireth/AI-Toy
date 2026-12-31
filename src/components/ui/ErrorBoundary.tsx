@@ -68,11 +68,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
         return this.props.fallback(error, this.reset);
       }
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#F7F3E8] p-6 text-[#171717]">
-          <div className="max-w-md rounded-2xl border-2 border-[#171717] bg-white p-7 text-center shadow-[6px_6px_0_#171717]">
+        <div className="flex min-h-screen items-center justify-center bg-paper p-6 text-ink">
+          <div className="max-w-md rounded-2xl border-2 border-line bg-surface p-7 text-center shadow-hard-lg">
             <p className="font-mono text-xs font-bold">AI-TOY · SAFE MODE</p>
             <h1 className="mt-2 text-2xl font-black">页面遇到了一点小意外</h1>
-            <p className="mt-2 text-sm text-[#625E54]">你的数据已持久化保存在浏览器 LocalStorage 中。可以先下载一份原始备份，然后重新加载页面。</p>
+            <p className="mt-2 text-sm text-muted">你的数据已持久化保存在浏览器 LocalStorage 中。可以先下载一份原始备份，然后重新加载页面。</p>
             <p className="sr-only">{error.message}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button type="button" onClick={this.downloadRawBackup} className="nb-btn text-xs"><Download className="h-4 w-4" />下载原始数据</button>
