@@ -5,6 +5,13 @@ export interface VisitorPreferences {
   theme?: ThemeMode;
   density?: DensityMode;
   sidebarCollapsed?: boolean;
+  accentColor?: string;
+}
+
+const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function isValidAccentColor(value: unknown): value is string {
+  return typeof value === 'string' && HEX_COLOR_PATTERN.test(value);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -13,9 +20,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function sanitizePreferences(value: Record<string, unknown>): VisitorPreferences {
   const preferences: VisitorPreferences = {};
-  if (value.theme === 'light' || value.theme === 'dark') preferences.theme = value.theme;
+  if (value.theme === 'light' || value.theme === 'dark' || value.theme === 'system') preferences.theme = value.theme;
   if (value.density === 'comfortable' || value.density === 'compact') preferences.density = value.density;
   if (typeof value.sidebarCollapsed === 'boolean') preferences.sidebarCollapsed = value.sidebarCollapsed;
+  if (isValidAccentColor(value.accentColor)) preferences.accentColor = value.accentColor;
   return preferences;
 }
 
@@ -67,14 +75,27 @@ export function getSystemTheme(): ThemeMode {
   return 'light';
 }
 
+export function resolveTheme(theme: ThemeMode, systemTheme: ThemeMode = getSystemTheme()): 'light' | 'dark' {
+  if (theme === 'system') return systemTheme === 'dark' ? 'dark' : 'light';
+  return theme === 'dark' ? 'dark' : 'light';
+}
+
 export function resolveVisitorSettings(
   base: UserSettings,
   preferences: VisitorPreferences,
   systemTheme: ThemeMode,
 ): UserSettings {
+  const themePreference = preferences.theme;
+  const theme =
+    !themePreference || themePreference === 'system'
+      ? systemTheme === 'dark'
+        ? 'dark'
+        : 'light'
+      : themePreference;
   return {
     ...base,
-    theme: preferences.theme ?? systemTheme,
+    theme,
+    accentColor: preferences.accentColor ?? base.accentColor,
     density: preferences.density ?? base.density,
     sidebarCollapsed:
       typeof preferences.sidebarCollapsed === 'boolean'
@@ -93,8 +114,9 @@ export function applyVisitorPreferences(data: AppData): AppData {
 
 export function extractVisitorPreferencePatch(patch: Partial<UserSettings>): VisitorPreferences {
   const preferences: VisitorPreferences = {};
-  if (patch.theme === 'light' || patch.theme === 'dark') preferences.theme = patch.theme;
+  if (patch.theme === 'light' || patch.theme === 'dark' || patch.theme === 'system') preferences.theme = patch.theme;
   if (patch.density === 'comfortable' || patch.density === 'compact') preferences.density = patch.density;
   if (typeof patch.sidebarCollapsed === 'boolean') preferences.sidebarCollapsed = patch.sidebarCollapsed;
+  if (isValidAccentColor(patch.accentColor)) preferences.accentColor = patch.accentColor;
   return preferences;
 }

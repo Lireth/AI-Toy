@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useClickOutside } from '../../hooks/useClickOutside';
+import { COLOR_PRESETS } from '../../constants';
 import { cn } from '../../utils';
 
 /** 只读部署版访客的本地展示偏好菜单：仅影响当前浏览器，不改写共享快照 */
@@ -35,8 +36,8 @@ export function VisitorPreferencesMenu() {
 
           <div className="mt-3">
             <p className="nb-label">主题模式</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(['light', 'dark'] as const).map((mode) => (
+            <div className="grid grid-cols-3 gap-2">
+              {(['light', 'dark', 'system'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
@@ -48,8 +49,33 @@ export function VisitorPreferencesMenu() {
                       : 'bg-surface text-ink hover:bg-surfaceAlt',
                   )}
                 >
-                  {mode === 'light' ? '浅色' : '深色'}
+                  {mode === 'light' ? '浅色' : mode === 'dark' ? '深色' : '系统'}
                   {settings.theme === mode && <Check className="h-3.5 w-3.5" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <p className="nb-label">强调色</p>
+            <div className="flex flex-wrap gap-1.5">
+              {COLOR_PRESETS.map((preset) => (
+                <button
+                  key={preset.value}
+                  type="button"
+                  title={preset.name}
+                  aria-label={`使用${preset.name}强调色`}
+                  onClick={() => updateSettings({ accentColor: preset.value })}
+                  className={cn(
+                    'flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#171717] transition',
+                    settings.accentColor.toLowerCase() === preset.value.toLowerCase() &&
+                      'ring-2 ring-[#5478F5] ring-offset-1 ring-offset-[var(--bg-card)]',
+                  )}
+                  style={{ backgroundColor: preset.value }}
+                >
+                  {settings.accentColor.toLowerCase() === preset.value.toLowerCase() && (
+                    <Check className="h-3.5 w-3.5 text-[#171717] stroke-[3]" />
+                  )}
                 </button>
               ))}
             </div>

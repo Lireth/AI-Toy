@@ -12,6 +12,7 @@ import {
   HardDrive,
   History,
   ImageUp,
+  Monitor,
   Moon,
   Palette,
   RefreshCw,
@@ -208,10 +209,11 @@ export function SettingsPage() {
           <div>
             <h3 className="flex items-center gap-2 text-lg font-black text-ink"><Sun className="h-5 w-5" />主题模式</h3>
             <p className="text-xs text-muted">浅色奶油纸面与深海军蓝两套独立配色</p>
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {([
                 { mode: 'light', title: '浅色主题', sub: 'Warm Paper', bg: '#F7F3E8', card: '#FFFFFF', text: '#171717', icon: <Sun className="h-4 w-4" /> },
                 { mode: 'dark', title: '深色主题', sub: 'Midnight Ink', bg: '#191B23', card: '#252834', text: '#F5F1E6', icon: <Moon className="h-4 w-4" /> },
+                { mode: 'system', title: '跟随系统', sub: 'Auto', bg: '#F7F3E8', card: '#FFFFFF', text: '#171717', icon: <Monitor className="h-4 w-4" /> },
               ] as const).map((item) => {
                 const active = settings.theme === item.mode;
                 return (

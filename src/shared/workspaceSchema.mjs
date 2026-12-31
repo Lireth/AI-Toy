@@ -392,7 +392,7 @@ export function validateAppData(rawInput) {
     websites,
     visitRecords: visitRecords.slice(-MAX_VISIT_RECORDS),
     settings: {
-      theme: settingsRaw.theme === 'dark' ? 'dark' : 'light',
+      theme: settingsRaw.theme === 'dark' || settingsRaw.theme === 'system' ? settingsRaw.theme : 'light',
       accentColor: settingsRaw.accentColor,
       sidebarCollapsed: Boolean(settingsRaw.sidebarCollapsed),
       density: settingsRaw.density === 'compact' ? 'compact' : 'comfortable',

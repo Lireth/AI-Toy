@@ -3,6 +3,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
+import { resolveTheme } from '../../services/preferences';
 import { VisitorPreferencesMenu } from './VisitorPreferencesMenu';
 
 const SEARCH_SHORTCUT_LABEL =
@@ -18,6 +19,7 @@ export function Topbar({ route }: { route: Route }) {
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
   const currentPage = route.name === 'page' ? pages.find((p) => p.id === route.pageId) : undefined;
+  const effectiveTheme = resolveTheme(settings.theme);
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-line bg-paper/95 backdrop-blur-md">
@@ -55,11 +57,11 @@ export function Topbar({ route }: { route: Route }) {
           <button
             type="button"
             className="nb-icon-btn h-11 w-11"
-            onClick={() => updateSettings({ theme: settings.theme === 'light' ? 'dark' : 'light' })}
-            aria-label={settings.theme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
-            title={settings.theme === 'light' ? '深色模式' : '浅色模式'}
+            onClick={() => updateSettings({ theme: effectiveTheme === 'light' ? 'dark' : 'light' })}
+            aria-label={effectiveTheme === 'light' ? '切换到深色主题' : '切换到浅色主题'}
+            title={effectiveTheme === 'light' ? '深色模式' : '浅色模式'}
           >
-            {settings.theme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-lemon" />}
+            {effectiveTheme === 'light' ? <Moon className="h-4.5 w-4.5" /> : <Sun className="h-4.5 w-4.5 text-lemon" />}
           </button>
         </div>
       </div>

@@ -76,9 +76,21 @@ describe('部署版访客本地偏好', () => {
   });
 
   it('提取偏好补丁时忽略非访客字段', () => {
-    expect(extractVisitorPreferencePatch({ theme: 'dark', accentColor: '#000000' })).toEqual({ theme: 'dark' });
+    expect(extractVisitorPreferencePatch({ theme: 'dark', accentColor: '#000000' })).toEqual({
+      theme: 'dark',
+      accentColor: '#000000',
+    });
     expect(extractVisitorPreferencePatch({ sidebarCollapsed: true })).toEqual({ sidebarCollapsed: true });
-    expect(extractVisitorPreferencePatch({ accentColor: '#000000' })).toEqual({});
+    expect(extractVisitorPreferencePatch({ accentColor: '#000000' })).toEqual({ accentColor: '#000000' });
+    expect(extractVisitorPreferencePatch({ accentColor: 'not-a-color' })).toEqual({});
+    expect(extractVisitorPreferencePatch({ theme: 'system' })).toEqual({ theme: 'system' });
+  });
+
+  it('主题 system 跟随系统，访客强调色覆盖快照默认值', () => {
+    const base = createInitialData(true).settings;
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { theme: 'system' }, 'dark').theme).toBe('dark');
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { accentColor: '#5478F5' }, 'light').accentColor).toBe('#5478F5');
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, {}, 'light').accentColor).toBe('#FFE15A');
   });
 
   it('getSystemTheme 读取 prefers-color-scheme', () => {

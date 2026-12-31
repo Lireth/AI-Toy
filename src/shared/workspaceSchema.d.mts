@@ -1,4 +1,4 @@
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'system';
 export type DensityMode = 'comfortable' | 'compact';
 export type DashboardModuleKey = 'overview' | 'categories' | 'recent' | 'added';
 export type WebsiteHealthStatus = 'unknown' | 'ok' | 'broken';

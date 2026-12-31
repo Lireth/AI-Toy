@@ -4,7 +4,7 @@ import type { AppData } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
-import { loadVisitorPreferences } from '../../services/preferences';
+import { loadVisitorPreferences, resolveTheme } from '../../services/preferences';
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -39,21 +39,33 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const [pendingImport, setPendingImport] = useState<{ data: AppData; fileName: string } | null>(null);
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(() =>
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light',
+  );
+  const effectiveTheme = resolveTheme(settings.theme, systemTheme);
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', settings.theme === 'dark');
+    root.classList.toggle('dark', effectiveTheme === 'dark');
     root.style.setProperty('--accent-color', settings.accentColor);
     root.style.setProperty('--accent-foreground', getContrastText(settings.accentColor));
     root.dataset.density = settings.density;
-  }, [settings.theme, settings.accentColor, settings.density]);
+  }, [effectiveTheme, settings.accentColor, settings.density]);
 
   useEffect(() => {
-    if (IS_LOCAL_DEV || typeof window.matchMedia !== 'function') return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = (event: MediaQueryListEvent) => {
-      if (loadVisitorPreferences().theme) return;
-      useAppStore.getState().applySystemTheme(event.matches ? 'dark' : 'light');
+      const next = event.matches ? 'dark' : 'light';
+      setSystemTheme(next);
+      if (!IS_LOCAL_DEV) {
+        const preference = loadVisitorPreferences().theme;
+        if (!preference) useAppStore.getState().applySystemTheme(next);
+      }
     };
     media.addEventListener?.('change', onChange);
     return () => media.removeEventListener?.('change', onChange);
