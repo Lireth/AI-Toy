@@ -173,6 +173,9 @@ export function WebsiteCard({
             }
             recordVisit(website.id);
           }}
+          onAuxClick={(event) => {
+            if (event.button === 1) recordVisit(website.id);
+          }}
           className={cn('block flex-1 rounded-t-2xl focus:outline-none', isCompact ? 'p-3.5' : 'p-4')}
         >
           <div className="flex items-start gap-3.5">

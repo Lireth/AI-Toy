@@ -341,7 +341,7 @@ export function StatsPage() {
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 {filteredWebsites.slice(0, 4).map((w) => (
-                  <a key={w.id} href={w.url} target="_blank" rel="noopener noreferrer" onClick={() => recordVisit(w.id)} className="nb-btn text-xs">
+                  <a key={w.id} href={w.url} target="_blank" rel="noopener noreferrer" onClick={() => recordVisit(w.id)} onAuxClick={(event) => { if (event.button === 1) recordVisit(w.id); }} className="nb-btn text-xs">
                     {w.name} <ArrowUpRight className="h-3 w-3" />
                   </a>
                 ))}
@@ -534,6 +534,9 @@ export function StatsPage() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => recordVisit(website.id)}
+                onAuxClick={(event) => {
+                  if (event.button === 1) recordVisit(website.id);
+                }}
                 className="flex items-center gap-3 px-5 py-3 transition hover:bg-surfaceAlt"
               >
                 <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" />

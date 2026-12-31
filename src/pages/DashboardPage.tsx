@@ -199,6 +199,9 @@ export function DashboardPage() {
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => recordVisit(website.id)}
+                      onAuxClick={(event) => {
+                        if (event.button === 1) recordVisit(website.id);
+                      }}
                       className="flex items-center gap-3 rounded-xl border-2 border-line bg-surface p-3 transition hover:bg-surfaceAlt hover:shadow-hard-sm"
                     >
                       <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color} />

@@ -415,6 +415,9 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                         event.preventDefault();
                         executeItem(item);
                       }}
+                      onAuxClick={(event) => {
+                        if (event.button === 1) recordVisit(website.id);
+                      }}
                       className={itemClass}
                     >
                       <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color || '#FFE15A'} />
