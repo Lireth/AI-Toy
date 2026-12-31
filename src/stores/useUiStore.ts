@@ -20,6 +20,7 @@ interface CategoryModalOptions {
 
 interface UiStore {
   searchOpen: boolean;
+  shortcutsOpen: boolean;
   mobileSidebarOpen: boolean;
   websiteModal: (WebsiteModalOptions & { open: boolean }) | null;
   pageModal: (PageModalOptions & { open: boolean }) | null;
@@ -28,6 +29,7 @@ interface UiStore {
 
   triggerImport: () => void;
   setSearchOpen: (open: boolean) => void;
+  setShortcutsOpen: (open: boolean) => void;
   setMobileSidebarOpen: (open: boolean) => void;
   openWebsiteModal: (options?: WebsiteModalOptions) => void;
   closeWebsiteModal: () => void;
@@ -39,6 +41,7 @@ interface UiStore {
 
 export const useUiStore = create<UiStore>()((set) => ({
   searchOpen: false,
+  shortcutsOpen: false,
   mobileSidebarOpen: false,
   websiteModal: null,
   pageModal: null,
@@ -47,6 +50,7 @@ export const useUiStore = create<UiStore>()((set) => ({
 
   triggerImport: () => set((s) => ({ importRequestCount: s.importRequestCount + 1 })),
   setSearchOpen: (open) => set({ searchOpen: open }),
+  setShortcutsOpen: (open) => set({ shortcutsOpen: open }),
   setMobileSidebarOpen: (open) => set({ mobileSidebarOpen: open }),
   openWebsiteModal: (options) => {
     if (!IS_LOCAL_DEV) return;

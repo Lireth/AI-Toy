@@ -294,7 +294,7 @@ export function DashboardPage() {
 
       {!tipDismissed && (
         <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-line px-4 py-3 text-xs font-semibold text-muted">
-          <span>提示：按 Ctrl / ⌘ + K 可随时搜索网站、分类与操作。</span>
+          <span>提示：按 Ctrl / ⌘ + K 或 / 可随时搜索，按 ? 查看全部快捷键。</span>
           <span className="ml-auto hidden font-mono sm:inline">{DASHBOARD_MODULE_META.filter((m) => visibleModules.some((v) => v.id === m.id)).length} MODULES ACTIVE</span>
           <button type="button" onClick={() => setTipDismissed(true)} className="rounded p-0.5 text-muted transition hover:text-ink" aria-label="关闭提示">
             <X className="h-3.5 w-3.5" />

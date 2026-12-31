@@ -1,14 +1,17 @@
 import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
 import {
+  Activity,
   ArrowUpRight,
   BarChart3,
   CornerDownLeft,
+  Download,
   FolderPlus,
   Home,
   Moon,
   Plus,
   Search,
   Settings2,
+  SlidersHorizontal,
   Sun,
   X,
 } from 'lucide-react';
@@ -21,6 +24,9 @@ import { useUiStore } from '../../stores/useUiStore';
 import { searchPages, searchWebsites, type PageSearchResult, type SearchResult } from '../../services/search';
 import { ensurePinyin } from '../../services/pinyin';
 import { clearSearchHistory, loadSearchHistory, rememberSearch } from '../../services/searchHistory';
+import { serializeExport } from '../../services/storage';
+import { checkWebsitesLinks, healthFromResult } from '../../services/linkHealth';
+import { useToast } from '../ui/Toast';
 import { cn, getDomain, normalizeUrl } from '../../utils';
 import { IS_LOCAL_DEV } from '../../constants';
 
@@ -77,10 +83,12 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   const categories = useAppStore((s) => s.data.categories);
   const websites = useAppStore((s) => s.data.websites);
   const theme = useAppStore((s) => s.data.settings.theme);
+  const density = useAppStore((s) => s.data.settings.density);
   const recordVisit = useAppStore((s) => s.recordVisit);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const openPageModal = useUiStore((s) => s.openPageModal);
+  const { toast } = useToast();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const [history, setHistory] = useState<string[]>(() => loadSearchHistory());
@@ -133,6 +141,69 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
     run: () => {
       onClose();
       window.location.hash = '#/stats';
+    },
+  });
+  if (IS_LOCAL_DEV) {
+    actions.push({
+      id: 'check-links',
+      label: '巡检全部链接',
+      description: '检测所有收录网站的可达性与失效链接',
+      keywords: 'health check link 巡检 链接 检测 失效 健康',
+      icon: <Activity className="h-4 w-4" />,
+      run: () => {
+        onClose();
+        const targets = useAppStore.getState().data.websites;
+        if (!targets.length) {
+          toast('还没有收录网站需要巡检', 'info');
+          return;
+        }
+        toast(`开始巡检 ${targets.length} 个链接…`, 'info');
+        void checkWebsitesLinks(targets, { concurrency: 4 })
+          .then((summary) => {
+            const updates: Record<string, ReturnType<typeof healthFromResult>> = {};
+            for (const [id, result] of Object.entries(summary.results)) {
+              updates[id] = healthFromResult(result);
+            }
+            useAppStore.getState().batchUpdateWebsiteHealth(updates);
+            toast(
+              `链接巡检完成：正常 ${summary.ok} 个，异常 ${summary.broken} 个`,
+              summary.broken > 0 ? 'info' : 'success',
+            );
+          })
+          .catch((error: unknown) => {
+            toast(error instanceof Error ? error.message : '链接巡检失败', 'error');
+          });
+      },
+    });
+  }
+  actions.push({
+    id: 'toggle-density',
+    label: density === 'compact' ? '切换为宽松布局' : '切换为紧凑布局',
+    description: '在宽松与紧凑布局密度之间切换',
+    keywords: 'density compact comfortable 密度 布局 紧凑 宽松',
+    icon: <SlidersHorizontal className="h-4 w-4" />,
+    run: () => {
+      onClose();
+      updateSettings({ density: density === 'compact' ? 'comfortable' : 'compact' });
+    },
+  });
+  actions.push({
+    id: 'export-backup',
+    label: '导出 JSON 备份',
+    description: '下载当前完整数据快照',
+    keywords: 'export backup json 导出 备份 下载 数据',
+    icon: <Download className="h-4 w-4" />,
+    run: () => {
+      onClose();
+      const data = useAppStore.getState().data;
+      const blob = new Blob([serializeExport(data)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ai-toy-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('完整数据已导出为 JSON 文件');
     },
   });
   if (IS_LOCAL_DEV) {

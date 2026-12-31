@@ -8,6 +8,7 @@ import { loadVisitorPreferences, resolveTheme } from '../../services/preferences
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { Modal } from '../ui/Modal';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 import { WebsiteModal } from '../modals/WebsiteModal';
@@ -29,6 +30,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
   const searchOpen = useUiStore((s) => s.searchOpen);
+  const shortcutsOpen = useUiStore((s) => s.shortcutsOpen);
   const websiteModal = useUiStore((s) => s.websiteModal);
   const pageModal = useUiStore((s) => s.pageModal);
   const categoryModal = useUiStore((s) => s.categoryModal);
@@ -72,19 +74,68 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   }, []);
 
   useEffect(() => {
+    let pendingG = false;
+    let chordTimer: number | null = null;
+    const resetChord = () => {
+      pendingG = false;
+      if (chordTimer !== null) {
+        window.clearTimeout(chordTimer);
+        chordTimer = null;
+      }
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         useUiStore.getState().setSearchOpen(true);
-      } else if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        return;
+      }
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '/') {
         e.preventDefault();
         useUiStore.getState().setSearchOpen(true);
+        return;
+      }
+      if (useUiStore.getState().searchOpen) return;
+      if (pendingG) {
+        const key = e.key.toLowerCase();
+        resetChord();
+        if (key === 'h') {
+          e.preventDefault();
+          window.location.hash = '#/';
+          return;
+        }
+        if (key === 's') {
+          e.preventDefault();
+          window.location.hash = '#/stats';
+          return;
+        }
+      }
+      if (e.key.toLowerCase() === 'g') {
+        pendingG = true;
+        if (chordTimer !== null) window.clearTimeout(chordTimer);
+        chordTimer = window.setTimeout(() => {
+          pendingG = false;
+          chordTimer = null;
+        }, 1200);
+        return;
+      }
+      if (e.key === '?') {
+        e.preventDefault();
+        useUiStore.getState().setShortcutsOpen(true);
+        return;
+      }
+      if (e.key.toLowerCase() === 'n' && IS_LOCAL_DEV) {
+        e.preventDefault();
+        useUiStore.getState().openWebsiteModal();
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      resetChord();
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
   useEffect(() => {
@@ -183,6 +234,36 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
         <Suspense fallback={null}>
           <GlobalSearch />
         </Suspense>
+      )}
+
+      {shortcutsOpen && (
+        <Modal
+          open
+          onClose={() => useUiStore.getState().setShortcutsOpen(false)}
+          title="键盘快捷键"
+          eyebrow="KEYBOARD SHORTCUTS"
+          accentColor="#FFE15A"
+          maxWidth="max-w-lg"
+        >
+          <ul className="space-y-2 text-sm">
+            {[
+              ['Ctrl / ⌘ + K', '打开全局搜索'],
+              ['/', '打开全局搜索'],
+              ['↑ ↓', '在搜索结果中移动'],
+              ['Enter', '执行选中项'],
+              ['g h', '返回首页'],
+              ['g s', '打开访问统计'],
+              ...(IS_LOCAL_DEV ? [['n', '添加网站']] : []),
+              ['?', '打开本帮助'],
+              ['Esc', '关闭弹窗 / 菜单'],
+            ].map(([keys, label]) => (
+              <li key={keys} className="flex items-center justify-between gap-3 rounded-lg border-2 border-line bg-surfaceAlt/40 px-3 py-2">
+                <span className="font-bold text-ink">{label}</span>
+                <kbd className="rounded-md border-2 border-line bg-surface px-2 py-0.5 font-mono text-xs font-bold text-ink">{keys}</kbd>
+              </li>
+            ))}
+          </ul>
+        </Modal>
       )}
 
       {IS_LOCAL_DEV && websiteModal?.open && (
