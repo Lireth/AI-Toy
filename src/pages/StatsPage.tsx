@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { cn, formatDateKey, formatDateTime, formatTime, getDomain } from '../utils';
+import { escapeCsvCell } from '../utils/csv';
 import { IS_LOCAL_DEV } from '../constants';
 
 interface TooltipPayloadItem {
@@ -193,8 +194,6 @@ export function StatsPage() {
   const maxRankVisits = stats.ranking[0]?.visitCount || 1;
   const maxCatVisits = stats.categoryVisits[0]?.count || 1;
   const maxHourCount = Math.max(1, ...stats.hourCounts);
-
-  const escapeCsvCell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 
   const handleExportCsv = () => {
     if (!filteredRecords.length) {
