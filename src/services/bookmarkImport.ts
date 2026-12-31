@@ -1,5 +1,5 @@
 import type { Website } from '../types';
-import { normalizeUrl } from '../utils';
+import { getUrlKey, normalizeUrl } from '../shared/workspaceSchema.mjs';
 
 export interface ParsedImportEntry {
   url: string;
@@ -141,16 +141,7 @@ export function parseBookmarkHtml(html: string): ParsedImportEntry[] {
 
 /** 规范化去重键：忽略协议、www 前缀、默认端口、末尾斜杠与 hash */
 export function getImportUrlKey(raw: string): string | null {
-  const normalized = normalizeUrl(raw);
-  if (!normalized) return null;
-  try {
-    const parsed = new URL(normalized);
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
-    const path = parsed.pathname.replace(/\/+$/, '');
-    return `${host}${path}${parsed.search}`;
-  } catch {
-    return null;
-  }
+  return getUrlKey(raw);
 }
 
 export function buildImportPreview(entries: ParsedImportEntry[], existingWebsites: Website[]): ImportPreview {

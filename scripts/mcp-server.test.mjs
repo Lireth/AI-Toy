@@ -300,6 +300,46 @@ describe('MCP 服务与前端数据契约', () => {
     }
   });
 
+  it('更新操作校验重名与重复 URL，跨页面移动分类检查目标页面同名分类', async () => {
+    const data = createInitialData(true);
+    const client = await startMcpServer(data);
+    try {
+      const dupPage = await client.callTool('update_page', { id: 'page_002', name: data.pages[0].name });
+      expect(dupPage.isError).toBe(true);
+      expect(dupPage.error).toMatch(/已存在/);
+
+      const sourceCategory = data.categories.find((category) => category.pageId === 'page_002');
+      const targetCategoryName = data.categories.find((category) => category.pageId === 'page_001').name;
+      const dupCategory = await client.callTool('update_category', {
+        id: sourceCategory.id,
+        pageId: 'page_001',
+        name: targetCategoryName,
+      });
+      expect(dupCategory.isError).toBe(true);
+      expect(dupCategory.error).toMatch(/已存在分类/);
+
+      const siteA = data.websites[0];
+      const siteB = data.websites.find((site) => site.categoryId === siteA.categoryId && site.id !== siteA.id);
+      const dupUrl = await client.callTool('update_website', { id: siteB.id, url: siteA.url });
+      expect(dupUrl.isError).toBe(true);
+      expect(dupUrl.error).toMatch(/URL 已存在/);
+
+      const dupSiteName = await client.callTool('update_website', { id: siteB.id, name: siteA.name });
+      expect(dupSiteName.isError).toBe(true);
+      expect(dupSiteName.error).toMatch(/已存在网站/);
+
+      const dupAddUrl = await client.callTool('add_website', {
+        name: '重复 URL 站点',
+        url: siteA.url,
+        categoryId: siteA.categoryId,
+      });
+      expect(dupAddUrl.isError).toBe(true);
+      expect(dupAddUrl.error).toMatch(/URL 已存在/);
+    } finally {
+      await client.stop();
+    }
+  });
+
   it('写入前校验非法字段，失败时保持工作区文件不变且后续操作不受影响', async () => {
     const client = await startMcpServer(createInitialData(true));
     try {

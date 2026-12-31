@@ -9,6 +9,7 @@ import {
   MAX_VISIT_RECORDS,
   createId,
   formatDateTime,
+  getUrlKey,
   isRecord,
   normalizeUrl,
   parseExportPayload as parseWorkspacePayload,
@@ -432,7 +433,13 @@ function handleTool(name, args = {}) {
       return mutateWorkspace((data) => {
         const page = data.pages.find((p) => p.id === id);
         if (!page) throw new Error(`未找到页面：${id}`);
-        if (args.name !== undefined) page.name = requireString(args, 'name');
+        if (args.name !== undefined) {
+          const nextName = requireString(args, 'name');
+          if (data.pages.some((p) => p.id !== page.id && p.name.trim().toLowerCase() === nextName.toLowerCase())) {
+            throw new Error(`一级页面「${nextName}」已存在`);
+          }
+          page.name = nextName;
+        }
         if (args.icon !== undefined) page.icon = optionalString(args, 'icon');
         if (args.description !== undefined) page.description = optionalString(args, 'description');
         if (args.color !== undefined) page.color = optionalString(args, 'color');
@@ -489,19 +496,30 @@ function handleTool(name, args = {}) {
       return mutateWorkspace((data) => {
         const category = data.categories.find((c) => c.id === id);
         if (!category) throw new Error(`未找到分类：${id}`);
-        if (args.name !== undefined) category.name = requireString(args, 'name');
+        const nextPageId = args.pageId !== undefined ? requireString(args, 'pageId') : category.pageId;
+        if (args.pageId !== undefined && !data.pages.some((p) => p.id === nextPageId)) {
+          throw new Error(`未找到页面：${nextPageId}`);
+        }
+        const nextName = args.name !== undefined ? requireString(args, 'name') : category.name;
+        if (
+          data.categories.some(
+            (c) =>
+              c.id !== category.id &&
+              c.pageId === nextPageId &&
+              c.name.trim().toLowerCase() === nextName.trim().toLowerCase(),
+          )
+        ) {
+          throw new Error(`页面「${nextPageId}」下已存在分类「${nextName}」`);
+        }
+        category.name = nextName;
         if (args.description !== undefined) category.description = optionalString(args, 'description');
         if (args.color !== undefined) category.color = optionalString(args, 'color');
-        if (args.pageId !== undefined) {
-          const nextPageId = requireString(args, 'pageId');
-          if (!data.pages.some((p) => p.id === nextPageId)) throw new Error(`未找到页面：${nextPageId}`);
-          if (nextPageId !== category.pageId) {
-            const siblings = data.categories.filter((c) => c.pageId === nextPageId);
-            category.pageId = nextPageId;
-            category.order = nextOrder(siblings);
-            for (const website of data.websites) {
-              if (website.categoryId === category.id) website.pageId = nextPageId;
-            }
+        if (nextPageId !== category.pageId) {
+          const siblings = data.categories.filter((c) => c.pageId === nextPageId);
+          category.pageId = nextPageId;
+          category.order = nextOrder(siblings);
+          for (const website of data.websites) {
+            if (website.categoryId === category.id) website.pageId = nextPageId;
           }
         }
         return { category };
@@ -564,6 +582,9 @@ function handleTool(name, args = {}) {
         if (data.websites.some((w) => w.categoryId === categoryId && w.name.trim().toLowerCase() === name.toLowerCase())) {
           throw new Error(`分类「${categoryId}」下已存在网站「${name}」`);
         }
+        if (data.websites.some((w) => getUrlKey(w.url) === getUrlKey(url))) {
+          throw new Error(`URL 已存在：${url}`);
+        }
         const siblings = data.websites.filter((w) => w.categoryId === categoryId);
         const website = {
           id: createId('web', data.websites.map((w) => w.id)),
@@ -593,17 +614,39 @@ function handleTool(name, args = {}) {
       return mutateWorkspace((data) => {
         const website = data.websites.find((w) => w.id === id);
         if (!website) throw new Error(`未找到网站：${id}`);
-        if (args.name !== undefined) website.name = requireString(args, 'name');
+        const nextCategoryId = args.categoryId !== undefined ? requireString(args, 'categoryId') : website.categoryId;
+        const nextCategory = data.categories.find((c) => c.id === nextCategoryId);
+        if (!nextCategory) throw new Error(`未找到分类：${nextCategoryId}`);
+        const nextName = args.name !== undefined ? requireString(args, 'name') : website.name;
+        if (
+          data.websites.some(
+            (w) =>
+              w.id !== website.id &&
+              w.categoryId === nextCategoryId &&
+              w.name.trim().toLowerCase() === nextName.trim().toLowerCase(),
+          )
+        ) {
+          throw new Error(`分类「${nextCategoryId}」下已存在网站「${nextName}」`);
+        }
+        let nextUrl = website.url;
         if (args.url !== undefined) {
           const url = normalizeUrl(requireString(args, 'url'));
           if (!url) throw new Error('URL 格式无效');
-          if (url !== website.url) {
-            website.url = url;
-            website.healthStatus = 'unknown';
-            website.healthStatusCode = null;
-            website.healthCheckedAt = null;
-            website.healthFinalUrl = '';
+          nextUrl = url;
+        }
+        if (nextUrl !== website.url) {
+          const nextKey = getUrlKey(nextUrl);
+          if (data.websites.some((w) => w.id !== website.id && getUrlKey(w.url) === nextKey)) {
+            throw new Error(`URL 已存在：${nextUrl}`);
           }
+        }
+        website.name = nextName;
+        if (nextUrl !== website.url) {
+          website.url = nextUrl;
+          website.healthStatus = 'unknown';
+          website.healthStatusCode = null;
+          website.healthCheckedAt = null;
+          website.healthFinalUrl = '';
         }
         if (args.icon !== undefined) website.icon = optionalString(args, 'icon');
         if (args.description !== undefined) website.description = optionalString(args, 'description');
@@ -617,16 +660,11 @@ function handleTool(name, args = {}) {
             website.githubUrl = githubUrl;
           }
         }
-        if (args.categoryId !== undefined) {
-          const categoryId = requireString(args, 'categoryId');
-          const category = data.categories.find((c) => c.id === categoryId);
-          if (!category) throw new Error(`未找到分类：${categoryId}`);
-          if (categoryId !== website.categoryId) {
-            const siblings = data.websites.filter((w) => w.categoryId === categoryId);
-            website.categoryId = categoryId;
-            website.pageId = category.pageId;
-            website.order = nextOrder(siblings);
-          }
+        if (nextCategoryId !== website.categoryId) {
+          const siblings = data.websites.filter((w) => w.categoryId === nextCategoryId && w.id !== website.id);
+          website.categoryId = nextCategoryId;
+          website.pageId = nextCategory.pageId;
+          website.order = nextOrder(siblings);
         }
         return { website };
       });

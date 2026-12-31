@@ -60,6 +60,20 @@ export function normalizeUrl(raw) {
   }
 }
 
+/** 规范化去重键：忽略协议、www 前缀、默认端口、末尾斜杠与 hash */
+export function getUrlKey(raw) {
+  const normalized = normalizeUrl(raw);
+  if (!normalized) return null;
+  try {
+    const parsed = new URL(normalized);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return `${host}${path}${parsed.search}`;
+  } catch {
+    return null;
+  }
+}
+
 function assertString(value, field) {
   if (typeof value !== 'string') throw new Error(`字段 ${field} 格式不正确`);
 }
