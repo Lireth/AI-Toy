@@ -2,7 +2,7 @@
 
 个人数字资源导航站与管理工作台——「收藏你的数字世界」。
 
-React 18 + TypeScript + Vite 5 + Zustand + Tailwind CSS 构建的纯静态 SPA（Hash 路由），数据集中维护在仓库内的 `workspace.json`，部署到 EdgeOne Pages。
+React 18 + TypeScript + Vite 6 + Zustand + Tailwind CSS 构建的纯静态 SPA（Hash 路由），数据集中维护在仓库内的 `workspace.json`，部署到 EdgeOne Pages。
 
 ## 主要功能
 
