@@ -38,6 +38,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       href={href}
       onClick={closeMobile}
       title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
         'group flex items-center rounded-xl border-2 font-bold transition-all duration-150',
@@ -59,7 +60,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
     <div className="flex h-full flex-col bg-[#FFFDF7] text-[#171717] dark:bg-[#20232D] dark:text-[var(--text-main)]">
       {/* 品牌 */}
       <div className={cn('flex items-center border-b-2 border-line', collapsed ? 'justify-center px-2 py-5' : 'justify-between px-4 py-5')}>
-        <a href="#/" onClick={closeMobile} className="flex min-w-0 items-center gap-3">
+        <a href="#/" onClick={closeMobile} className="flex min-w-0 items-center gap-3" aria-label="AI-Toy 首页">
           <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] bg-lemon shadow-hard-sm">
             <span className="font-display text-2xl font-black text-[#171717]">A</span>
             <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-[#171717] bg-coral" />
@@ -113,6 +114,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
               href={`#/page/${encodeURIComponent(page.id)}`}
               onClick={closeMobile}
               title={collapsed ? page.name : page.description}
+              aria-label={collapsed ? page.name : undefined}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex items-center rounded-xl border-2 font-bold transition-all duration-150',

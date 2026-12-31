@@ -314,7 +314,7 @@ export function PageView({ pageId }: { pageId: string }) {
         <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
           <div className="relative min-w-[200px] flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input className="nb-input py-2 pl-9 pr-9" placeholder={`在「${page.name}」中筛选网站…`} value={filterText} onChange={(e) => setFilterText(e.target.value)} />
+            <input className="nb-input py-2 pl-9 pr-9" aria-label={`在「${page.name}」中筛选网站`} placeholder={`在「${page.name}」中筛选网站…`} value={filterText} onChange={(e) => setFilterText(e.target.value)} />
             {filterText && (
               <button type="button" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink" onClick={() => setFilterText('')} aria-label="清除筛选">
                 <X className="h-4 w-4" />

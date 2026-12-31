@@ -260,6 +260,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
 
           {mode === 'urls' ? (
             <textarea
+              aria-label="粘贴网址列表，每行一个网址"
               className="nb-input mt-2 min-h-[130px] resize-y font-mono text-xs leading-relaxed"
               placeholder={'每行一个网址，可附带名称：\n示例站点 | https://example.com\nDocs https://docs.example.com\nhttps://unsplash.com'}
               value={urlText}

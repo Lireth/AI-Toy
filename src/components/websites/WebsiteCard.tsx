@@ -252,12 +252,15 @@ export function WebsiteCard({
                 className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', menuOpen ? 'bg-surfaceAlt text-ink' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
                 aria-label={`更多操作：${website.name}`}
                 aria-expanded={menuOpen}
+                aria-haspopup="menu"
               >
                 <MoreHorizontal className="h-4 w-4" />
               </button>
 
               {menuOpen && (
                 <div
+                  role="menu"
+                  aria-label={`${website.name} 的更多操作`}
                   className={cn(
                     'absolute right-0 z-40 w-56 rounded-xl border-2 border-line bg-surface p-1.5 text-ink shadow-hard-lg animate-pop-in',
                     menuPlacement === 'up' ? 'bottom-9' : 'top-9',
@@ -265,6 +268,7 @@ export function WebsiteCard({
                 >
                   <button
                     type="button"
+                    role="menuitem"
                     disabled={checkingLink}
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt disabled:opacity-60"
                     onClick={() => {
@@ -277,6 +281,7 @@ export function WebsiteCard({
                   {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
                     <button
                       type="button"
+                      role="menuitem"
                       className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
                       onClick={handleUseFinalUrl}
                     >
@@ -285,12 +290,13 @@ export function WebsiteCard({
                   )}
                   <button
                     type="button"
+                    role="menuitem"
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
                     onClick={() => { openWebsiteModal({ websiteId: website.id }); setMenuOpen(false); }}
                   >
                     <Edit3 className="h-3.5 w-3.5" /> 编辑网站信息
                   </button>
-                  <div className="px-3 py-2">
+                  <div className="px-3 py-2" role="none">
                     <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-muted">
                       <FolderInput className="h-3.5 w-3.5" /> 快速移动到分类
                     </label>
@@ -317,6 +323,7 @@ export function WebsiteCard({
                   <div className="my-1 border-t border-line/15" />
                   <button
                     type="button"
+                    role="menuitem"
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-600 hover:bg-coral/15 dark:text-red-300"
                     onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
                   >

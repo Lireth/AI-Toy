@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               className={`pointer-events-auto flex animate-pop-in items-start gap-3 rounded-xl border-2 border-line p-3.5 shadow-hard ${style}`}
-              role="status"
+              role={item.type === 'error' ? 'alert' : 'status'}
             >
               <Icon className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.6]" />
               <p className="flex-1 text-sm font-bold leading-snug">{item.message}</p>
