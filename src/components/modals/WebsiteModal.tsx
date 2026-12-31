@@ -147,9 +147,18 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     onClose();
   };
 
-  const previewUrl = normalizeUrl(url) || 'https://example.com';
+  const normalizedPreviewUrl = normalizeUrl(url);
+  const [iconPreviewUrl, setIconPreviewUrl] = useState(
+    () => normalizeUrl(existing?.url || '') || 'https://example.com',
+  );
+  useEffect(() => {
+    if (!normalizedPreviewUrl) return;
+    const timer = window.setTimeout(() => setIconPreviewUrl(normalizedPreviewUrl), 350);
+    return () => window.clearTimeout(timer);
+  }, [normalizedPreviewUrl]);
+  const previewUrl = normalizedPreviewUrl || 'https://example.com';
   const previewName = name || titleFromDomain(previewUrl);
-  const previewIcon = icon || getFaviconUrl(previewUrl);
+  const previewIcon = icon || getFaviconUrl(iconPreviewUrl);
 
   return (
     <Modal
@@ -218,7 +227,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
         <div className="rounded-xl border-2 border-line bg-surfaceAlt p-3.5">
           <p className="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">LIVE PREVIEW · 卡片预览</p>
           <div className="flex items-center gap-3 rounded-xl border-2 border-line bg-surface p-3 shadow-hard-sm">
-            <SiteIcon name={previewName} url={previewUrl} icon={previewIcon} accentColor="#FFE15A" />
+            <SiteIcon name={previewName} url={iconPreviewUrl} icon={previewIcon} accentColor="#FFE15A" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-black text-ink">{name || '网站名称预览'}</p>
               <p className="mt-0.5 line-clamp-1 text-xs text-muted">{description || '这里会显示网站的简短描述…'}</p>
