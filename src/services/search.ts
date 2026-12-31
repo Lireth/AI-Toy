@@ -202,6 +202,7 @@ export function websiteMatchesFilter(
   website: Website,
   page: Page | undefined,
   category: Category | undefined,
+  pinyinReady: boolean = isPinyinReady(),
 ): boolean {
   const tokens = tokenize(query);
   if (!tokens.length) return true;
@@ -210,9 +211,9 @@ export function websiteMatchesFilter(
   const url = website.url.toLowerCase();
   const categoryName = (category?.name || '').toLowerCase();
   const pageName = (page?.name || '').toLowerCase();
-  const namePinyin = getPinyinKeys(website.name);
-  const categoryPinyin = getPinyinKeys(category?.name || '');
-  const pagePinyin = getPinyinKeys(page?.name || '');
+  const namePinyin = pinyinReady ? getPinyinKeys(website.name) : null;
+  const categoryPinyin = pinyinReady ? getPinyinKeys(category?.name || '') : null;
+  const pagePinyin = pinyinReady ? getPinyinKeys(page?.name || '') : null;
   return tokens.every((token) => {
     if (name.includes(token) || description.includes(token) || url.includes(token)) return true;
     if (categoryName.includes(token) || pageName.includes(token)) return true;

@@ -169,7 +169,7 @@ export function PageView({ pageId }: { pageId: string }) {
     let list = websitesByCategory.get(catId) ?? [];
     if (onlyBroken) list = list.filter((w) => w.healthStatus === 'broken');
     if (filterText.trim()) {
-      list = list.filter((w) => websiteMatchesFilter(filterText, w, page, categoryById.get(w.categoryId)));
+      list = list.filter((w) => websiteMatchesFilter(filterText, w, page, categoryById.get(w.categoryId), pinyinReady));
     }
     if (sortMode === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
     if (sortMode === 'visits') return [...list].sort((a, b) => b.visitCount - a.visitCount);
@@ -182,12 +182,11 @@ export function PageView({ pageId }: { pageId: string }) {
     for (const category of visibleCategories) {
       for (const website of websitesByCategory.get(category.id) ?? []) {
         if (onlyBroken && website.healthStatus !== 'broken') continue;
-        if (hasQuery && !websiteMatchesFilter(filterText, website, page, categoryById.get(website.categoryId))) continue;
+        if (hasQuery && !websiteMatchesFilter(filterText, website, page, categoryById.get(website.categoryId), pinyinReady)) continue;
         result.push(website);
       }
     }
     return result;
-    // pinyinReady 变化后需要重新计算拼音匹配结果
   }, [visibleCategories, websitesByCategory, onlyBroken, filterText, page, categoryById, pinyinReady]);
   const allSelected =
     visibleWebsites.length > 0 && visibleWebsites.every((website) => selectedWebsiteIds.has(website.id));
