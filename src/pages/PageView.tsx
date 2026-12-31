@@ -16,6 +16,8 @@ import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { cn, getContrastText } from '../utils';
 import { IS_LOCAL_DEV } from '../constants';
+import { ensurePinyin } from '../services/pinyin';
+import { websiteMatchesFilter } from '../services/search';
 import type { Category, Website } from '../types';
 
 function SortableCategoryWrapper({
@@ -91,6 +93,17 @@ export function PageView({ pageId }: { pageId: string }) {
     return firstCategories[0]?.id || '';
   });
   const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+  const [pinyinReady, setPinyinReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void ensurePinyin().then(() => {
+      if (!cancelled) setPinyinReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setSelectionMode(false);
@@ -103,6 +116,7 @@ export function PageView({ pageId }: { pageId: string }) {
   );
   const pageWebsites = useMemo(() => allWebsites.filter((w) => w.pageId === pageId), [allWebsites, pageId]);
   const pageCatsIds = useMemo(() => pageCategories.map((c) => c.id), [pageCategories]);
+  const categoryById = useMemo(() => new Map(allCategories.map((category) => [category.id, category])), [allCategories]);
   const websitesByCategory = useMemo(() => {
     const map = new Map<string, Website[]>();
     for (const website of pageWebsites) {
@@ -154,25 +168,27 @@ export function PageView({ pageId }: { pageId: string }) {
   const getCategoryWebsites = (catId: string) => {
     let list = websitesByCategory.get(catId) ?? [];
     if (onlyBroken) list = list.filter((w) => w.healthStatus === 'broken');
-    const q = filterText.trim().toLowerCase();
-    if (q) list = list.filter((w) => `${w.name} ${w.description} ${w.url}`.toLowerCase().includes(q));
+    if (filterText.trim()) {
+      list = list.filter((w) => websiteMatchesFilter(filterText, w, page, categoryById.get(w.categoryId)));
+    }
     if (sortMode === 'name') return [...list].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
     if (sortMode === 'visits') return [...list].sort((a, b) => b.visitCount - a.visitCount);
     return [...list].sort((a, b) => a.order - b.order);
   };
 
   const visibleWebsites = useMemo(() => {
-    const q = filterText.trim().toLowerCase();
+    const hasQuery = Boolean(filterText.trim());
     const result: Website[] = [];
     for (const category of visibleCategories) {
       for (const website of websitesByCategory.get(category.id) ?? []) {
         if (onlyBroken && website.healthStatus !== 'broken') continue;
-        if (q && !`${website.name} ${website.description} ${website.url}`.toLowerCase().includes(q)) continue;
+        if (hasQuery && !websiteMatchesFilter(filterText, website, page, categoryById.get(website.categoryId))) continue;
         result.push(website);
       }
     }
     return result;
-  }, [visibleCategories, websitesByCategory, onlyBroken, filterText]);
+    // pinyinReady 变化后需要重新计算拼音匹配结果
+  }, [visibleCategories, websitesByCategory, onlyBroken, filterText, page, categoryById, pinyinReady]);
   const allSelected =
     visibleWebsites.length > 0 && visibleWebsites.every((website) => selectedWebsiteIds.has(website.id));
 

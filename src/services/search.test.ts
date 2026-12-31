@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInitialData } from './seed';
-import { searchPages, searchWebsites } from './search';
+import { searchPages, searchWebsites, websiteMatchesFilter } from './search';
 import { ensurePinyin } from './pinyin';
 
 describe('全局搜索', () => {
@@ -37,5 +37,18 @@ describe('全局搜索', () => {
     const byPinyin = searchPages('xs', data.pages);
     expect(byPinyin.some((result) => result.page.id === 'page_001')).toBe(true);
     expect(searchPages('zzz-no-match', data.pages)).toEqual([]);
+  });
+
+  it('页面内筛选支持拼音、首字母、分类名与页面名', async () => {
+    await ensurePinyin();
+    const site = data.websites.find((website) => website.name === '起点中文网')!;
+    const page = data.pages.find((item) => item.id === site.pageId);
+    const category = data.categories.find((item) => item.id === site.categoryId);
+    expect(websiteMatchesFilter('qidian', site, page, category)).toBe(true);
+    expect(websiteMatchesFilter('qdzw', site, page, category)).toBe(true);
+    expect(websiteMatchesFilter('网络文学', site, page, category)).toBe(true);
+    expect(websiteMatchesFilter('小说', site, page, category)).toBe(true);
+    expect(websiteMatchesFilter('zzzz-no-match', site, page, category)).toBe(false);
+    expect(websiteMatchesFilter('   ', site, page, category)).toBe(true);
   });
 });

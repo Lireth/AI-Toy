@@ -197,6 +197,33 @@ export function searchWebsites(
   return results.sort((a, b) => b.score - a.score || b.website.visitCount - a.website.visitCount).slice(0, limit);
 }
 
+export function websiteMatchesFilter(
+  query: string,
+  website: Website,
+  page: Page | undefined,
+  category: Category | undefined,
+): boolean {
+  const tokens = tokenize(query);
+  if (!tokens.length) return true;
+  const name = website.name.toLowerCase();
+  const description = website.description.toLowerCase();
+  const url = website.url.toLowerCase();
+  const categoryName = (category?.name || '').toLowerCase();
+  const pageName = (page?.name || '').toLowerCase();
+  const namePinyin = getPinyinKeys(website.name);
+  const categoryPinyin = getPinyinKeys(category?.name || '');
+  const pagePinyin = getPinyinKeys(page?.name || '');
+  return tokens.every((token) => {
+    if (name.includes(token) || description.includes(token) || url.includes(token)) return true;
+    if (categoryName.includes(token) || pageName.includes(token)) return true;
+    return Boolean(
+      pinyinScore(namePinyin, token) ||
+        pinyinScore(categoryPinyin, token) ||
+        pinyinScore(pagePinyin, token),
+    );
+  });
+}
+
 export function searchPages(query: string, pages: Page[], limit = 6): PageSearchResult[] {
   const tokens = tokenize(query);
   if (!tokens.length) return [];
