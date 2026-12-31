@@ -97,7 +97,6 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   }, []);
 
   const deferredQuery = useDeferredValue(query);
-  const submittedQuery = query.trim();
   const trimmedQuery = deferredQuery.trim();
 
   const actions: CommandAction[] = [];
@@ -238,8 +237,8 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
 
   const executeItem = (item: PaletteItem | undefined) => {
     if (!item) return;
-    if (submittedQuery) {
-      setHistory(rememberSearch(submittedQuery));
+    if (trimmedQuery) {
+      setHistory(rememberSearch(trimmedQuery));
     }
     if (item.type === 'website') {
       recordVisit(item.result.website.id);
@@ -393,10 +392,10 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                         </span>
                         <div className="min-w-0 flex-1">
                           <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
-                            <HighlightedText text={page.name} query={query} />
+                            <HighlightedText text={page.name} query={trimmedQuery} />
                           </span>
                           <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
-                            <HighlightedText text={page.description || '资源空间'} query={query} />
+                            <HighlightedText text={page.description || '资源空间'} query={trimmedQuery} />
                           </p>
                         </div>
                         <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
@@ -422,7 +421,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
-                            <HighlightedText text={website.name} query={query} />
+                            <HighlightedText text={website.name} query={trimmedQuery} />
                           </span>
                           <span
                             className={cn(
@@ -434,7 +433,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                           </span>
                         </div>
                         <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
-                          <HighlightedText text={website.description || getDomain(website.url)} query={query} />
+                          <HighlightedText text={website.description || getDomain(website.url)} query={trimmedQuery} />
                         </p>
                       </div>
                       <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
@@ -447,7 +446,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
         ) : (
           <EmptyState
             compact
-            title={`没有找到与「${query}」相关的结果`}
+            title={`没有找到与「${trimmedQuery}」相关的结果`}
             description={IS_LOCAL_DEV ? '换个关键词试试，例如分类名、域名、拼音首字母或操作名称；也可以立即添加网站。' : '换个关键词试试，例如分类名、网站域名、拼音首字母或用途。'}
             action={
               IS_LOCAL_DEV ? (
