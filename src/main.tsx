@@ -19,3 +19,12 @@ if (typeof window.requestIdleCallback === 'function') {
 } else {
   window.setTimeout(preloadSearch, 2000);
 }
+
+// 仅生产构建注册 Service Worker，支持离线访问应用壳
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((error: unknown) => {
+      console.warn('[AI-Toy] Service Worker 注册失败', error);
+    });
+  });
+}
