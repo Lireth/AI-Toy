@@ -28,7 +28,7 @@ import { SiteIcon } from '../ui/SiteIcon';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { IS_LOCAL_DEV } from '../../constants';
 import { checkWebsiteLink, healthFromResult } from '../../services/linkHealth';
-import { cn, formatRelativeTime, getDomain } from '../../utils';
+import { cn, formatDateTime, formatRelativeTime, getDomain } from '../../utils';
 
 const EMPTY_PAGES: Page[] = [];
 const EMPTY_CATEGORIES: Category[] = [];
@@ -245,9 +245,17 @@ export function WebsiteCard({
             {website.healthStatus === 'broken' && (
               <span
                 className="nb-tag border-[#171717] bg-coral/60 px-1.5 py-0 text-[11px] text-[#171717]"
-                title="最近一次巡检判定为失效，可检测或编辑修复"
+                title={`最近一次巡检判定为失效${website.healthCheckedAt ? `（${formatDateTime(website.healthCheckedAt)}）` : ''}，可检测或编辑修复`}
               >
                 链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}
+              </span>
+            )}
+            {website.healthCheckedAt && (
+              <span
+                className="ml-1 hidden font-mono text-[10px] font-semibold text-muted md:inline"
+                title={`上次链接检测：${formatDateTime(website.healthCheckedAt)}`}
+              >
+                检测于 {formatRelativeTime(website.healthCheckedAt)}
               </span>
             )}
             <span className="ml-1 hidden font-mono text-[11px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>

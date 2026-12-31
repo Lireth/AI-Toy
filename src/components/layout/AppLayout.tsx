@@ -5,6 +5,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
 import { loadVisitorPreferences, resolveTheme } from '../../services/preferences';
+import { checkWebsitesLinks, getStaleHealthTargets, healthFromResult } from '../../services/linkHealth';
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
@@ -71,6 +72,30 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     };
     media.addEventListener?.('change', onChange);
     return () => media.removeEventListener?.('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!IS_LOCAL_DEV) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const targets = getStaleHealthTargets(useAppStore.getState().data.websites);
+      if (!targets.length) return;
+      void checkWebsitesLinks(targets, { concurrency: 3 })
+        .then((summary) => {
+          if (cancelled) return;
+          const updates: Record<string, ReturnType<typeof healthFromResult>> = {};
+          for (const [id, result] of Object.entries(summary.results)) {
+            updates[id] = healthFromResult(result);
+          }
+          useAppStore.getState().batchUpdateWebsiteHealth(updates);
+          console.info(`[AI-Toy] 后台链接巡检完成：正常 ${summary.ok} 个，异常 ${summary.broken} 个`);
+        })
+        .catch(() => undefined);
+    }, 2500);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {

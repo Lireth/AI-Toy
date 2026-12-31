@@ -11,6 +11,7 @@ export const MIGRATION_BACKUP_KEY = 'ai-toy:pre-migration-backup';
 export const SEARCH_HISTORY_KEY = 'ai-toy:search-history:v1';
 export const VISITOR_PREFERENCES_KEY = 'ai-toy:visitor-preferences:v1';
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+export const LINK_HEALTH_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const COLOR_PRESETS = [
   { name: '柠檬黄', value: '#FFE15A' },

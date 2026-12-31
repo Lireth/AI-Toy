@@ -30,7 +30,7 @@ import { COLOR_PRESETS, DASHBOARD_MODULE_META, DATA_VERSION, STORAGE_KEY, VISIT_
 import { serializeExport } from '../services/storage';
 import { buildBookmarksHtml, buildMarkdownExport } from '../services/exportFormats';
 import { fetchWebsitesLogos } from '../services/metadata';
-import { checkWebsitesLinks, healthFromResult } from '../services/linkHealth';
+import { checkWebsitesLinks, getStaleHealthTargets, healthFromResult } from '../services/linkHealth';
 import { MAX_SNAPSHOTS, type SnapshotRecord } from '../services/snapshots';
 import { BatchImportModal } from '../components/modals/BatchImportModal';
 import { cn, formatDateTime } from '../utils';
@@ -111,11 +111,12 @@ export function SettingsPage() {
     toast('已导出 Markdown 导航清单');
   };
 
-  const handleCheckLinks = async () => {
+  const handleCheckLinks = async (scope: 'all' | 'stale' = 'all') => {
     if (linkChecking) return;
-    const targets = useAppStore.getState().data.websites;
+    const allTargets = useAppStore.getState().data.websites;
+    const targets = scope === 'stale' ? getStaleHealthTargets(allTargets) : allTargets;
     if (!targets.length) {
-      toast('还没有收录网站需要巡检', 'info');
+      toast(scope === 'stale' ? '所有链接都在有效期内，无需巡检' : '还没有收录网站需要巡检', 'info');
       return;
     }
     setLinkChecking(true);
@@ -435,15 +436,26 @@ export function SettingsPage() {
                 <span className="nb-tag bg-surface text-muted">未检测 {unknownCount}</span>
               </div>
             </div>
-            <button
-              type="button"
-              className="nb-btn shrink-0 text-xs"
-              disabled={linkChecking || websitesCount === 0}
-              onClick={() => void handleCheckLinks()}
-            >
-              {linkChecking ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
-              {linkChecking ? `巡检中 ${linkProgress.done}/${linkProgress.total}` : '巡检全部网站'}
-            </button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                className="nb-btn shrink-0 text-xs"
+                disabled={linkChecking || websitesCount === 0}
+                onClick={() => void handleCheckLinks('all')}
+              >
+                {linkChecking ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Activity className="h-4 w-4" />}
+                {linkChecking ? `巡检中 ${linkProgress.done}/${linkProgress.total}` : '巡检全部网站'}
+              </button>
+              <button
+                type="button"
+                className="nb-btn shrink-0 text-xs"
+                disabled={linkChecking || websitesCount === 0}
+                onClick={() => void handleCheckLinks('stale')}
+                title="仅巡检从未检测或超过 7 天未检测的链接"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />巡检过期/失效
+              </button>
+            </div>
           </div>
           {linkChecking && (
             <div className="mt-3">

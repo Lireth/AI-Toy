@@ -1,4 +1,5 @@
 import type { Website } from '../types';
+import { LINK_HEALTH_STALE_MS } from '../constants';
 
 const LINK_CHECK_ENDPOINT = '/api/link-check';
 const LINK_CHECK_TIMEOUT_MS = 12000;
@@ -117,4 +118,21 @@ export function healthFromResult(result: LinkCheckResult): Pick<
     healthCheckedAt: result.checkedAt,
     healthFinalUrl: result.ok && result.finalUrl ? result.finalUrl : '',
   };
+}
+
+/** 从未检测或检测时间超过阈值（默认 7 天）的链接视为需要重新巡检 */
+export function isHealthStale(
+  website: Pick<Website, 'healthCheckedAt'>,
+  now: number = Date.now(),
+  staleMs: number = LINK_HEALTH_STALE_MS,
+): boolean {
+  return !website.healthCheckedAt || now - website.healthCheckedAt > staleMs;
+}
+
+export function getStaleHealthTargets(
+  websites: Website[],
+  now: number = Date.now(),
+  staleMs: number = LINK_HEALTH_STALE_MS,
+): Website[] {
+  return websites.filter((website) => isHealthStale(website, now, staleMs));
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createInitialData } from './seed';
-import { checkWebsiteLink, checkWebsitesLinks, healthFromResult } from './linkHealth';
+import { checkWebsiteLink, checkWebsitesLinks, getStaleHealthTargets, healthFromResult, isHealthStale } from './linkHealth';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -48,6 +48,20 @@ describe('链接健康巡检', () => {
       }),
     );
     expect(await checkWebsiteLink('https://example.com')).toMatchObject({ ok: false, error: '检测请求失败' });
+  });
+
+  it('识别从未检测或超过 7 天的过期链接', () => {
+    const now = 1_800_000_000_000;
+    const day = 86_400_000;
+    const websites = [
+      { id: 'a', healthCheckedAt: null },
+      { id: 'b', healthCheckedAt: now - 2 * day },
+      { id: 'c', healthCheckedAt: now - 8 * day },
+    ] as Parameters<typeof getStaleHealthTargets>[0];
+    expect(isHealthStale(websites[0], now)).toBe(true);
+    expect(isHealthStale(websites[1], now)).toBe(false);
+    expect(isHealthStale(websites[2], now)).toBe(true);
+    expect(getStaleHealthTargets(websites, now).map((website) => website.id)).toEqual(['a', 'c']);
   });
 
   it('批量巡检按并发回调结果并汇总统计', async () => {
