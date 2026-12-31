@@ -23,6 +23,10 @@ export default {
         'hard-lg': '6px 6px 0px var(--border-color)',
         'hard-hover': '6px 6px 0px var(--border-color)',
       },
+      spacing: {
+        '4.5': '1.125rem',
+        '13': '3.25rem',
+      },
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
         display: ['"Space Grotesk"', '"Plus Jakarta Sans"', '"Noto Sans SC"', 'system-ui', 'sans-serif'],

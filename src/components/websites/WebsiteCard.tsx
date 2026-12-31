@@ -258,7 +258,7 @@ export function WebsiteCard({
                       <FolderInput className="h-3.5 w-3.5" /> 快速移动到分类
                     </label>
                     <NbSelect
-                      className="w-full px-2 py-1.5 text-xs"
+                      size="sm"
                       ariaLabel="快速移动到分类"
                       value={website.categoryId}
                       onChange={(nextId) => {

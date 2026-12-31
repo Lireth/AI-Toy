@@ -312,7 +312,8 @@ export function PageView({ pageId }: { pageId: string }) {
           <div className="flex items-center gap-2 text-xs font-bold text-muted">
             <LayoutList className="h-4 w-4" />
             <NbSelect
-              className="w-auto py-2 text-xs"
+              size="sm"
+              width="auto"
               ariaLabel="排序方式"
               value={sortMode}
               onChange={(v) => setSortMode(v as typeof sortMode)}
@@ -369,7 +370,7 @@ export function PageView({ pageId }: { pageId: string }) {
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <div className="w-48">
                 <NbSelect
-                  className="py-1.5 text-xs"
+                  size="sm"
                   ariaLabel="批量移动到分类"
                   value={batchTargetCategoryId}
                   onChange={setBatchTargetCategoryId}

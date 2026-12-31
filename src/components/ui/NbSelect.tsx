@@ -14,13 +14,30 @@ interface NbSelectProps {
   options: NbSelectOption[];
   id?: string;
   className?: string;
+  size?: 'sm' | 'md';
+  width?: 'full' | 'auto';
   disabled?: boolean;
   ariaLabel?: string;
 }
 
 const POPUP_MAX_HEIGHT = 240;
 
-export function NbSelect({ value, onChange, options, id, className, disabled, ariaLabel }: NbSelectProps) {
+const SIZE_CLASSES = {
+  md: 'px-3.5 py-2.5 text-sm',
+  sm: 'px-2 py-1.5 text-xs',
+} as const;
+
+export function NbSelect({
+  value,
+  onChange,
+  options,
+  id,
+  className,
+  size = 'md',
+  width = 'full',
+  disabled,
+  ariaLabel,
+}: NbSelectProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -179,7 +196,9 @@ export function NbSelect({ value, onChange, options, id, className, disabled, ar
         aria-activedescendant={open && activeIndex >= 0 && activeIndex < options.length ? optionId(activeIndex) : undefined}
         onClick={handleToggle}
         className={cn(
-          'flex w-full items-center justify-between gap-2 rounded-xl border-2 border-line bg-surface px-3.5 py-2.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surfaceAlt focus:outline-none focus:ring-2 focus:ring-[#5478F5] disabled:cursor-not-allowed disabled:opacity-60',
+          'flex items-center justify-between gap-2 rounded-xl border-2 border-line bg-surface text-left font-medium text-ink transition-colors hover:bg-surfaceAlt focus:outline-none focus:ring-2 focus:ring-[#5478F5] disabled:cursor-not-allowed disabled:opacity-60',
+          width === 'auto' ? 'w-auto' : 'w-full',
+          SIZE_CLASSES[size],
           open && 'bg-surfaceAlt',
           className,
         )}

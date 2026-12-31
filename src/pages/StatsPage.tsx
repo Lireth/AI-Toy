@@ -284,7 +284,7 @@ export function StatsPage() {
         <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">FILTER</span>
         <div className="w-44">
           <NbSelect
-            className="py-1.5 text-xs"
+            size="sm"
             ariaLabel="按一级页面筛选"
             value={filterPageId}
             onChange={(value) => {
@@ -296,7 +296,7 @@ export function StatsPage() {
         </div>
         <div className="w-56">
           <NbSelect
-            className="py-1.5 text-xs"
+            size="sm"
             ariaLabel="按二级分类筛选"
             value={filterCategoryId}
             onChange={setFilterCategoryId}
