@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import type { AppData } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
@@ -10,13 +10,16 @@ import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
-import { GlobalSearch } from '../search/GlobalSearch';
 import { WebsiteModal } from '../modals/WebsiteModal';
 import { PageModal } from '../modals/PageModal';
 import { CategoryModal } from '../modals/CategoryModal';
 import { getContrastText, hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV, MAX_IMPORT_FILE_BYTES } from '../../constants';
+
+const GlobalSearch = lazy(() =>
+  import('../search/GlobalSearch').then((module) => ({ default: module.GlobalSearch })),
+);
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const settings = useAppStore((s) => s.data.settings);
@@ -25,6 +28,7 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const importData = useAppStore((s) => s.importData);
   const mobileSidebarOpen = useUiStore((s) => s.mobileSidebarOpen);
   const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
+  const searchOpen = useUiStore((s) => s.searchOpen);
   const websiteModal = useUiStore((s) => s.websiteModal);
   const pageModal = useUiStore((s) => s.pageModal);
   const categoryModal = useUiStore((s) => s.categoryModal);
@@ -163,7 +167,11 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
         </footer>
       </div>
 
-      <GlobalSearch />
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <GlobalSearch />
+        </Suspense>
+      )}
 
       {IS_LOCAL_DEV && websiteModal?.open && (
         <WebsiteModal
