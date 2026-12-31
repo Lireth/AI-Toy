@@ -9,6 +9,7 @@
  *
  * 统计数据按网站分片存储在 KV：stats_site:<websiteId>，网站索引存于 stats_sites，
  * 避免不同网站并发上报时相互覆盖；首次请求时会自动迁移旧版 stats_websites / stats_records。
+ * GET /api/stats 的聚合结果会在单个边缘实例内缓存 15 秒，上报新访问时立即失效。
  * 接口约定见 src/services/statsApi.ts 与 src/services/metadata.ts。
  */
 
@@ -29,6 +30,23 @@ const FAVICON_MAX_BYTES = 512 * 1024;
 const LINK_CHECK_TIMEOUT_MS = 8000;
 const METADATA_USER_AGENT = 'Mozilla/5.0 (compatible; AI-ToyMetadata/1.0)';
 const MAX_VISIT_FUTURE_SKEW_MS = 5 * 60 * 1000;
+const STATS_CACHE_TTL_MS = 15 * 1000;
+
+// 每个 KV 绑定独立的内存缓存：短时间内重复拉取统计不再逐个读取网站分片
+const statsResponseCache = new WeakMap();
+
+function getStatsCache(kv) {
+  let cache = statsResponseCache.get(kv);
+  if (!cache) {
+    cache = new Map();
+    statsResponseCache.set(kv, cache);
+  }
+  return cache;
+}
+
+function invalidateStatsCache(kv) {
+  getStatsCache(kv).clear();
+}
 
 function json(data, status = 200, cacheControl = 'no-store') {
   return new Response(JSON.stringify(data), {
@@ -209,6 +227,13 @@ async function handleGet(request, kv) {
     limit = Math.min(parsed, MAX_RECORDS);
   }
 
+  const cache = getStatsCache(kv);
+  const cacheKey = String(limit);
+  const cached = cache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return json(cached.body);
+  }
+
   await ensureMigrated(kv);
   const index = parseIndex(await kv.get(SITES_INDEX_KEY));
   const entries = await Promise.all(
@@ -226,10 +251,12 @@ async function handleGet(request, kv) {
   }
   records.sort((a, b) => a.visitedAt - b.visitedAt);
 
-  return json({
+  const body = {
     websites,
     records: records.slice(-limit),
-  });
+  };
+  cache.set(cacheKey, { expiresAt: Date.now() + STATS_CACHE_TTL_MS, body });
+  return json(body);
 }
 
 async function handlePost(request, kv) {
@@ -293,6 +320,7 @@ async function handlePost(request, kv) {
     writes.push(kv.put(SITES_INDEX_KEY, JSON.stringify(index)));
   }
   if (writes.length) await Promise.all(writes);
+  invalidateStatsCache(kv);
 
   return json({ visitCount: shard.visitCount, lastVisitedAt: shard.lastVisitedAt });
 }

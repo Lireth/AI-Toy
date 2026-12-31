@@ -18,6 +18,7 @@ import type { VisitRecord } from '../types';
  *      records: Array<{ id?: string, websiteId: string, visitedAt: number }>
  *    }
  *    records 应保留客户端上报的 id，便于前端去重；建议只返回最近的 N 条（最多 5000 条）。
+ *    边缘函数会在单个实例内缓存聚合结果 15 秒，新访问上报会立即失效缓存。
  *
  * 上报失败会自动进入本地重试队列（localStorage），在后续同步或网络恢复时补发；同一 id 由后端幂等去重。
  */

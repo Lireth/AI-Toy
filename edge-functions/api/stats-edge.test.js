@@ -111,6 +111,37 @@ describe('全局访问统计边缘函数', () => {
     expect(await stats.json()).toEqual({ websites: {}, records: [] });
   });
 
+  it('GET /api/stats 在短时缓存内不重复读取 KV，新上报会失效缓存', async () => {
+    const kv = createMemoryKv();
+    let reads = 0;
+    const originalGet = kv.get;
+    kv.get = async (key) => {
+      reads += 1;
+      return originalGet(key);
+    };
+    await onRequest({
+      request: request('POST', '/api/visit', { id: 'visit_cache_1', websiteId: 'web_001', visitedAt: 1000 }),
+      env: { STATS_KV: kv },
+    });
+    reads = 0;
+    const first = await onRequest({ request: request('GET', '/api/stats'), env: { STATS_KV: kv } });
+    expect(first.status).toBe(200);
+    const firstBody = await first.json();
+    const readsAfterFirst = reads;
+    expect(readsAfterFirst).toBeGreaterThan(0);
+
+    const second = await onRequest({ request: request('GET', '/api/stats'), env: { STATS_KV: kv } });
+    expect(await second.json()).toEqual(firstBody);
+    expect(reads).toBe(readsAfterFirst);
+
+    await onRequest({
+      request: request('POST', '/api/visit', { id: 'visit_cache_2', websiteId: 'web_001', visitedAt: 2000 }),
+      env: { STATS_KV: kv },
+    });
+    const third = await onRequest({ request: request('GET', '/api/stats'), env: { STATS_KV: kv } });
+    expect((await third.json()).websites.web_001.visitCount).toBe(2);
+  });
+
   it('不同网站并发上报互不覆盖计数', async () => {
     const kv = createMemoryKv();
     await onRequest({
