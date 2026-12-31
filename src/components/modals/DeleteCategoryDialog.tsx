@@ -58,7 +58,7 @@ export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: stri
       }
     >
       {insideWebsites.length === 0 ? (
-        <p className="text-sm font-medium leading-relaxed text-muted">分类及其排序信息将被移除，此操作无法撤销。</p>
+        <p className="text-sm font-medium leading-relaxed text-muted">分类及其排序信息将被移除，操作完成后可在提示中点击“撤销”恢复。</p>
       ) : (
         <div className="space-y-3">
           {otherCategories.length > 0 && (
@@ -89,7 +89,7 @@ export function DeleteCategoryDialog({ categoryId, onClose }: { categoryId: stri
               <span className="text-sm font-black text-ink">连同分类下的 {insideWebsites.length} 个网站一起删除</span>
             </div>
             {mode === 'delete' && (
-              <p className="mt-2 pl-7 text-xs font-semibold text-red-600 dark:text-red-300">警告：相关网站与访问记录将永久移除，无法恢复！</p>
+              <p className="mt-2 pl-7 text-xs font-semibold text-red-600 dark:text-red-300">警告：相关网站与访问记录将一并移除，操作完成后可在提示中点击“撤销”恢复。</p>
             )}
           </label>
         </div>

@@ -335,7 +335,7 @@ export function WebsiteCard({
             setConfirmDelete(false);
           }}
           title={`删除「${website.name}」？`}
-          description="网站将从所属分类和首页模块中移除，对应的本地访问记录也会一并清除。此操作无法撤销。"
+          description="网站将从所属分类和首页模块中移除，对应的本地访问记录也会一并清除。操作完成后可在提示中点击“撤销”恢复。"
         />
       )}
     </>
