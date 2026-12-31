@@ -27,6 +27,7 @@ import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
 import { COLOR_PRESETS, DASHBOARD_MODULE_META, DATA_VERSION, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
+import { buildBookmarksHtml, buildMarkdownExport } from '../services/exportFormats';
 import { fetchWebsitesLogos } from '../services/metadata';
 import { checkWebsitesLinks, healthFromResult } from '../services/linkHealth';
 import { MAX_SNAPSHOTS, type SnapshotRecord } from '../services/snapshots';
@@ -77,6 +78,36 @@ export function SettingsPage() {
     a.click();
     URL.revokeObjectURL(url);
     toast('完整数据已导出为 JSON 文件');
+  };
+
+  const downloadText = (filename: string, content: string, type: string) => {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportBookmarks = () => {
+    const data = useAppStore.getState().data;
+    downloadText(
+      `ai-toy-bookmarks-${new Date().toISOString().slice(0, 10)}.html`,
+      buildBookmarksHtml(data),
+      'text/html;charset=utf-8',
+    );
+    toast('已导出浏览器书签 HTML，可导入 Chrome / Edge / Firefox');
+  };
+
+  const handleExportMarkdown = () => {
+    const data = useAppStore.getState().data;
+    downloadText(
+      `ai-toy-nav-${new Date().toISOString().slice(0, 10)}.md`,
+      buildMarkdownExport(data),
+      'text/markdown;charset=utf-8',
+    );
+    toast('已导出 Markdown 导航清单');
   };
 
   const handleCheckLinks = async () => {
@@ -328,7 +359,11 @@ export function SettingsPage() {
           <div className="rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
             <p className="text-sm font-black text-ink">导出 JSON 备份</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">完整导出页面、分类、网站、访问记录、外观与首页布局设置。</p>
-            <button type="button" className="nb-btn-accent mt-4" onClick={handleExport}><Download className="h-4 w-4" />立即导出</button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button type="button" className="nb-btn-accent" onClick={handleExport}><Download className="h-4 w-4" />立即导出</button>
+              <button type="button" className="nb-btn text-xs" onClick={handleExportBookmarks}><Download className="h-3.5 w-3.5" />导出书签 HTML</button>
+              <button type="button" className="nb-btn text-xs" onClick={handleExportMarkdown}><Download className="h-3.5 w-3.5" />导出 Markdown</button>
+            </div>
           </div>
           <div className="rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
             <p className="text-sm font-black text-ink">从 JSON 恢复</p>
