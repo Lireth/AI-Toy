@@ -7,6 +7,7 @@ import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { getDomain, getFaviconUrl, normalizeUrl, titleFromDomain } from '../../utils';
 import { fetchSiteMetadata } from '../../services/metadata';
+import { getImportUrlKey } from '../../services/bookmarkImport';
 
 interface WebsiteModalProps {
   websiteId?: string;
@@ -98,6 +99,16 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
     }
     if (!pageId) {
       setError('请先创建一个一级页面');
+      return;
+    }
+    const urlKey = getImportUrlKey(normalized);
+    const duplicate = urlKey
+      ? useAppStore
+          .getState()
+          .data.websites.find((w) => w.id !== existing?.id && getImportUrlKey(w.url) === urlKey)
+      : undefined;
+    if (duplicate) {
+      setError(`该网址已收录为「${duplicate.name}」，可在列表中直接编辑它，无需重复添加`);
       return;
     }
 

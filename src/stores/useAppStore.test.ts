@@ -54,6 +54,33 @@ describe('Zustand 业务数据管理', () => {
     expect(next.visitRecords).toHaveLength(0);
   });
 
+  it('重复 URL 添加网站时返回已有网站而不新增', () => {
+    const state = useAppStore.getState();
+    const pageId = state.data.pages[0].id;
+    const categoryId = state.data.categories.find((c) => c.pageId === pageId)!.id;
+    const firstId = state.addWebsite({
+      name: '重复测试',
+      url: 'https://example.com/dup',
+      icon: '',
+      description: '',
+      pageId,
+      categoryId,
+      githubUrl: '',
+    });
+    const countAfterFirst = useAppStore.getState().data.websites.length;
+    const secondId = useAppStore.getState().addWebsite({
+      name: '重复测试 2',
+      url: 'http://www.example.com/dup/#section',
+      icon: '',
+      description: '',
+      pageId,
+      categoryId,
+      githubUrl: '',
+    });
+    expect(secondId).toBe(firstId);
+    expect(useAppStore.getState().data.websites).toHaveLength(countAfterFirst);
+  });
+
   it('删除非空分类时支持迁移到同页面或其他页面分类', () => {
     const initial = useAppStore.getState().data;
     const source = initial.categories[0];

@@ -243,8 +243,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   },
 
   addWebsite: (input) => {
-    const id = createId('web', get().data.websites.map((w) => w.id));
     const url = normalizeUrl(input.url) || input.url;
+    const urlKey = getImportUrlKey(url);
+    if (urlKey) {
+      const duplicate = get().data.websites.find((w) => getImportUrlKey(w.url) === urlKey);
+      if (duplicate) return duplicate.id;
+    }
+    const id = createId('web', get().data.websites.map((w) => w.id));
     set(({ data }) => {
       const category = data.categories.find((c) => c.id === input.categoryId);
       const pageId = category?.pageId || input.pageId;
