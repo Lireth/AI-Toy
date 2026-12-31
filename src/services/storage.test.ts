@@ -80,6 +80,17 @@ describe('数据持久化与导入校验', () => {
     expect(parsed.dashboardLayout.modules.map((m) => m.id as string)).not.toContain('frequent');
   });
 
+  it('lastVisitedAt 为非有限值或负数时归一化为 null', () => {
+    const data = structuredClone(createInitialData(true));
+    data.websites[0].lastVisitedAt = Number.NaN;
+    data.websites[1].lastVisitedAt = -1;
+    data.websites[2].lastVisitedAt = 123;
+    const validated = validateAppData(data);
+    expect(validated.websites[0].lastVisitedAt).toBeNull();
+    expect(validated.websites[1].lastVisitedAt).toBeNull();
+    expect(validated.websites[2].lastVisitedAt).toBe(123);
+  });
+
   it('元数据与访问记录分键存储，并兼容旧版合并存储的自动迁移', () => {
     const data = createInitialData(true);
     data.visitRecords.push({

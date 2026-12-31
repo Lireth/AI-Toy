@@ -28,6 +28,7 @@ const FAVICON_TIMEOUT_MS = 4000;
 const FAVICON_MAX_BYTES = 512 * 1024;
 const LINK_CHECK_TIMEOUT_MS = 8000;
 const METADATA_USER_AGENT = 'Mozilla/5.0 (compatible; AI-ToyMetadata/1.0)';
+const MAX_VISIT_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
 function json(data, status = 200, cacheControl = 'no-store') {
   return new Response(JSON.stringify(data), {
@@ -254,7 +255,10 @@ async function handlePost(request, kv) {
 
   const websiteId = typeof body.websiteId === 'string' ? body.websiteId.trim() : '';
   const visitedAt =
-    typeof body.visitedAt === 'number' && Number.isFinite(body.visitedAt) && body.visitedAt >= 0
+    typeof body.visitedAt === 'number' &&
+    Number.isFinite(body.visitedAt) &&
+    body.visitedAt >= 0 &&
+    body.visitedAt <= Date.now() + MAX_VISIT_FUTURE_SKEW_MS
       ? body.visitedAt
       : null;
   if (!isValidWebsiteId(websiteId) || visitedAt === null) {

@@ -97,6 +97,20 @@ describe('全局访问统计边缘函数', () => {
     expect(await newVisit.json()).toEqual({ visitCount: 4, lastVisitedAt: 2500 });
   });
 
+  it('拒绝明显晚于当前时间的访问时间，避免污染最近访问时间', async () => {
+    const kv = createMemoryKv();
+    const future = Date.now() + 60 * 60 * 1000;
+    const response = await onRequest({
+      request: request('POST', '/api/visit', { id: 'visit_future', websiteId: 'web_001', visitedAt: future }),
+      env: { STATS_KV: kv },
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'INVALID_RECORD' });
+
+    const stats = await onRequest({ request: request('GET', '/api/stats'), env: { STATS_KV: kv } });
+    expect(await stats.json()).toEqual({ websites: {}, records: [] });
+  });
+
   it('不同网站并发上报互不覆盖计数', async () => {
     const kv = createMemoryKv();
     await onRequest({

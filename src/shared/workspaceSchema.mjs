@@ -290,7 +290,10 @@ export function validateAppData(rawInput) {
       githubUrl: githubUrl || '',
       order: item.order,
       createdAt: normalizeCreatedAt(item.createdAt, 'website.createdAt'),
-      lastVisitedAt: typeof item.lastVisitedAt === 'number' ? item.lastVisitedAt : null,
+      lastVisitedAt:
+        typeof item.lastVisitedAt === 'number' && Number.isFinite(item.lastVisitedAt) && item.lastVisitedAt >= 0
+          ? item.lastVisitedAt
+          : null,
       visitCount: item.visitCount,
       healthStatus,
       healthStatusCode,
