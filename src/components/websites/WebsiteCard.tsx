@@ -15,7 +15,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
-import type { Website } from '../../types';
+import type { Category, Page, Website } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { useToast } from '../ui/Toast';
@@ -27,6 +27,9 @@ import { useClickOutside } from '../../hooks/useClickOutside';
 import { IS_LOCAL_DEV } from '../../constants';
 import { checkWebsiteLink, healthFromResult } from '../../services/linkHealth';
 import { cn, formatRelativeTime, getDomain } from '../../utils';
+
+const EMPTY_PAGES: Page[] = [];
+const EMPTY_CATEGORIES: Category[] = [];
 
 interface WebsiteCardProps {
   website: Website;
@@ -59,8 +62,15 @@ export function WebsiteCard({
   selected = false,
   onToggleSelect,
 }: WebsiteCardProps) {
-  const pages = useAppStore((s) => s.data.pages);
-  const categories = useAppStore((s) => s.data.categories);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPlacement, setMenuPlacement] = useState<'up' | 'down'>('up');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [checkingLink, setCheckingLink] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const page = useAppStore((s) => s.data.pages.find((p) => p.id === website.pageId));
+  const category = useAppStore((s) => s.data.categories.find((c) => c.id === website.categoryId));
+  const menuPages = useAppStore((s) => (menuOpen ? s.data.pages : null)) ?? EMPTY_PAGES;
+  const menuCategories = useAppStore((s) => (menuOpen ? s.data.categories : null)) ?? EMPTY_CATEGORIES;
   const density = useAppStore((s) => s.data.settings.density);
   const moveWebsiteCategory = useAppStore((s) => s.moveWebsiteCategory);
   const deleteWebsite = useAppStore((s) => s.deleteWebsite);
@@ -70,12 +80,6 @@ export function WebsiteCard({
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const { toast } = useToast();
   const notifyWithUndo = useUndoSnapshotToast();
-
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuPlacement, setMenuPlacement] = useState<'up' | 'down'>('up');
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [checkingLink, setCheckingLink] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen);
 
   useEffect(() => {
@@ -104,8 +108,6 @@ export function WebsiteCard({
     setMenuOpen(true);
   };
 
-  const page = pages.find((p) => p.id === website.pageId);
-  const category = categories.find((c) => c.id === website.categoryId);
   const isCompact = compact || density === 'compact';
 
   const handleCheckLink = async () => {
@@ -299,16 +301,16 @@ export function WebsiteCard({
                       onChange={(nextId) => {
                         if (nextId !== website.categoryId) {
                           moveWebsiteCategory(website.id, nextId);
-                          const target = categories.find((c) => c.id === nextId);
+                          const target = menuCategories.find((c) => c.id === nextId);
                           toast(`已移动到「${target?.name || '目标分类'}」`);
                         }
                         setMenuOpen(false);
                       }}
-                      options={[...categories]
+                      options={[...menuCategories]
                         .sort((a, b) => (a.pageId === website.pageId ? -1 : 0) - (b.pageId === website.pageId ? -1 : 0))
                         .map((cat) => ({
                           value: cat.id,
-                          label: `${pages.find((p) => p.id === cat.pageId)?.name} / ${cat.name}`,
+                          label: `${menuPages.find((p) => p.id === cat.pageId)?.name} / ${cat.name}`,
                         }))}
                     />
                   </div>
