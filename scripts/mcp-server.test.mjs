@@ -299,4 +299,27 @@ describe('MCP 服务与前端数据契约', () => {
       await client.stop();
     }
   });
+
+  it('写入前校验非法字段，失败时保持工作区文件不变且后续操作不受影响', async () => {
+    const client = await startMcpServer(createInitialData(true));
+    try {
+      const before = readFileSync(client.file, 'utf8');
+
+      const badAdd = await client.callTool('add_page', { name: '非法颜色页面', color: 'not-a-color' });
+      expect(badAdd.isError).toBe(true);
+      expect(badAdd.error).toMatch(/十六进制/);
+      expect(readFileSync(client.file, 'utf8')).toBe(before);
+
+      const badUpdate = await client.callTool('update_page', { id: 'page_001', color: 'red' });
+      expect(badUpdate.isError).toBe(true);
+      expect(badUpdate.error).toMatch(/十六进制/);
+      expect(readFileSync(client.file, 'utf8')).toBe(before);
+
+      const ok = await client.callTool('add_page', { name: '正常页面', color: '#FFE15A' });
+      expect(ok.isError).toBe(false);
+      expect(() => parseExportPayload(client.readWorkspace())).not.toThrow();
+    } finally {
+      await client.stop();
+    }
+  });
 });

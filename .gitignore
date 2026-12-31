@@ -20,9 +20,6 @@ test-results/
 .env.*
 !.env.example
 
-# 部署平台本地元数据
-.vercel/
-
 # 工具生成的临时产物与打包文件
 .screenshots/
 .trae-html-share-packages/

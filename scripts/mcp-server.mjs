@@ -36,14 +36,22 @@ function backupLegacyWorkspace() {
 }
 
 function writeWorkspace(data) {
-  backupLegacyWorkspace();
   const now = new Date().toISOString();
-  const envelope = {
+  const draft = {
     app: 'AI-Toy',
     version: DATA_VERSION,
     exportedAt: now,
     data: { ...data, updatedAt: now, visitRecords: data.visitRecords.slice(-MAX_VISIT_RECORDS) },
   };
+  // 写入前按共享契约校验并归一化，避免非法字段落盘后导致下次读取失败
+  const validated = parseWorkspacePayload(draft);
+  const envelope = {
+    app: 'AI-Toy',
+    version: DATA_VERSION,
+    exportedAt: now,
+    data: { ...validated, updatedAt: now },
+  };
+  backupLegacyWorkspace();
   const tmp = `${WORKSPACE_FILE}.${process.pid}.tmp`;
   writeFileSync(tmp, `${JSON.stringify(envelope, null, 2)}\n`, 'utf8');
   renameSync(tmp, WORKSPACE_FILE);

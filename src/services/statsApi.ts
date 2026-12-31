@@ -7,7 +7,7 @@ import type { VisitRecord } from '../types';
  * 仅在部署构建（非 DEV）且配置了 VITE_STATS_API_URL 时启用，接口约定：
  *
  * 1. POST `${BASE}/visit`
- *    请求体：{ id, websiteId, pageId, categoryId, visitedAt }（即 VisitRecord）
+ *    请求体：{ id, websiteId, visitedAt }（即 VisitRecord；v2 起不再携带 pageId/categoryId）
  *    响应体（可选返回权威计数）：
  *    { visitCount: number, lastVisitedAt: number }
  *
@@ -91,8 +91,6 @@ function isPendingRecord(value: unknown): value is VisitRecord {
     Boolean(value.id) &&
     typeof value.websiteId === 'string' &&
     Boolean(value.websiteId) &&
-    typeof value.pageId === 'string' &&
-    typeof value.categoryId === 'string' &&
     typeof value.visitedAt === 'number' &&
     Number.isFinite(value.visitedAt)
   );
