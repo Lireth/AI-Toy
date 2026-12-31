@@ -133,7 +133,7 @@ export default defineConfig({
   },
   plugins: [react(), workspaceWritebackPlugin()],
   server: {
-    host: true,
+    host: 'localhost',
     port: 5173,
     watch: {
       // 回写 workspace.json 时不要让开发服务器整页刷新
