@@ -75,6 +75,8 @@ export interface AppStore {
   deleteWebsite: (id: string) => void;
   batchDeleteWebsites: (ids: string[]) => BatchDeleteWebsitesResult;
   updateWebsiteHealth: (id: string, health: WebsiteHealthUpdate) => void;
+  batchUpdateWebsiteHealth: (updates: Record<string, WebsiteHealthUpdate>) => void;
+  batchUpdateWebsiteIcons: (updates: Record<string, string>) => void;
   moveWebsiteCategory: (id: string, categoryId: string) => void;
   batchMoveWebsites: (ids: string[], categoryId: string) => BatchMoveWebsitesResult;
   reorderWebsites: (orderedIds: string[], categoryId?: string) => void;
@@ -366,6 +368,26 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       data: {
         ...data,
         websites: data.websites.map((w) => (w.id === id ? { ...w, ...health } : w)),
+      },
+    }));
+  },
+
+  batchUpdateWebsiteHealth: (updates) => {
+    if (!Object.keys(updates).length) return;
+    set(({ data }) => ({
+      data: {
+        ...data,
+        websites: data.websites.map((w) => (updates[w.id] ? { ...w, ...updates[w.id] } : w)),
+      },
+    }));
+  },
+
+  batchUpdateWebsiteIcons: (updates) => {
+    if (!Object.keys(updates).length) return;
+    set(({ data }) => ({
+      data: {
+        ...data,
+        websites: data.websites.map((w) => (updates[w.id] !== undefined ? { ...w, icon: updates[w.id] } : w)),
       },
     }));
   },

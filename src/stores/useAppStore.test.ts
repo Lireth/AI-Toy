@@ -81,6 +81,41 @@ describe('Zustand 业务数据管理', () => {
     expect(useAppStore.getState().data.websites).toHaveLength(countAfterFirst);
   });
 
+  it('批量更新网站健康状态与图标', () => {
+    const state = useAppStore.getState();
+    const [first, second] = state.data.websites;
+    state.batchUpdateWebsiteHealth({
+      [first.id]: {
+        healthStatus: 'ok',
+        healthStatusCode: 200,
+        healthCheckedAt: 123,
+        healthFinalUrl: 'https://example.com/',
+      },
+      [second.id]: {
+        healthStatus: 'broken',
+        healthStatusCode: 404,
+        healthCheckedAt: 456,
+        healthFinalUrl: '',
+      },
+      missing_id: {
+        healthStatus: 'broken',
+        healthStatusCode: 500,
+        healthCheckedAt: 789,
+        healthFinalUrl: '',
+      },
+    });
+    state.batchUpdateWebsiteIcons({ [first.id]: 'https://example.com/icon.png', missing_id: 'x' });
+
+    const next = useAppStore.getState().data.websites;
+    expect(next.find((w) => w.id === first.id)).toMatchObject({
+      healthStatus: 'ok',
+      healthStatusCode: 200,
+      icon: 'https://example.com/icon.png',
+    });
+    expect(next.find((w) => w.id === second.id)).toMatchObject({ healthStatus: 'broken', healthStatusCode: 404 });
+    expect(next.some((w) => w.id === 'missing_id')).toBe(false);
+  });
+
   it('删除非空分类时支持迁移到同页面或其他页面分类', () => {
     const initial = useAppStore.getState().data;
     const source = initial.categories[0];

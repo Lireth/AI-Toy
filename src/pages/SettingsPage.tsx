@@ -42,7 +42,8 @@ export function SettingsPage() {
   const recordsCount = useAppStore((s) => s.data.visitRecords.length);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const updateWebsite = useAppStore((s) => s.updateWebsite);
-  const updateWebsiteHealth = useAppStore((s) => s.updateWebsiteHealth);
+  const batchUpdateWebsiteHealth = useAppStore((s) => s.batchUpdateWebsiteHealth);
+  const batchUpdateWebsiteIcons = useAppStore((s) => s.batchUpdateWebsiteIcons);
   const setModuleVisible = useAppStore((s) => s.setDashboardModuleVisible);
   const moveModule = useAppStore((s) => s.moveDashboardModule);
   const resetDemoData = useAppStore((s) => s.resetDemoData);
@@ -88,11 +89,24 @@ export function SettingsPage() {
     setLinkChecking(true);
     setLinkProgress({ done: 0, total: targets.length });
     try {
+      const pending: Record<string, ReturnType<typeof healthFromResult>> = {};
+      let pendingCount = 0;
+      const flush = () => {
+        if (!pendingCount) return;
+        batchUpdateWebsiteHealth({ ...pending });
+        for (const key of Object.keys(pending)) delete pending[key];
+        pendingCount = 0;
+      };
       const summary = await checkWebsitesLinks(targets, {
         concurrency: 4,
-        onResult: (id, result) => updateWebsiteHealth(id, healthFromResult(result)),
+        onResult: (id, result) => {
+          pending[id] = healthFromResult(result);
+          pendingCount += 1;
+          if (pendingCount >= 8) flush();
+        },
         onProgress: (done, total) => setLinkProgress({ done, total }),
       });
+      flush();
       toast(
         `链接巡检完成：正常 ${summary.ok} 个，异常 ${summary.broken} 个`,
         summary.broken > 0 ? 'info' : 'success',
@@ -110,11 +124,24 @@ export function SettingsPage() {
     setLogoFetching(true);
     setLogoProgress({ done: 0, total: overwrite ? targets.length : targets.filter((w) => !w.icon.trim()).length });
     try {
+      const pending: Record<string, string> = {};
+      let pendingCount = 0;
+      const flush = () => {
+        if (!pendingCount) return;
+        batchUpdateWebsiteIcons({ ...pending });
+        for (const key of Object.keys(pending)) delete pending[key];
+        pendingCount = 0;
+      };
       const summary = await fetchWebsitesLogos(targets, {
         overwrite,
-        onUpdate: (id, icon) => updateWebsite(id, { icon }),
+        onUpdate: (id, icon) => {
+          pending[id] = icon;
+          pendingCount += 1;
+          if (pendingCount >= 8) flush();
+        },
         onProgress: (done, total) => setLogoProgress({ done, total }),
       });
+      flush();
       const parts = [`更新 ${summary.updated} 个`];
       if (summary.failed > 0) parts.push(`${summary.failed} 个未能识别（访问时仍会自动显示域名图标）`);
       toast(`Logo 抓取完成：${parts.join('，')}`);
