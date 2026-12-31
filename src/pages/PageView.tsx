@@ -14,7 +14,7 @@ import { DeleteCategoryDialog } from '../components/modals/DeleteCategoryDialog'
 import { CategorySection } from '../components/categories/CategorySection';
 import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
-import { cn } from '../utils';
+import { cn, getContrastText } from '../utils';
 import { IS_LOCAL_DEV } from '../constants';
 import type { Category, Website } from '../types';
 
@@ -279,7 +279,7 @@ export function PageView({ pageId }: { pageId: string }) {
                 type="button"
                 onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
                 className={cn('flex items-center gap-1.5 rounded-xl border-2 border-line px-3 py-1.5 text-xs font-bold transition', active ? 'shadow-hard-sm -translate-y-0.5' : 'bg-surface text-ink hover:bg-surfaceAlt')}
-                style={active ? { backgroundColor: cat.color, color: '#171717' } : undefined}
+                style={active ? { backgroundColor: cat.color, color: getContrastText(cat.color) } : undefined}
               >
                 <span className="h-2 w-2 rounded-full border border-line" style={{ backgroundColor: cat.color }} />
                 {cat.name}

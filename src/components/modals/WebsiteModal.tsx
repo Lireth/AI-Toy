@@ -205,13 +205,13 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, onCl
 
         {/* 实时预览 */}
         <div className="rounded-xl border-2 border-line bg-surfaceAlt p-3.5">
-          <p className="mb-2.5 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">LIVE PREVIEW · 卡片预览</p>
+          <p className="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">LIVE PREVIEW · 卡片预览</p>
           <div className="flex items-center gap-3 rounded-xl border-2 border-line bg-surface p-3 shadow-hard-sm">
             <SiteIcon name={previewName} url={previewUrl} icon={previewIcon} accentColor="#FFE15A" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-black text-ink">{name || '网站名称预览'}</p>
               <p className="mt-0.5 line-clamp-1 text-xs text-muted">{description || '这里会显示网站的简短描述…'}</p>
-              <p className="mt-1 font-mono text-[10px] font-bold text-muted">{getDomain(previewUrl)}</p>
+              <p className="mt-1 font-mono text-[11px] font-bold text-muted">{getDomain(previewUrl)}</p>
             </div>
           </div>
         </div>

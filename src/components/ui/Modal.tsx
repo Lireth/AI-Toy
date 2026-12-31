@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { cn } from '../../utils';
+import { cn, getContrastText } from '../../utils';
 
 interface ModalProps {
   open: boolean;
@@ -40,6 +40,7 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
   onCloseRef.current = onClose;
   const titleId = useId();
   const subtitleId = useId();
+  const accentForeground = accentColor ? getContrastText(accentColor) : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -105,11 +106,18 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
           maxWidth,
         )}
       >
-        <div className="flex items-start gap-3 border-b-2 border-line px-5 py-4 sm:px-6" style={accentColor ? { backgroundColor: accentColor } : undefined}>
+        <div
+          className="flex items-start gap-3 border-b-2 border-line px-5 py-4 sm:px-6"
+          style={accentColor ? { backgroundColor: accentColor, color: accentForeground } : undefined}
+        >
           <div className="min-w-0 flex-1">
             {eyebrow && <p className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest opacity-80">{eyebrow}</p>}
-            <h2 id={titleId} className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', accentColor ? 'text-[#171717]' : 'text-ink')}>{title}</h2>
-            {subtitle && <p id={subtitleId} className="mt-1 text-xs font-medium text-muted sm:text-sm" style={accentColor ? { color: '#2D2A24' } : undefined}>{subtitle}</p>}
+            <h2 id={titleId} className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', !accentColor && 'text-ink')}>{title}</h2>
+            {subtitle && (
+              <p id={subtitleId} className={cn('mt-1 text-xs font-medium sm:text-sm', accentColor ? 'opacity-80' : 'text-muted')}>
+                {subtitle}
+              </p>
+            )}
           </div>
           <button
             type="button"

@@ -25,7 +25,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
-import { COLOR_PRESETS, DASHBOARD_MODULE_META, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
+import { COLOR_PRESETS, DASHBOARD_MODULE_META, DATA_VERSION, STORAGE_KEY, VISIT_RECORDS_KEY } from '../constants';
 import { serializeExport } from '../services/storage';
 import { fetchWebsitesLogos } from '../services/metadata';
 import { checkWebsitesLinks, healthFromResult } from '../services/linkHealth';
@@ -169,7 +169,7 @@ export function SettingsPage() {
                         <div className="col-span-2 h-8 rounded-md border border-[#171717]" style={{ backgroundColor: item.card }} />
                         <div className="h-8 rounded-md border border-[#171717] bg-[#5478F5]" />
                       </div>
-                      <p className="mt-2 text-[10px] font-black" style={{ color: item.text }}>{item.sub}</p>
+                      <p className="mt-2 text-[11px] font-black" style={{ color: item.text }}>{item.sub}</p>
                     </div>
                     <div className="mt-3 flex items-center justify-between text-sm font-black text-ink">
                       <span className="flex items-center gap-1.5">{item.icon}{item.title}</span>
@@ -256,7 +256,7 @@ export function SettingsPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-lg font-black text-ink">首页仪表盘模块</h3>
-            <p className="text-xs text-muted">控制首页各模块的显示状态与排列顺序（欢迎主视觉始终保留）</p>
+            <p className="text-xs text-muted">控制首页各模块的显示状态与排列顺序（页头横幅始终保留）</p>
           </div>
           <button type="button" className="nb-btn text-xs" onClick={() => { modules.forEach((m) => !m.visible && setModuleVisible(m.id, true)); toast('已显示全部首页模块'); }}>
             全部显示
@@ -295,7 +295,7 @@ export function SettingsPage() {
             <h3 className="flex items-center gap-2 text-lg font-black text-ink"><HardDrive className="h-5 w-5" />本地数据与备份</h3>
             <p className="mt-1 text-xs text-muted">当前收录 {websitesCount} 个网站 · {recordsCount} 条访问记录 · 已占用约 {storageSizeKb} KB</p>
           </div>
-          <span className="nb-tag bg-mint text-[#171717]">SCHEMA V1</span>
+          <span className="nb-tag bg-mint text-[#171717]">SCHEMA V{DATA_VERSION}</span>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="rounded-xl border-2 border-line bg-surfaceAlt/50 p-4">
@@ -397,7 +397,7 @@ export function SettingsPage() {
                 <div key={website.id} className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-line bg-surface p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-black text-ink">{website.name}</p>
-                    <p className="mt-0.5 truncate font-mono text-[10px] text-muted">
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
                       {website.url}
                       {website.healthStatusCode ? ` · HTTP ${website.healthStatusCode}` : ' · 无法访问'}
                       {website.healthCheckedAt ? ` · ${formatDateTime(website.healthCheckedAt)}` : ''}
@@ -454,7 +454,7 @@ export function SettingsPage() {
                 <div key={snapshot.id} className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-line bg-surface p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-black text-ink">{snapshot.title}</p>
-                    <p className="mt-0.5 font-mono text-[10px] font-bold text-muted">
+                    <p className="mt-0.5 font-mono text-[11px] font-bold text-muted">
                       {formatDateTime(snapshot.createdAt)} · {snapshot.summary.pages} 页面 / {snapshot.summary.categories} 分类 / {snapshot.summary.websites} 网站
                     </p>
                   </div>

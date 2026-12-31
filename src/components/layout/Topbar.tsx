@@ -34,7 +34,7 @@ export function Topbar({ route }: { route: Route }) {
         >
           <Search className="h-4 w-4 shrink-0 text-muted" />
           <span className="truncate text-xs font-semibold text-muted sm:text-sm">搜索网站、域名或分类…</span>
-          <kbd className="ml-auto hidden shrink-0 rounded-md border-2 border-line bg-surfaceAlt px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink md:block">{SEARCH_SHORTCUT_LABEL}</kbd>
+          <kbd className="ml-auto hidden shrink-0 rounded-md border-2 border-line bg-surfaceAlt px-1.5 py-0.5 font-mono text-[11px] font-bold text-ink md:block">{SEARCH_SHORTCUT_LABEL}</kbd>
         </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-2">

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   Clock3,
@@ -10,6 +10,7 @@ import {
   Plus,
   Shuffle,
   Clock,
+  X,
 } from 'lucide-react';
 import { useAppStore } from '../stores/useAppStore';
 import { useUiStore } from '../stores/useUiStore';
@@ -19,7 +20,7 @@ import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
 import { WebsiteCard } from '../components/websites/WebsiteCard';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
-import { hexToRgba } from '../utils';
+import { getContrastText, hexToRgba } from '../utils';
 import type { Category, DashboardModuleKey } from '../types';
 import { useToast } from '../components/ui/Toast';
 
@@ -32,6 +33,7 @@ export function DashboardPage() {
   const openWebsiteModal = useUiStore((s) => s.openWebsiteModal);
   const openPageModal = useUiStore((s) => s.openPageModal);
   const { toast } = useToast();
+  const [tipDismissed, setTipDismissed] = useState(false);
 
   const sortedPages = useMemo(() => [...pages].sort((a, b) => a.order - b.order), [pages]);
   const pageMap = useMemo(() => new Map(sortedPages.map((page) => [page.id, page])), [sortedPages]);
@@ -114,7 +116,7 @@ export function DashboardPage() {
                 <div className="min-w-0">
                   <p className="font-display text-2xl font-black leading-none text-ink sm:text-3xl">{item.value}</p>
                   <p className="mt-1.5 truncate text-xs font-extrabold text-ink">{item.label}</p>
-                  <p className="hidden font-mono text-[9px] font-bold text-muted sm:block">{item.sub}</p>
+                  <p className="hidden font-mono text-[11px] font-bold text-muted sm:block">{item.sub}</p>
                 </div>
               </div>
             ))}
@@ -205,8 +207,8 @@ export function DashboardPage() {
                         <p className="truncate text-xs text-muted">{website.description}</p>
                       </div>
                       <div className="hidden text-right sm:block">
-                        <span className="nb-tag" style={{ backgroundColor: page?.color || '#FFE15A', color: '#171717' }}>{page?.name || '网站'}</span>
-                        <p className="mt-1 font-mono text-[10px] text-muted">访问 {website.visitCount} 次</p>
+                        <span className="nb-tag" style={{ backgroundColor: page?.color || '#FFE15A', color: getContrastText(page?.color || '#FFE15A') }}>{page?.name || '网站'}</span>
+                        <p className="mt-1 font-mono text-[11px] text-muted">访问 {website.visitCount} 次</p>
                       </div>
                       <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
                     </a>
@@ -287,10 +289,15 @@ export function DashboardPage() {
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-xl border-2 border-dashed border-line px-4 py-3 text-xs font-semibold text-muted">
-        <span>提示：按 Ctrl / ⌘ + K 可随时搜索，所有网站与设置自动保存在本地。</span>
-        <span className="hidden font-mono sm:inline">{DASHBOARD_MODULE_META.filter((m) => visibleModules.some((v) => v.id === m.id)).length} MODULES ACTIVE</span>
-      </div>
+      {!tipDismissed && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-line px-4 py-3 text-xs font-semibold text-muted">
+          <span>提示：按 Ctrl / ⌘ + K 可随时搜索网站、分类与操作。</span>
+          <span className="ml-auto hidden font-mono sm:inline">{DASHBOARD_MODULE_META.filter((m) => visibleModules.some((v) => v.id === m.id)).length} MODULES ACTIVE</span>
+          <button type="button" onClick={() => setTipDismissed(true)} className="rounded p-0.5 text-muted transition hover:text-ink" aria-label="关闭提示">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

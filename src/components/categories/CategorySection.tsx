@@ -69,16 +69,20 @@ export function CategorySection({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="min-w-0 flex-1 text-left"
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          aria-expanded={expanded}
           aria-label={`${expanded ? '收起' : '展开'}分类 ${category.name}`}
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-black tracking-tight text-ink">{category.name}</h3>
-            <span className="nb-tag bg-surfaceAlt text-ink">{websites.length} 个网站</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-black tracking-tight text-ink">{category.name}</h3>
+              <span className="nb-tag bg-surfaceAlt text-ink">{websites.length} 个网站</span>
+            </div>
+            <p className="mt-0.5 truncate text-xs font-medium text-muted">
+              {category.description || (IS_LOCAL_DEV ? '点击右侧按钮为这个分类添加网站' : '这个分类还没有简介')}
+            </p>
           </div>
-          <p className="mt-0.5 truncate text-xs font-medium text-muted">
-            {category.description || (IS_LOCAL_DEV ? '点击右侧按钮为这个分类添加网站' : '这个分类还没有简介')}
-          </p>
+          <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted transition-transform', !expanded && '-rotate-90')} />
         </button>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
@@ -95,9 +99,6 @@ export function CategorySection({
               </button>
             </>
           )}
-          <button type="button" className="nb-icon-btn sm:hidden" onClick={() => setExpanded((v) => !v)} aria-label={expanded ? '收起分类' : '展开分类'}>
-            <ChevronDown className={cn('h-4 w-4 transition', !expanded && '-rotate-90')} />
-          </button>
         </div>
       </div>
 

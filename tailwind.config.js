@@ -36,7 +36,6 @@ export default {
         'fade-up': 'fadeUp .32s cubic-bezier(.2,.8,.2,1) both',
         'pop-in': 'popIn .2s cubic-bezier(.2,.8,.2,1) both',
         'slide-in-left': 'slideInLeft .24s cubic-bezier(.2,.8,.2,1) both',
-        'marquee': 'marquee 24s linear infinite',
       },
       keyframes: {
         fadeUp: {
@@ -50,10 +49,6 @@ export default {
         slideInLeft: {
           '0%': { opacity: '0', transform: 'translateX(-100%)' },
           '100%': { opacity: '1', transform: 'translateX(0)' },
-        },
-        marquee: {
-          '0%': { transform: 'translateX(0)' },
-          '100%': { transform: 'translateX(-50%)' },
         },
       },
     },

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { DraggableAttributes } from '@dnd-kit/core';
 import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
@@ -72,10 +72,37 @@ export function WebsiteCard({
   const notifyWithUndo = useUndoSnapshotToast();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPlacement, setMenuPlacement] = useState<'up' | 'down'>('up');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [checkingLink, setCheckingLink] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   useClickOutside(menuRef, () => setMenuOpen(false), menuOpen);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
+
+  const toggleMenu = () => {
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
+    }
+    const rect = menuRef.current?.getBoundingClientRect();
+    if (rect) {
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      setMenuPlacement(spaceBelow >= 260 || spaceBelow >= spaceAbove ? 'down' : 'up');
+    }
+    setMenuOpen(true);
+  };
 
   const page = pages.find((p) => p.id === website.pageId);
   const category = categories.find((c) => c.id === website.categoryId);
@@ -155,7 +182,7 @@ export function WebsiteCard({
                 <h4 className="truncate text-[15px] font-black tracking-tight text-ink">{website.name}</h4>
                 <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
-              <p className="mt-0.5 font-mono text-[10px] font-bold text-muted">{getDomain(website.url)}</p>
+              <p className="mt-0.5 font-mono text-[11px] font-bold text-muted">{getDomain(website.url)}</p>
             </div>
           </div>
           <p className={cn('mt-3 text-xs leading-relaxed text-muted', isCompact ? 'line-clamp-1' : 'line-clamp-2 min-h-[2.25rem]')}>
@@ -178,7 +205,7 @@ export function WebsiteCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-7 items-center gap-1.5 rounded-md bg-surfaceAlt px-2 font-mono text-[10px] font-bold text-ink transition hover:bg-lemon hover:text-[#171717]"
+                className="flex h-7 items-center gap-1.5 rounded-md bg-surfaceAlt px-2 font-mono text-[11px] font-bold text-ink transition hover:bg-lemon hover:text-[#171717]"
                 title={`查看 ${website.name} 的开源仓库`}
                 aria-label={`查看 ${website.name} 的开源仓库`}
               >
@@ -188,13 +215,13 @@ export function WebsiteCard({
             )}
             {website.healthStatus === 'broken' && (
               <span
-                className="nb-tag border-[#171717] bg-coral/60 px-1.5 py-0 text-[10px] text-[#171717]"
+                className="nb-tag border-[#171717] bg-coral/60 px-1.5 py-0 text-[11px] text-[#171717]"
                 title="最近一次巡检判定为失效，可检测或编辑修复"
               >
                 链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}
               </span>
             )}
-            <span className="ml-1 hidden font-mono text-[10px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
+            <span className="ml-1 hidden font-mono text-[11px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
             </span>
           </div>
@@ -216,7 +243,7 @@ export function WebsiteCard({
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
-                onClick={() => setMenuOpen((v) => !v)}
+                onClick={toggleMenu}
                 className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', menuOpen ? 'bg-surfaceAlt text-ink' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
                 aria-label={`更多操作：${website.name}`}
                 aria-expanded={menuOpen}
@@ -225,7 +252,12 @@ export function WebsiteCard({
               </button>
 
               {menuOpen && (
-                <div className="absolute bottom-9 right-0 z-40 w-56 rounded-xl border-2 border-line bg-surface p-1.5 text-ink shadow-hard-lg animate-pop-in">
+                <div
+                  className={cn(
+                    'absolute right-0 z-40 w-56 rounded-xl border-2 border-line bg-surface p-1.5 text-ink shadow-hard-lg animate-pop-in',
+                    menuPlacement === 'up' ? 'bottom-9' : 'top-9',
+                  )}
+                >
                   <button
                     type="button"
                     disabled={checkingLink}

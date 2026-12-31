@@ -299,7 +299,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
             ? `找到 ${totalResults} 个结果`
             : '常访网站 · 快捷操作'}
         </span>
-        <span className="hidden font-mono text-[10px] sm:block">↑↓ 选择 · ENTER 执行</span>
+        <span className="hidden font-mono text-[11px] sm:block">↑↓ 选择 · ENTER 执行</span>
       </div>
 
       {!trimmedQuery && history.length > 0 && (
@@ -332,7 +332,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
         {flatItems.length > 0 ? (
           sections.map((section) => (
             <div key={section.title}>
-              <p className="mb-1.5 px-1 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
+              <p className="mb-1.5 px-1 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
                 {section.title} · {section.items.length}
               </p>
               <div className="space-y-2">
@@ -426,7 +426,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                           </span>
                           <span
                             className={cn(
-                              'rounded border px-1.5 py-0.5 text-[10px] font-bold',
+                              'rounded border px-1.5 py-0.5 text-[11px] font-bold',
                               active ? 'border-[#171717]/40 text-[#171717]' : 'border-line text-muted',
                             )}
                           >

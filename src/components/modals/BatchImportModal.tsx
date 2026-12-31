@@ -305,7 +305,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
                 >
                   <span
                     className={cn(
-                      'shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-black',
+                      'shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-black',
                       entry.status === 'ready'
                         ? 'border-[#171717] bg-mint text-[#171717]'
                         : entry.status === 'invalid'
@@ -319,11 +319,11 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
                     {entry.name || (entry.url ? titleFromDomain(entry.url) : entry.raw || '无效地址')}
                   </span>
                   {entry.folder && (
-                    <span className="hidden shrink-0 rounded bg-surfaceAlt px-1.5 py-0.5 text-[10px] font-bold text-muted sm:inline">
+                    <span className="hidden shrink-0 rounded bg-surfaceAlt px-1.5 py-0.5 text-[11px] font-bold text-muted sm:inline">
                       {entry.folder}
                     </span>
                   )}
-                  <span className="min-w-0 max-w-[45%] truncate font-mono text-[10px] text-muted">
+                  <span className="min-w-0 max-w-[45%] truncate font-mono text-[11px] text-muted">
                     {entry.url || entry.raw}
                   </span>
                 </div>

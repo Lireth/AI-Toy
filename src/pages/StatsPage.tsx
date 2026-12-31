@@ -279,7 +279,7 @@ export function StatsPage() {
       />
 
       <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
-        <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">FILTER</span>
+        <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">FILTER</span>
         <div className="w-44">
           <NbSelect
             size="sm"
@@ -323,7 +323,7 @@ export function StatsPage() {
           <div key={item.label} className="nb-card p-4 sm:p-5">
             <div className="flex items-center justify-between">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-[#171717] text-[#171717]" style={{ backgroundColor: item.color }}>{item.icon}</span>
-              <span className="font-mono text-[9px] font-bold text-muted">LOCAL</span>
+              <span className="font-mono text-[11px] font-bold text-muted">LOCAL</span>
             </div>
             <p className="mt-3 font-display text-2xl font-black text-ink sm:text-3xl">{item.value}</p>
             <p className="mt-1 text-xs font-black text-ink">{item.label}</p>
@@ -429,7 +429,7 @@ export function StatsPage() {
             <h3 className="text-lg font-black text-ink">访问时段分布</h3>
             <p className="text-xs text-muted">按 24 小时统计近 {range} 天内的访问活跃时段</p>
           </div>
-          <span className="font-mono text-[10px] font-bold text-muted">HOURLY · 0-23</span>
+          <span className="font-mono text-[11px] font-bold text-muted">HOURLY · 0-23</span>
         </div>
         <div className="flex items-end gap-1 sm:gap-1.5">
           {stats.hourCounts.map((count, hour) => (
@@ -449,7 +449,7 @@ export function StatsPage() {
                   }}
                 />
               </div>
-              <span className="font-mono text-[9px] font-bold text-muted">
+              <span className="font-mono text-[11px] font-bold text-muted">
                 {hour % 3 === 0 ? hour : ''}
               </span>
             </div>
@@ -539,7 +539,7 @@ export function StatsPage() {
                 <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-black text-ink">{website.name}</p>
-                  <p className="font-mono text-[10px] text-muted">{getDomain(website.url)}</p>
+                  <p className="font-mono text-[11px] text-muted">{getDomain(website.url)}</p>
                 </div>
                 <span className="font-mono text-xs font-bold text-muted">{formatTime(record.visitedAt)}</span>
                 <ArrowUpRight className="h-4 w-4 text-muted" />

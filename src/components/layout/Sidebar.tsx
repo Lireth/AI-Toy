@@ -38,6 +38,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       href={href}
       onClick={closeMobile}
       title={collapsed ? label : undefined}
+      aria-current={active ? 'page' : undefined}
       className={cn(
         'group flex items-center rounded-xl border-2 font-bold transition-all duration-150',
         collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5',
@@ -49,7 +50,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       <span className={cn('shrink-0', active ? 'text-[#171717]' : 'text-ink')}>{icon}</span>
       {!collapsed && <span className="flex-1 truncate text-sm">{label}</span>}
       {!collapsed && badge !== undefined && badge > 0 && (
-        <span className={cn('rounded-md border px-1.5 text-[10px] font-black', active ? 'border-[#171717] bg-[#FFFFFF]' : 'border-line bg-surfaceAlt text-muted')}>{badge}</span>
+        <span className={cn('rounded-md border px-1.5 text-[11px] font-black', active ? 'border-[#171717] bg-[#FFFFFF]' : 'border-line bg-surfaceAlt text-muted')}>{badge}</span>
       )}
     </a>
   );
@@ -66,7 +67,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
           {!collapsed && (
             <div className="min-w-0">
               <p className="font-display text-2xl font-black leading-none tracking-tight text-ink">AI-Toy</p>
-              <p className="mt-1.5 font-mono text-[9px] font-bold tracking-wider text-muted">COLLECT YOUR WORLD</p>
+              <p className="mt-1.5 font-mono text-[11px] font-bold tracking-wider text-muted">COLLECT YOUR WORLD</p>
             </div>
           )}
         </a>
@@ -82,7 +83,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
 
         {!collapsed && (
           <div className="mb-2 mt-5 flex items-center justify-between px-2">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">资源空间</span>
+            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">资源空间</span>
             {IS_LOCAL_DEV && (
               <div className="flex items-center gap-1">
                 <button type="button" onClick={() => setManageOpen(true)} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="管理/排序一级页面">
@@ -112,6 +113,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
               href={`#/page/${encodeURIComponent(page.id)}`}
               onClick={closeMobile}
               title={collapsed ? page.name : page.description}
+              aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex items-center rounded-xl border-2 font-bold transition-all duration-150',
                 collapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2.5 py-2',
@@ -139,7 +141,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
           </button>
         )}
 
-        {!collapsed && <p className="mb-2 mt-5 px-2 font-mono text-[10px] font-bold uppercase tracking-widest text-muted">导航工具</p>}
+        {!collapsed && <p className="mb-2 mt-5 px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">导航工具</p>}
         {collapsed && <div className="my-3 border-t-2 border-dashed border-line" />}
         {fixedLink('#/stats', route.name === 'stats', '访问统计', <BarChart3 className="h-4.5 w-4.5" />)}
         {IS_LOCAL_DEV && fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4.5 w-4.5" />)}

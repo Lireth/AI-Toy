@@ -14,7 +14,7 @@ import { GlobalSearch } from '../search/GlobalSearch';
 import { WebsiteModal } from '../modals/WebsiteModal';
 import { PageModal } from '../modals/PageModal';
 import { CategoryModal } from '../modals/CategoryModal';
-import { hexToRgba } from '../../utils';
+import { getContrastText, hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV, MAX_IMPORT_FILE_BYTES } from '../../constants';
 
@@ -33,12 +33,14 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
   const notifyWithUndo = useUndoSnapshotToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const [pendingImport, setPendingImport] = useState<{ data: AppData; fileName: string } | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', settings.theme === 'dark');
     root.style.setProperty('--accent-color', settings.accentColor);
+    root.style.setProperty('--accent-foreground', getContrastText(settings.accentColor));
     root.dataset.density = settings.density;
   }, [settings.theme, settings.accentColor, settings.density]);
 
@@ -77,6 +79,27 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     setMobileSidebarOpen(false);
   }, [route, setMobileSidebarOpen]);
 
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const drawer = mobileDrawerRef.current;
+    const focusTarget =
+      drawer?.querySelector<HTMLElement>('button[aria-label="关闭菜单"]') ??
+      drawer?.querySelector<HTMLElement>('a[href], button');
+    focusTarget?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setMobileSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [mobileSidebarOpen, setMobileSidebarOpen]);
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -112,9 +135,9 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
       <Sidebar route={route} />
 
       {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-[70] flex lg:hidden">
+        <div className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label="导航菜单">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={() => setMobileSidebarOpen(false)} />
-          <div className="relative z-10 animate-slide-in-left">
+          <div ref={mobileDrawerRef} className="relative z-10 animate-slide-in-left" tabIndex={-1}>
             <Sidebar route={route} mobile />
           </div>
         </div>

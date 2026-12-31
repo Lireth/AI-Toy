@@ -27,7 +27,7 @@ export function VisitorPreferencesMenu() {
 
       {open && (
         <div className="absolute right-0 top-[52px] z-50 w-64 rounded-xl border-2 border-line bg-surface p-3.5 text-ink shadow-hard-lg animate-pop-in">
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">DISPLAY PREFERENCES</p>
+          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">DISPLAY PREFERENCES</p>
           <p className="mt-1 text-xs font-black text-ink">本地展示偏好</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
             仅保存在当前浏览器，不会修改共享导航数据。
