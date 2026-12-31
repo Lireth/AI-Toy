@@ -124,7 +124,6 @@ export function PageView({ pageId }: { pageId: string }) {
     [pageWebsites, selectedWebsiteIds],
   );
   const selectedCount = selectedWebsites.length;
-  const allSelected = pageWebsites.length > 0 && selectedCount === pageWebsites.length;
 
   const batchCategoryOptions = useMemo(() => {
     const pageOrder = new Map(
@@ -162,6 +161,21 @@ export function PageView({ pageId }: { pageId: string }) {
     return [...list].sort((a, b) => a.order - b.order);
   };
 
+  const visibleWebsites = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    const result: Website[] = [];
+    for (const category of visibleCategories) {
+      for (const website of websitesByCategory.get(category.id) ?? []) {
+        if (onlyBroken && website.healthStatus !== 'broken') continue;
+        if (q && !`${website.name} ${website.description} ${website.url}`.toLowerCase().includes(q)) continue;
+        result.push(website);
+      }
+    }
+    return result;
+  }, [visibleCategories, websitesByCategory, onlyBroken, filterText]);
+  const allSelected =
+    visibleWebsites.length > 0 && visibleWebsites.every((website) => selectedWebsiteIds.has(website.id));
+
   if (!page) return null;
 
   const canSortCategories =
@@ -188,11 +202,14 @@ export function PageView({ pageId }: { pageId: string }) {
   };
 
   const handleToggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedWebsiteIds(new Set());
-    } else {
-      setSelectedWebsiteIds(new Set(pageWebsites.map((website) => website.id)));
-    }
+    setSelectedWebsiteIds((current) => {
+      const next = new Set(current);
+      for (const website of visibleWebsites) {
+        if (allSelected) next.delete(website.id);
+        else next.add(website.id);
+      }
+      return next;
+    });
   };
 
   const handleBatchMove = () => {
@@ -352,7 +369,7 @@ export function PageView({ pageId }: { pageId: string }) {
           <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#5478F5] bg-surface p-3 text-xs font-bold shadow-hard-sm">
             <span className="font-black text-ink">批量管理 · 已选 {selectedCount} 个</span>
             <button type="button" className="nb-btn px-2.5 py-1 text-xs" onClick={handleToggleSelectAll}>
-              {allSelected ? '取消全选' : '全选本页'}
+              {allSelected ? '取消全选' : `全选当前可见 (${visibleWebsites.length})`}
             </button>
             <button
               type="button"
