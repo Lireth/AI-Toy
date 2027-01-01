@@ -787,8 +787,8 @@
       }
     ],
     "settings": {
-      "theme": "light",
-      "accentColor": "#FF746C",
+      "theme": "system",
+      "accentColor": "#6577D8",
       "sidebarCollapsed": false,
       "density": "compact"
     },

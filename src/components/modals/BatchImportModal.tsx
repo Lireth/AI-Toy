@@ -214,12 +214,11 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
       title="批量导入网站"
       subtitle="支持浏览器书签 HTML 或粘贴 URL 列表，自动去重并可选补全站点信息"
       eyebrow="BULK IMPORT"
-      accentColor="#A8DDB5"
       maxWidth="max-w-3xl"
       footer={
         <>
           <button type="button" className="nb-btn" onClick={handleClose} disabled={busy}>取消</button>
-          <button type="button" className="nb-btn-dark" onClick={() => void handleImport()} disabled={busy || readyEntries.length === 0}>
+          <button type="button" className="nb-btn-accent" onClick={() => void handleImport()} disabled={busy || readyEntries.length === 0}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
             {busy
               ? progress.total > 0
@@ -234,7 +233,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="nb-label mb-0">导入来源</p>
-            <div className="flex rounded-xl border-2 border-line bg-surfaceAlt p-1">
+            <div className="flex rounded-input border border-line bg-surfaceAlt p-1">
               {([
                 { value: 'urls', label: '粘贴 URL 列表' },
                 { value: 'bookmarks', label: '书签 HTML 文件' },
@@ -248,8 +247,8 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
                     setError('');
                   }}
                   className={cn(
-                    'rounded-lg px-3 py-1 text-xs font-black transition',
-                    mode === item.value ? 'bg-ink text-paper shadow-hard-sm' : 'text-muted hover:text-ink',
+                    'rounded-btn px-3 py-1 text-xs font-medium transition-colors',
+                    mode === item.value ? 'bg-surface text-ink shadow-xs' : 'text-muted hover:text-ink',
                   )}
                 >
                   {item.label}
@@ -271,7 +270,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
               disabled={busy}
             />
           ) : (
-            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-xl border-2 border-dashed border-line bg-surfaceAlt/40 p-4">
+            <div className="mt-2 flex flex-wrap items-center gap-3 rounded-card border border-dashed border-line bg-surfaceAlt p-4">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -282,7 +281,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
               <button type="button" className="nb-btn text-xs" disabled={busy} onClick={() => fileInputRef.current?.click()}>
                 <Upload className="h-3.5 w-3.5" />选择书签 HTML 文件
               </button>
-              <span className="text-xs font-semibold text-muted">
+              <span className="text-xs font-medium text-muted">
                 {fileName ? `已读取：${fileName}` : '支持 Chrome / Edge / Firefox 导出的书签 HTML，最大 5MB'}
               </span>
             </div>
@@ -291,36 +290,36 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
 
         {preview.counts.total > 0 && (
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-              <span className="nb-tag bg-surfaceAlt text-ink">共 {preview.counts.total} 条</span>
-              <span className="nb-tag bg-mint text-[#171717]">可导入 {preview.counts.ready}</span>
-              <span className="nb-tag bg-surface text-muted">已存在 {preview.counts.duplicateExisting}</span>
-              <span className="nb-tag bg-surface text-muted">批次内重复 {preview.counts.duplicateBatch}</span>
-              <span className="nb-tag bg-coral/50 text-[#171717]">无效 {preview.counts.invalid}</span>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
+              <span className="nb-tag text-ink">共 {preview.counts.total} 条</span>
+              <span className="inline-flex items-center rounded-tag bg-success-soft px-2 py-0.5 text-[11px] font-semibold leading-4 text-success">可导入 {preview.counts.ready}</span>
+              <span className="nb-tag">已存在 {preview.counts.duplicateExisting}</span>
+              <span className="nb-tag">批次内重复 {preview.counts.duplicateBatch}</span>
+              <span className="inline-flex items-center rounded-tag bg-danger-soft px-2 py-0.5 text-[11px] font-semibold leading-4 text-danger">无效 {preview.counts.invalid}</span>
             </div>
-            <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-xl border-2 border-line bg-surfaceAlt/40 p-2">
+            <div className="mt-2 max-h-48 space-y-1.5 overflow-y-auto rounded-card border border-line bg-surfaceAlt p-2">
               {preview.entries.slice(0, 100).map((entry, index) => (
                 <div
                   key={`${entry.raw}-${index}`}
-                  className="flex items-center gap-2 rounded-lg border border-line/40 bg-surface px-2.5 py-1.5 text-xs"
+                  className="flex items-center gap-2 rounded-btn border border-line bg-surface px-2.5 py-1.5 text-xs"
                 >
                   <span
                     className={cn(
-                      'shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-black',
+                      'shrink-0 rounded-tag px-1.5 py-0.5 text-[11px] font-semibold',
                       entry.status === 'ready'
-                        ? 'border-[#171717] bg-mint text-[#171717]'
+                        ? 'bg-success-soft text-success'
                         : entry.status === 'invalid'
-                          ? 'border-[#171717] bg-coral/50 text-[#171717]'
-                          : 'border-line bg-surfaceAlt text-muted',
+                          ? 'bg-danger-soft text-danger'
+                          : 'bg-surfaceAlt text-muted',
                     )}
                   >
                     {STATUS_LABEL[entry.status]}
                   </span>
-                  <span className="min-w-0 flex-1 truncate font-bold text-ink">
+                  <span className="min-w-0 flex-1 truncate font-medium text-ink">
                     {entry.name || (entry.url ? titleFromDomain(entry.url) : entry.raw || '无效地址')}
                   </span>
                   {entry.folder && (
-                    <span className="hidden shrink-0 rounded bg-surfaceAlt px-1.5 py-0.5 text-[11px] font-bold text-muted sm:inline">
+                    <span className="hidden shrink-0 rounded-tag bg-surfaceAlt px-1.5 py-0.5 text-[11px] font-medium text-muted sm:inline">
                       {entry.folder}
                     </span>
                   )}
@@ -355,7 +354,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
                   type="button"
                   disabled={busy}
                   onClick={() => setCategoryMode((value) => (value === 'existing' ? 'new' : 'existing'))}
-                  className="text-xs font-bold text-[#5478F5] hover:underline"
+                  className="text-xs font-semibold text-accent hover:underline"
                 >
                   {categoryMode === 'existing' ? '+ 新建分类' : '选择已有分类'}
                 </button>
@@ -389,10 +388,10 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {hasFolders && (
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-line bg-surfaceAlt/40 p-3 text-xs font-semibold text-ink">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-card border border-line bg-surfaceAlt p-3 text-xs font-medium text-ink">
             <input
               type="checkbox"
-              className="mt-0.5 accent-[#171717]"
+              className="mt-0.5 accent-accent"
               checked={groupByFolder}
               onChange={(e) => setGroupByFolder(e.target.checked)}
               disabled={busy}
@@ -401,35 +400,35 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
           </label>
         )}
 
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border-2 border-line bg-surfaceAlt/40 p-3 text-xs font-semibold text-ink">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-card border border-line bg-surfaceAlt p-3 text-xs font-medium text-ink">
           <input
             type="checkbox"
-            className="mt-0.5 accent-[#171717]"
+            className="mt-0.5 accent-accent"
             checked={fetchMetadata}
             onChange={(e) => setFetchMetadata(e.target.checked)}
             disabled={busy}
           />
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5" />导入时自动识别站点标题、描述与图标（条目较多时会较慢，识别失败自动使用书签名称与域名）
+            <Sparkles className="h-3.5 w-3.5 text-accent" />导入时自动识别站点标题、描述与图标（条目较多时会较慢，识别失败自动使用书签名称与域名）
           </span>
         </label>
 
         {busy && progress.total > 0 && (
           <div>
-            <div className="flex items-center justify-between text-xs font-bold text-muted">
+            <div className="flex items-center justify-between text-xs font-medium text-muted">
               <span>正在识别站点信息…</span>
               <span className="font-mono">{progress.done}/{progress.total}</span>
             </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full border-2 border-line bg-surface">
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surfaceAlt">
               <div
-                className="h-full bg-lemon transition-all duration-300"
+                className="h-full rounded-full bg-accent transition-all duration-300"
                 style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
               />
             </div>
           </div>
         )}
 
-        {error && <p className="rounded-lg border-2 border-line bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
+        {error && <p className="rounded-btn border border-danger bg-danger-soft px-3 py-2 text-xs font-medium text-danger">{error}</p>}
 
         <p className="text-[11px] leading-relaxed text-muted">
           导入前会自动创建历史快照，导入后可在提示中点击“撤销”回滚；已存在的网站 URL（忽略协议、www、末尾斜杠与 # 锚点）以及批次内重复项会自动跳过。

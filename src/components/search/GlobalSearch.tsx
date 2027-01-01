@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Activity,
   ArrowUpRight,
@@ -27,7 +27,7 @@ import { clearSearchHistory, loadSearchHistory, rememberSearch } from '../../ser
 import { serializeExport } from '../../services/storage';
 import { checkWebsitesLinks, healthFromResult } from '../../services/linkHealth';
 import { useToast } from '../ui/Toast';
-import { cn, getDomain, normalizeUrl } from '../../utils';
+import { cn, getContrastText, getDomain, normalizeUrl } from '../../utils';
 import { IS_LOCAL_DEV } from '../../constants';
 
 interface CommandAction {
@@ -62,7 +62,7 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
     <>
       {parts.map((part, index) =>
         tokens.includes(part.toLowerCase()) ? (
-          <mark key={`${part}-${index}`} className="rounded bg-lemon px-0.5 text-[#171717]">
+          <mark key={`${part}-${index}`} className="rounded bg-accent-soft-strong px-0.5 text-accent">
             {part}
           </mark>
         ) : (
@@ -93,6 +93,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [history, setHistory] = useState<string[]>(() => loadSearchHistory());
   const [, setPinyinReady] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -306,6 +307,11 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
 
   useEffect(() => setActiveIndex(0), [query]);
 
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    el?.scrollIntoView?.({ block: 'nearest' });
+  }, [currentIndex]);
+
   const executeItem = (item: PaletteItem | undefined) => {
     if (!item) return;
     if (trimmedQuery) {
@@ -334,9 +340,9 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="全局搜索" eyebrow="QUICK FIND · COMMAND PALETTE · CTRL / ⌘ + K" accentColor="#FFE15A" maxWidth="max-w-2xl">
+    <Modal open onClose={onClose} title="全局搜索" eyebrow="QUICK FIND · COMMAND PALETTE · CTRL / ⌘ + K" maxWidth="max-w-2xl">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
         <input
           data-autofocus
           value={query}
@@ -354,33 +360,33 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
             }
           }}
           placeholder="搜索网站、拼音/首字母、分类，或输入操作名称…"
-          className="nb-input h-13 py-3.5 pl-12 pr-12 text-base font-bold shadow-hard-sm"
+          className="h-12 w-full rounded-card border border-line bg-surface pl-10 pr-10 text-sm font-medium text-ink shadow-xs transition-colors placeholder:text-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft-strong"
         />
         {query && (
-          <button type="button" onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted hover:bg-surfaceAlt" aria-label="清空搜索">
+          <button type="button" onClick={() => setQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted transition-colors hover:bg-surfaceAlt hover:text-ink" aria-label="清空搜索">
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between px-1 text-xs font-bold text-muted">
+      <div className="mt-3 flex items-center justify-between px-1 text-xs font-medium text-muted">
         <span>
           {trimmedQuery
             ? `找到 ${totalResults} 个结果`
             : '常访网站 · 快捷操作'}
         </span>
-        <span className="hidden font-mono text-[11px] sm:block">↑↓ 选择 · ENTER 执行</span>
+        <span className="hidden font-mono text-[11px] text-subtle sm:block">↑↓ 选择 · ENTER 执行</span>
       </div>
 
       {!trimmedQuery && history.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1">
-          <span className="text-[11px] font-bold text-muted">最近搜索</span>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
+          <span className="text-[11px] font-medium text-subtle">最近搜索</span>
           {history.map((term) => (
             <button
               key={term}
               type="button"
               onClick={() => setQuery(term)}
-              className="rounded-md border-2 border-line bg-surface px-2 py-0.5 text-[11px] font-bold text-ink transition hover:bg-surfaceAlt"
+              className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {term}
             </button>
@@ -391,29 +397,29 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
               clearSearchHistory();
               setHistory([]);
             }}
-            className="ml-auto text-[11px] font-bold text-muted hover:text-ink"
+            className="ml-auto text-[11px] font-medium text-muted transition-colors hover:text-ink"
           >
             清空
           </button>
         </div>
       )}
 
-      <div className="mt-2.5 max-h-[46vh] min-h-[180px] space-y-3 overflow-y-auto pr-1">
+      <div ref={listRef} className="mt-3 max-h-[46vh] min-h-[180px] space-y-4 overflow-y-auto pr-1">
         {flatItems.length > 0 ? (
           sections.map((section) => (
             <div key={section.title}>
-              <p className="mb-1.5 px-1 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
+              <p className="ui-eyebrow mb-1.5 px-1">
                 {section.title} · {section.items.length}
               </p>
-              <div className="space-y-2">
+              <div className="space-y-0.5">
                 {section.items.map((item) => {
                   const index = flatItems.indexOf(item);
                   const active = currentIndex === index;
                   const itemClass = cn(
-                    'flex items-center gap-3.5 rounded-xl border-2 border-line p-3 transition-all',
+                    'flex items-center gap-3 rounded-btn border px-3 py-2.5 transition-colors',
                     active
-                      ? 'bg-lemon text-[#171717] shadow-hard-sm -translate-x-0.5 -translate-y-0.5'
-                      : 'bg-surface text-ink hover:bg-surfaceAlt',
+                      ? 'border-accent bg-accent-soft text-ink'
+                      : 'border-transparent text-ink hover:bg-surfaceAlt',
                   );
 
                   if (item.type === 'action') {
@@ -421,23 +427,24 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                       <button
                         key={item.key}
                         type="button"
+                        data-active={active}
                         onMouseEnter={() => setActiveIndex(index)}
                         onClick={() => executeItem(item)}
                         className={cn(itemClass, 'w-full text-left')}
                       >
                         <span
                           className={cn(
-                            'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2',
-                            active ? 'border-[#171717] bg-white text-[#171717]' : 'border-line bg-surfaceAlt text-ink',
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border',
+                            active ? 'border-accent bg-surface text-accent' : 'border-line bg-surfaceAlt text-muted',
                           )}
                         >
                           {item.action.icon}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>{item.action.label}</span>
-                          <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>{item.action.description}</p>
+                          <span className="text-sm font-semibold text-ink">{item.action.label}</span>
+                          <p className="mt-0.5 truncate text-xs text-muted">{item.action.description}</p>
                         </div>
-                        <CornerDownLeft className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                        <CornerDownLeft className={cn('h-4 w-4 shrink-0', active ? 'text-accent' : 'text-subtle')} />
                       </button>
                     );
                   }
@@ -448,6 +455,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                       <a
                         key={item.key}
                         href={`#/page/${encodeURIComponent(page.id)}`}
+                        data-active={active}
                         onMouseEnter={() => setActiveIndex(index)}
                         onClick={(event) => {
                           event.preventDefault();
@@ -456,20 +464,20 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                         className={itemClass}
                       >
                         <span
-                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-line text-[#171717]"
-                          style={{ backgroundColor: page.color }}
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn"
+                          style={{ backgroundColor: page.color, color: getContrastText(page.color) }}
                         >
-                          <AppIcon name={page.icon} className="h-4 w-4 text-[#171717]" />
+                          <AppIcon name={page.icon} className="h-4 w-4" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
+                          <span className="text-sm font-semibold text-ink">
                             <HighlightedText text={page.name} query={trimmedQuery} />
                           </span>
-                          <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
+                          <p className="mt-0.5 truncate text-xs text-muted">
                             <HighlightedText text={page.description || '资源空间'} query={trimmedQuery} />
                           </p>
                         </div>
-                        <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                        <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-accent' : 'text-subtle')} />
                       </a>
                     );
                   }
@@ -481,6 +489,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                       href={website.url}
                       target="_blank"
                       rel="noopener noreferrer"
+                      data-active={active}
                       onMouseEnter={() => setActiveIndex(index)}
                       onClick={(event) => {
                         event.preventDefault();
@@ -491,26 +500,21 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                       }}
                       className={itemClass}
                     >
-                      <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color || '#FFE15A'} />
+                      <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color || '#6577D8'} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className={cn('text-sm font-black', active ? 'text-[#171717]' : 'text-ink')}>
+                          <span className="text-sm font-semibold text-ink">
                             <HighlightedText text={website.name} query={trimmedQuery} />
                           </span>
-                          <span
-                            className={cn(
-                              'rounded border px-1.5 py-0.5 text-[11px] font-bold',
-                              active ? 'border-[#171717]/40 text-[#171717]' : 'border-line text-muted',
-                            )}
-                          >
+                          <span className="rounded-tag bg-surfaceAlt px-1.5 py-0.5 text-[11px] font-medium text-muted">
                             {page?.name || '未分组'} / {category?.name || '未分类'}
                           </span>
                         </div>
-                        <p className={cn('mt-0.5 truncate text-xs', active ? 'text-[#2B2822]' : 'text-muted')}>
+                        <p className="mt-0.5 truncate text-xs text-muted">
                           <HighlightedText text={website.description || getDomain(website.url)} query={trimmedQuery} />
                         </p>
                       </div>
-                      <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-[#171717]' : 'text-muted')} />
+                      <ArrowUpRight className={cn('h-4 w-4 shrink-0', active ? 'text-accent' : 'text-subtle')} />
                     </a>
                   );
                 })}
@@ -546,7 +550,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between border-t-2 border-dashed border-line/40 pt-3 text-[11px] font-semibold text-muted">
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[11px] font-medium text-subtle">
         <span>快捷键：按 Ctrl/⌘ + K 或 / 唤起，↑↓ 选择，ENTER 执行</span>
         <span className="inline-flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> 直接访问 / 执行</span>
       </div>

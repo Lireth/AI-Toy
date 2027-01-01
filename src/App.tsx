@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import { useHashRoute } from './hooks/useHashRoute';
 import { IS_LOCAL_DEV } from './constants';
 import { useAppStore } from './stores/useAppStore';
@@ -13,8 +14,9 @@ const StatsPage = lazy(() => import('./pages/StatsPage').then((module) => ({ def
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[240px] items-center justify-center font-mono text-xs font-bold tracking-widest text-muted">
-      LOADING…
+    <div className="flex min-h-[240px] items-center justify-center gap-2 text-xs font-medium text-muted">
+      <Loader2 className="h-4 w-4 animate-spin" />
+      加载中…
     </div>
   );
 }
@@ -63,12 +65,12 @@ function RoutedView() {
       <ErrorBoundary
         resetKeys={[routeKey]}
         fallback={(error, reset) => (
-          <div role="alert" className="nb-card p-6">
+          <div className="nb-card p-6">
             <div className="flex flex-wrap items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] bg-coral text-lg font-black text-[#171717]">!</span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-card bg-danger-soft text-lg font-bold text-danger">!</span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-black text-ink">当前页面出现了一点问题</h2>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
+                <h2 className="text-lg font-semibold text-ink">当前页面出现了一点问题</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
                   页面渲染异常，侧边栏、导航与已保存的数据不受影响。可以重试或返回首页继续浏览。
                 </p>
                 <p className="sr-only">{error.message}</p>

@@ -6,7 +6,7 @@ import type { Category, Website } from '../../types';
 import { SortableWebsiteGrid } from '../websites/SortableWebsiteGrid';
 import { EmptyState } from '../ui/EmptyState';
 import { useUiStore } from '../../stores/useUiStore';
-import { cn } from '../../utils';
+import { cn, getContrastText } from '../../utils';
 import { IS_LOCAL_DEV } from '../../constants';
 
 interface CategorySectionProps {
@@ -58,15 +58,15 @@ export function CategorySection({
       style={dragStyle}
       className={cn(
         'nb-card overflow-visible transition-shadow',
-        isDragging && 'z-30 rotate-[0.6deg] opacity-95 shadow-hard-lg',
-        isOver && !isDragging && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-page)]',
+        isDragging && 'z-30 rotate-[0.5deg] opacity-95 shadow-lg',
+        isOver && !isDragging && 'border-accent ring-2 ring-accent-soft-strong',
       )}
     >
-      <div className="flex flex-wrap items-center gap-3 rounded-t-2xl border-b-2 border-line bg-surface px-4 py-3.5 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-t-card border-b border-line bg-surface px-4 py-3 sm:gap-3 sm:px-5">
         {categoryDragEnabled && dragListeners && (
           <button
             type="button"
-            className="flex h-8 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing"
+            className="flex h-8 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted transition-colors hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing"
             title="拖拽调整分类顺序"
             aria-label={`拖拽排序分类 ${category.name}`}
             {...dragAttributes}
@@ -75,8 +75,11 @@ export function CategorySection({
             <GripVertical className="h-4 w-4" />
           </button>
         )}
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] shadow-hard-sm" style={{ backgroundColor: category.color }}>
-          <FolderOpen className="h-5 w-5 text-[#171717]" />
+        <span
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn"
+          style={{ backgroundColor: category.color, color: getContrastText(category.color) }}
+        >
+          <FolderOpen className="h-4 w-4" />
         </span>
         <button
           type="button"
@@ -87,8 +90,8 @@ export function CategorySection({
         >
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-black tracking-tight text-ink">{category.name}</h3>
-              <span className="nb-tag bg-surfaceAlt text-ink">{websites.length} 个网站</span>
+              <h3 className="text-base font-semibold tracking-tight text-ink">{category.name}</h3>
+              <span className="nb-tag">{websites.length} 个网站</span>
             </div>
             <p className="mt-0.5 truncate text-xs font-medium text-muted">
               {category.description || (IS_LOCAL_DEV ? '点击右侧按钮为这个分类添加网站' : '这个分类还没有简介')}
@@ -103,10 +106,10 @@ export function CategorySection({
               <button type="button" className="nb-btn-accent px-3 py-1.5 text-xs" onClick={() => openWebsiteModal({ defaultPageId: category.pageId, defaultCategoryId: category.id })}>
                 <Plus className="h-3.5 w-3.5" /> 添加网站
               </button>
-              <button type="button" className="nb-icon-btn" onClick={() => openCategoryModal({ categoryId: category.id })} title="编辑分类" aria-label={`编辑分类 ${category.name}`}>
+              <button type="button" className="nb-icon-btn h-8 w-8" onClick={() => openCategoryModal({ categoryId: category.id })} title="编辑分类" aria-label={`编辑分类 ${category.name}`}>
                 <Edit3 className="h-4 w-4" />
               </button>
-              <button type="button" className="nb-icon-btn hover:bg-coral hover:text-[#171717]" onClick={() => onDelete(category.id)} title="删除分类" aria-label={`删除分类 ${category.name}`}>
+              <button type="button" className="nb-icon-btn h-8 w-8 hover:border-danger hover:bg-danger-soft hover:text-danger" onClick={() => onDelete(category.id)} title="删除分类" aria-label={`删除分类 ${category.name}`}>
                 <Trash2 className="h-4 w-4" />
               </button>
             </>

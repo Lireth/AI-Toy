@@ -3,8 +3,8 @@ import { DATA_VERSION, DASHBOARD_MODULE_META } from '../constants';
 import { createId, formatDateTime } from '../utils';
 
 export const DEFAULT_SETTINGS: UserSettings = {
-  theme: 'light',
-  accentColor: '#FFE15A',
+  theme: 'system',
+  accentColor: '#6577D8',
   sidebarCollapsed: false,
   density: 'comfortable',
 };

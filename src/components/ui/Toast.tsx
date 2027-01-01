@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { cn } from '../../utils';
 
 type ToastType = 'success' | 'error' | 'info';
 
@@ -45,23 +46,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 right-4 z-[100] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2.5" aria-live="polite">
+      <div className="pointer-events-none fixed bottom-20 right-4 z-[100] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2.5 lg:bottom-5" aria-live="polite">
         {items.map((item) => {
-          const style =
+          const tone =
             item.type === 'error'
-              ? 'bg-coral text-[#171717]'
+              ? 'border-danger text-danger'
               : item.type === 'info'
-                ? 'bg-[#5478F5] text-white'
-                : 'bg-lemon text-[#171717]';
+                ? 'border-accent-border text-accent'
+                : 'border-line text-success';
           const Icon = item.type === 'error' ? AlertTriangle : item.type === 'info' ? Info : CheckCircle2;
           return (
             <div
               key={item.id}
-              className={`pointer-events-auto flex animate-pop-in items-start gap-3 rounded-xl border-2 border-line p-3.5 shadow-hard ${style}`}
+              className={cn('pointer-events-auto flex animate-pop-in items-start gap-3 rounded-card border bg-surface p-3.5 text-ink shadow-lg', tone)}
               role={item.type === 'error' ? 'alert' : 'status'}
             >
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 stroke-[2.6]" />
-              <p className="flex-1 text-sm font-bold leading-snug">{item.message}</p>
+              <Icon className="mt-0.5 h-5 w-5 shrink-0" />
+              <p className="flex-1 text-sm font-medium leading-snug text-ink">{item.message}</p>
               {item.action && (
                 <button
                   type="button"
@@ -69,7 +70,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     item.action?.onClick();
                     dismiss(item.id);
                   }}
-                  className="shrink-0 rounded-md border-2 border-current px-2 py-0.5 text-xs font-black transition hover:bg-black/10"
+                  className="shrink-0 rounded-btn border border-line px-2 py-0.5 text-xs font-semibold text-ink transition-colors hover:bg-surfaceAlt"
                 >
                   {item.action.label}
                 </button>
@@ -77,7 +78,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                className="rounded p-0.5 transition hover:bg-black/10"
+                className="rounded-md p-0.5 text-muted transition-colors hover:bg-surfaceAlt hover:text-ink"
                 aria-label="关闭提示"
               >
                 <X className="h-4 w-4" />

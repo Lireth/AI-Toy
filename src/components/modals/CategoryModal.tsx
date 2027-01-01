@@ -5,7 +5,7 @@ import { NbSelect } from '../ui/NbSelect';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { COLOR_PRESETS } from '../../constants';
-import { cn } from '../../utils';
+import { cn, getContrastText } from '../../utils';
 
 export function CategoryModal({ categoryId, pageId: defaultPageId, onClose }: { categoryId?: string; pageId?: string; onClose: () => void }) {
   const pages = useAppStore((s) => s.data.pages);
@@ -55,7 +55,7 @@ export function CategoryModal({ categoryId, pageId: defaultPageId, onClose }: { 
       footer={
         <>
           <button type="button" className="nb-btn" onClick={onClose}>取消</button>
-          <button type="button" className="nb-btn-dark" onClick={submit}><Check className="h-4 w-4" />保存分类</button>
+          <button type="button" className="nb-btn-accent" onClick={submit}><Check className="h-4 w-4" />保存分类</button>
         </>
       }
     >
@@ -86,14 +86,22 @@ export function CategoryModal({ categoryId, pageId: defaultPageId, onClose }: { 
                 key={preset.value}
                 type="button"
                 title={preset.name}
+                aria-label={`使用${preset.name}`}
                 onClick={() => setColor(preset.value)}
-                className={cn('h-8 w-8 rounded-lg border-2 border-[#171717]', color.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-card)]')}
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded-btn border border-line transition-transform hover:scale-105',
+                  color.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-accent ring-offset-2 ring-offset-surface',
+                )}
                 style={{ backgroundColor: preset.value }}
-              />
+              >
+                {color.toLowerCase() === preset.value.toLowerCase() && (
+                  <Check className="h-3.5 w-3.5 stroke-[3]" style={{ color: getContrastText(preset.value) }} />
+                )}
+              </button>
             ))}
           </div>
         </div>
-        {error && <p className="text-xs font-bold text-red-500">{error}</p>}
+        {error && <p className="text-xs font-medium text-danger">{error}</p>}
       </div>
     </Modal>
   );

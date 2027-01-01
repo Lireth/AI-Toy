@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { getContrastText } from '../../utils';
+import { getContrastText, hexToRgba } from '../../utils';
 
 interface PageHeaderProps {
   title: string;
@@ -10,27 +10,24 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-/** 统一的彩色页面横幅：图标、英文眉标、标题、描述与操作区 */
+/** 统一的页面标题区：图标、眉标、标题、描述与操作区（瑞士极简，无大面积彩色横幅） */
 export function PageHeader({ title, eyebrow, description, color, icon, actions }: PageHeaderProps) {
-  const foreground = getContrastText(color);
   return (
-    <section
-      className="relative overflow-hidden rounded-3xl border-2 border-[#171717] p-6 shadow-[5px_5px_0_#171717] sm:p-7"
-      style={{ backgroundColor: color, color: foreground }}
-    >
-      <div className="relative z-10 flex flex-wrap items-start justify-between gap-5">
-        <div className="flex min-w-0 items-start gap-4 sm:items-center">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-[#171717] bg-white text-[#171717] shadow-[3px_3px_0_#171717] sm:h-20 sm:w-20">
-            {icon}
-          </div>
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold tracking-widest opacity-75">{eyebrow}</p>
-            <h1 className="mt-1 text-3xl font-black tracking-tight sm:text-4xl">{title}</h1>
-            {description && <p className="mt-1.5 max-w-2xl text-sm font-semibold opacity-80">{description}</p>}
-          </div>
+    <section className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <div
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-card border border-line text-[#171717] shadow-xs"
+          style={{ backgroundColor: hexToRgba(color, 0.9), color: getContrastText(color) }}
+        >
+          {icon}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        <div className="min-w-0">
+          <p className="ui-eyebrow">{eyebrow}</p>
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+          {description && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{description}</p>}
+        </div>
       </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </section>
   );
 }

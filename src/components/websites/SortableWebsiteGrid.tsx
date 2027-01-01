@@ -79,7 +79,7 @@ export function SortableWebsiteGrid({
   const grid = (
     <div className="grid gap-4" style={GRID_STYLE}>
       {websites.map((website) => {
-        const accentColor = pages.find((p) => p.id === website.pageId)?.color || '#FFE15A';
+        const accentColor = pages.find((p) => p.id === website.pageId)?.color || '#6577D8';
         const selected = selectedIds?.has(website.id) ?? false;
         const toggleSelect = () => onToggleSelect?.(website.id);
         return sortable ? (

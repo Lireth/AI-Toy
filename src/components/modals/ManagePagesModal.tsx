@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
+import { getContrastText } from '../../utils';
 import type { Page } from '../../types';
 
 function SortablePageRow({
@@ -28,23 +29,26 @@ function SortablePageRow({
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, backgroundColor: undefined }}
-      className={`flex items-center gap-2 rounded-xl border-2 border-line bg-surface p-2.5 ${isDragging ? 'z-10 opacity-85 shadow-hard-lg' : ''}`}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={`flex items-center gap-2 rounded-card border border-line bg-surface p-2.5 transition-shadow ${isDragging ? 'z-10 opacity-85 shadow-md' : ''}`}
     >
-      <button type="button" className="cursor-grab touch-none p-1 text-muted active:cursor-grabbing" {...attributes} {...listeners} aria-label={`拖拽排序 ${page.name}`}>
+      <button type="button" className="cursor-grab touch-none rounded-md p-1 text-muted transition-colors hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing" {...attributes} {...listeners} aria-label={`拖拽排序 ${page.name}`}>
         <GripVertical className="h-4 w-4" />
       </button>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-[#171717]" style={{ backgroundColor: page.color }}>
-        <AppIcon name={page.icon} className="h-4 w-4 text-[#171717]" />
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn"
+        style={{ backgroundColor: page.color, color: getContrastText(page.color) }}
+      >
+        <AppIcon name={page.icon} className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-black text-ink">{page.name}</p>
+        <p className="truncate text-sm font-semibold text-ink">{page.name}</p>
         <p className="text-[11px] font-medium text-muted">{count} 个网站</p>
       </div>
-      <button type="button" className="nb-icon-btn h-8 w-8" onClick={() => onMove(-1)} title="上移"><ArrowUp className="h-3.5 w-3.5" /></button>
-      <button type="button" className="nb-icon-btn h-8 w-8" onClick={() => onMove(1)} title="下移"><ArrowDown className="h-3.5 w-3.5" /></button>
-      <button type="button" className="nb-icon-btn h-8 w-8" onClick={onEdit} title="编辑页面"><Edit3 className="h-3.5 w-3.5" /></button>
-      <button type="button" className="nb-icon-btn h-8 w-8 hover:bg-coral hover:text-[#171717]" onClick={onDelete} title="删除页面"><Trash2 className="h-3.5 w-3.5" /></button>
+      <button type="button" className="nb-icon-btn h-8 w-8" onClick={() => onMove(-1)} title="上移" aria-label={`上移 ${page.name}`}><ArrowUp className="h-3.5 w-3.5" /></button>
+      <button type="button" className="nb-icon-btn h-8 w-8" onClick={() => onMove(1)} title="下移" aria-label={`下移 ${page.name}`}><ArrowDown className="h-3.5 w-3.5" /></button>
+      <button type="button" className="nb-icon-btn h-8 w-8" onClick={onEdit} title="编辑页面" aria-label={`编辑页面 ${page.name}`}><Edit3 className="h-3.5 w-3.5" /></button>
+      <button type="button" className="nb-icon-btn h-8 w-8 hover:border-danger hover:bg-danger-soft hover:text-danger" onClick={onDelete} title="删除页面" aria-label={`删除页面 ${page.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
     </div>
   );
 }
@@ -90,12 +94,11 @@ export function ManagePagesModal({ onClose, onEditPage, onAddPage }: { onClose: 
         title="管理一级页面"
         subtitle="拖拽手柄或使用箭头调整侧边栏顺序"
         eyebrow="SPACES ORDER"
-        accentColor="#FFE15A"
         maxWidth="max-w-xl"
         footer={
           <>
             <button type="button" className="nb-btn" onClick={onAddPage}><Plus className="h-4 w-4" />新建页面</button>
-            <button type="button" className="nb-btn-dark" onClick={onClose}>完成</button>
+            <button type="button" className="nb-btn-accent" onClick={onClose}>完成</button>
           </>
         }
       >

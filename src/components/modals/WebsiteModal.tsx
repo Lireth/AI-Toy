@@ -131,7 +131,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
       const pageCats = categories.filter((c) => c.pageId === pageId);
       finalCategoryId = pageCats.length && !useNewCategory
         ? pageCats[0].id
-        : addCategory({ name: catName, pageId, description: '', color: '#FFE15A' });
+        : addCategory({ name: catName, pageId, description: '', color: '#6577D8' });
     }
 
     const payload = {
@@ -175,12 +175,11 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
       title={existing ? '编辑网站' : '添加新网站'}
       subtitle="粘贴链接即可自动识别，识别失败也可随时手动修改"
       eyebrow="RESOURCE CURATOR"
-      accentColor="#FFE15A"
       maxWidth="max-w-2xl"
       footer={
         <>
           <button type="button" className="nb-btn" onClick={onClose}>取消</button>
-          <button type="button" className="nb-btn-dark" onClick={handleSubmit}>
+          <button type="button" className="nb-btn-accent" onClick={handleSubmit}>
             <Check className="h-4 w-4" />
             {existing ? '保存修改' : '确认收藏'}
           </button>
@@ -191,7 +190,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
         <div>
           <label htmlFor="site-url" className="nb-label">网站 URL *</label>
           <div className="relative">
-            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
             <input
               id="site-url"
               data-autofocus
@@ -209,37 +208,37 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
                 }
               }}
             />
-            {status === 'loading' && <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#5478F5]" />}
+            {status === 'loading' && <Loader2 className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-accent" />}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
-            {status === 'loading' && <span className="text-[#5478F5]">正在尝试读取站点标题、图标与描述…</span>}
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium">
+            {status === 'loading' && <span className="text-accent">正在尝试读取站点标题、图标与描述…</span>}
             {status === 'success' && !partialMeta && (
-              <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1 text-success">
                 <Sparkles className="h-3.5 w-3.5" /> 已自动识别并填充，你可以继续修改
               </span>
             )}
             {status === 'success' && partialMeta && (
-              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300">
+              <span className="inline-flex items-center gap-1 text-warning">
                 <Sparkles className="h-3.5 w-3.5" /> 已获取网站图标；名称与描述未能识别，可手动填写
               </span>
             )}
             {status === 'fallback' && (
-              <span className="text-amber-700 dark:text-amber-300">未能自动获取网站信息，字段已留空，可手动填写（描述留空将使用默认文案）</span>
+              <span className="text-warning">未能自动获取网站信息，字段已留空，可手动填写（描述留空将使用默认文案）</span>
             )}
-            {status === 'invalid' && url.trim() && <span className="text-red-600 dark:text-red-300">URL 格式似乎不正确，请检查域名</span>}
+            {status === 'invalid' && url.trim() && <span className="text-danger">URL 格式似乎不正确，请检查域名</span>}
             {status === 'idle' && <span className="text-muted">支持自动补全 https:// 前缀</span>}
           </div>
         </div>
 
         {/* 实时预览 */}
-        <div className="rounded-xl border-2 border-line bg-surfaceAlt p-3.5">
-          <p className="mb-2.5 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">LIVE PREVIEW · 卡片预览</p>
-          <div className="flex items-center gap-3 rounded-xl border-2 border-line bg-surface p-3 shadow-hard-sm">
-            <SiteIcon name={previewName} url={iconPreviewUrl} icon={previewIcon} accentColor="#FFE15A" />
+        <div className="rounded-card border border-line bg-surfaceAlt p-3.5">
+          <p className="ui-eyebrow mb-2.5">LIVE PREVIEW · 卡片预览</p>
+          <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-3 shadow-xs">
+            <SiteIcon name={previewName} url={iconPreviewUrl} icon={previewIcon} accentColor="#6577D8" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-black text-ink">{name || '网站名称预览'}</p>
+              <p className="truncate text-sm font-semibold text-ink">{name || '网站名称预览'}</p>
               <p className="mt-0.5 line-clamp-1 text-xs text-muted">{description || '这里会显示网站的简短描述…'}</p>
-              <p className="mt-1 font-mono text-[11px] font-bold text-muted">{getDomain(previewUrl)}</p>
+              <p className="mt-1 font-mono text-[11px] font-medium text-muted">{getDomain(previewUrl)}</p>
             </div>
           </div>
         </div>
@@ -276,6 +275,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
                 type="button"
                 className="nb-icon-btn h-[42px] w-[42px]"
                 title="自动重新获取图标"
+                aria-label="自动重新获取图标"
                 onClick={() => {
                   manualFields.current.icon = false;
                   const seq = ++requestSeq.current;
@@ -338,7 +338,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
               {pageCategories.length > 0 && (
                 <button
                   type="button"
-                  className="text-xs font-bold text-[#5478F5] hover:underline"
+                  className="text-xs font-semibold text-accent hover:underline"
                   onClick={() => setUseNewCategory((v) => !v)}
                 >
                   {useNewCategory ? '选择已有分类' : '+ 新建分类'}
@@ -364,7 +364,11 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
         </div>
 
         <div className="flex flex-wrap gap-3 pt-1">
-          <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line px-3.5 py-2 text-xs font-extrabold transition ${isOpenSource ? 'bg-lemon text-[#171717]' : 'bg-surface text-ink'}`}>
+          <label
+            className={`flex cursor-pointer items-center gap-2 rounded-btn border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              isOpenSource ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:bg-surfaceAlt'
+            }`}
+          >
             <input type="checkbox" className="sr-only" checked={isOpenSource} onChange={(e) => setIsOpenSource(e.target.checked)} />
             <Github className="h-4 w-4" /> 开源项目
           </label>
@@ -384,7 +388,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
           </div>
         )}
 
-        {error && <p className="rounded-lg border-2 border-line bg-coral/30 px-3 py-2 text-xs font-bold text-ink">{error}</p>}
+        {error && <p className="rounded-btn border border-danger bg-danger-soft px-3 py-2 text-xs font-medium text-danger">{error}</p>}
       </div>
     </Modal>
   );

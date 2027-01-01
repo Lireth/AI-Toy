@@ -3,7 +3,7 @@ import { Check, SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '../../stores/useAppStore';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { COLOR_PRESETS } from '../../constants';
-import { cn } from '../../utils';
+import { cn, getContrastText } from '../../utils';
 
 /** 只读部署版访客的本地展示偏好菜单：仅影响当前浏览器，不改写共享快照 */
 export function VisitorPreferencesMenu() {
@@ -17,46 +17,46 @@ export function VisitorPreferencesMenu() {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        className="nb-icon-btn h-11 w-11"
+        className="nb-icon-btn h-9 w-9"
         onClick={() => setOpen((value) => !value)}
         aria-label="显示偏好设置"
         aria-expanded={open}
         title="显示偏好设置"
       >
-        <SlidersHorizontal className="h-4.5 w-4.5" />
+        <SlidersHorizontal className="h-4 w-4" />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[52px] z-50 w-64 rounded-xl border-2 border-line bg-surface p-3.5 text-ink shadow-hard-lg animate-pop-in">
-          <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">DISPLAY PREFERENCES</p>
-          <p className="mt-1 text-xs font-black text-ink">本地展示偏好</p>
+        <div className="absolute right-0 top-11 z-50 w-64 rounded-card border border-line bg-surface p-4 text-ink shadow-lg animate-pop-in">
+          <p className="ui-eyebrow">DISPLAY PREFERENCES</p>
+          <p className="mt-1 text-sm font-semibold text-ink">本地展示偏好</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
             仅保存在当前浏览器，不会修改共享导航数据。
           </p>
 
-          <div className="mt-3">
+          <div className="mt-3.5">
             <p className="nb-label">主题模式</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-1.5">
               {(['light', 'dark', 'system'] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => updateSettings({ theme: mode })}
                   className={cn(
-                    'flex items-center justify-center gap-1.5 rounded-lg border-2 border-line px-2 py-1.5 text-xs font-black transition',
+                    'flex items-center justify-center gap-1 rounded-btn border px-2 py-1.5 text-xs font-medium transition-colors',
                     settings.theme === mode
-                      ? 'bg-lemon text-[#171717] shadow-hard-sm'
-                      : 'bg-surface text-ink hover:bg-surfaceAlt',
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-line bg-surface text-muted hover:bg-surfaceAlt hover:text-ink',
                   )}
                 >
                   {mode === 'light' ? '浅色' : mode === 'dark' ? '深色' : '系统'}
-                  {settings.theme === mode && <Check className="h-3.5 w-3.5" />}
+                  {settings.theme === mode && <Check className="h-3 w-3" />}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3.5">
             <p className="nb-label">强调色</p>
             <div className="flex flex-wrap gap-1.5">
               {COLOR_PRESETS.map((preset) => (
@@ -67,23 +67,22 @@ export function VisitorPreferencesMenu() {
                   aria-label={`使用${preset.name}强调色`}
                   onClick={() => updateSettings({ accentColor: preset.value })}
                   className={cn(
-                    'flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#171717] transition',
-                    settings.accentColor.toLowerCase() === preset.value.toLowerCase() &&
-                      'ring-2 ring-[#5478F5] ring-offset-1 ring-offset-[var(--bg-card)]',
+                    'flex h-7 w-7 items-center justify-center rounded-btn border border-line transition-transform hover:scale-105',
+                    settings.accentColor.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-accent ring-offset-1 ring-offset-surface',
                   )}
                   style={{ backgroundColor: preset.value }}
                 >
                   {settings.accentColor.toLowerCase() === preset.value.toLowerCase() && (
-                    <Check className="h-3.5 w-3.5 text-[#171717] stroke-[3]" />
+                    <Check className="h-3.5 w-3.5" style={{ color: getContrastText(preset.value) }} />
                   )}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-3.5">
             <p className="nb-label">布局密度</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-1.5">
               {([
                 { value: 'comfortable', label: '宽松' },
                 { value: 'compact', label: '紧凑' },
@@ -93,10 +92,10 @@ export function VisitorPreferencesMenu() {
                   type="button"
                   onClick={() => updateSettings({ density: item.value })}
                   className={cn(
-                    'rounded-lg border-2 border-line px-2 py-1.5 text-xs font-black transition',
+                    'rounded-btn border px-2 py-1.5 text-xs font-medium transition-colors',
                     settings.density === item.value
-                      ? 'bg-lemon text-[#171717] shadow-hard-sm'
-                      : 'bg-surface text-ink hover:bg-surfaceAlt',
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-line bg-surface text-muted hover:bg-surfaceAlt hover:text-ink',
                   )}
                 >
                   {item.label}
@@ -105,8 +104,8 @@ export function VisitorPreferencesMenu() {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-lg border-2 border-line bg-surfaceAlt/50 px-2.5 py-2">
-            <span className="text-xs font-bold text-ink">折叠侧边栏</span>
+          <div className="mt-3.5 flex items-center justify-between rounded-btn border border-line bg-surfaceAlt px-2.5 py-2">
+            <span className="text-xs font-medium text-ink">折叠侧边栏</span>
             <button
               type="button"
               role="switch"
@@ -114,14 +113,14 @@ export function VisitorPreferencesMenu() {
               aria-label="切换折叠侧边栏"
               onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
               className={cn(
-                'flex h-6 w-11 items-center rounded-full border-2 border-line p-0.5 transition',
-                settings.sidebarCollapsed ? 'bg-lemon' : 'bg-surface',
+                'flex h-5 w-9 items-center rounded-full border border-line p-0.5 transition-colors',
+                settings.sidebarCollapsed ? 'bg-accent' : 'bg-surfaceAlt',
               )}
             >
               <span
                 className={cn(
-                  'h-4 w-4 rounded-full border-2 border-line bg-white transition-transform',
-                  settings.sidebarCollapsed && 'translate-x-5',
+                  'h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform',
+                  settings.sidebarCollapsed && 'translate-x-4',
                 )}
               />
             </button>

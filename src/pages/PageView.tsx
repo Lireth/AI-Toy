@@ -14,7 +14,7 @@ import { DeleteCategoryDialog } from '../components/modals/DeleteCategoryDialog'
 import { CategorySection } from '../components/categories/CategorySection';
 import { useToast } from '../components/ui/Toast';
 import { useUndoSnapshotToast } from '../hooks/useUndoSnapshotToast';
-import { cn, getContrastText } from '../utils';
+import { cn } from '../utils';
 import { IS_LOCAL_DEV } from '../constants';
 import { ensurePinyin } from '../services/pinyin';
 import { websiteMatchesFilter } from '../services/search';
@@ -324,27 +324,27 @@ export function PageView({ pageId }: { pageId: string }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* 页面主题横幅 */}
+    <div className="space-y-5">
+      {/* 页面标题区 */}
       <PageHeader
         color={page.color}
-        icon={<AppIcon name={page.icon} className="h-8 w-8 text-[#171717] sm:h-10 sm:w-10" />}
+        icon={<AppIcon name={page.icon} className="h-5 w-5" />}
         eyebrow={`COLLECTION SPACE · ${pageWebsites.length} SITES`}
         title={page.name}
         description={page.description || '为这一主题自由创建二级分类并整理网站。'}
         actions={
           IS_LOCAL_DEV ? (
             <>
-              <button type="button" className="nb-btn border-[#171717] bg-white text-xs text-[#171717]" onClick={() => openPageModal({ pageId: page.id })}>
+              <button type="button" className="nb-btn text-xs" onClick={() => openPageModal({ pageId: page.id })}>
                 <Edit3 className="h-3.5 w-3.5" /> 编辑页面
               </button>
-              <button type="button" className="nb-btn border-[#171717] bg-lemon text-xs text-[#171717]" onClick={handleAddCategory}>
+              <button type="button" className="nb-btn text-xs" onClick={handleAddCategory}>
                 <FolderPlus className="h-3.5 w-3.5" /> 新建分类
               </button>
-              <button type="button" className="nb-btn-dark text-xs" onClick={() => openWebsiteModal({ defaultPageId: page.id, defaultCategoryId: selectedCategory !== 'all' ? selectedCategory : undefined })}>
+              <button type="button" className="nb-btn-accent text-xs" onClick={() => openWebsiteModal({ defaultPageId: page.id, defaultCategoryId: selectedCategory !== 'all' ? selectedCategory : undefined })}>
                 <Plus className="h-3.5 w-3.5" /> 添加网站
               </button>
-              <button type="button" className="nb-icon-btn border-[#171717] bg-white text-[#171717] hover:bg-coral" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
+              <button type="button" className="nb-icon-btn h-8 w-8 hover:border-danger hover:bg-danger-soft hover:text-danger" onClick={() => setConfirmDeletePage(true)} title="删除一级页面" aria-label="删除一级页面">
                 <Trash2 className="h-4 w-4" />
               </button>
             </>
@@ -358,9 +358,15 @@ export function PageView({ pageId }: { pageId: string }) {
           <button
             type="button"
             onClick={() => setSelectedCategory('all')}
-            className={cn('rounded-xl border-2 border-line px-3 py-1.5 text-xs font-black transition', selectedCategory === 'all' ? 'bg-ink text-paper shadow-hard-sm' : 'bg-surface text-ink hover:bg-surfaceAlt')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+              selectedCategory === 'all'
+                ? 'border-accent bg-accent-soft text-accent'
+                : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
+            )}
           >
-            全部 ({pageCategories.length})
+            全部
+            <span className="text-[11px] opacity-70">{pageCategories.length}</span>
           </button>
           {pageCategories.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -369,33 +375,37 @@ export function PageView({ pageId }: { pageId: string }) {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(active ? 'all' : cat.id)}
-                className={cn('flex items-center gap-1.5 rounded-xl border-2 border-line px-3 py-1.5 text-xs font-bold transition', active ? 'shadow-hard-sm -translate-y-0.5' : 'bg-surface text-ink hover:bg-surfaceAlt')}
-                style={active ? { backgroundColor: cat.color, color: getContrastText(cat.color) } : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                  active
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-line bg-surface text-muted hover:border-line-strong hover:text-ink',
+                )}
               >
-                <span className="h-2 w-2 rounded-full border border-line" style={{ backgroundColor: cat.color }} />
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} />
                 {cat.name}
-                <span className="opacity-60">{websitesByCategory.get(cat.id)?.length ?? 0}</span>
+                <span className="text-[11px] opacity-70">{websitesByCategory.get(cat.id)?.length ?? 0}</span>
               </button>
             );
           })}
           {IS_LOCAL_DEV && (
-            <button type="button" onClick={handleAddCategory} className="rounded-xl border-2 border-dashed border-line px-3 py-1.5 text-xs font-bold text-muted transition hover:bg-surface hover:text-ink">
+            <button type="button" onClick={handleAddCategory} className="rounded-full border border-dashed border-line px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink">
               + 分类
             </button>
           )}
         </div>
 
-        <div className="nb-card-flat flex flex-wrap items-center gap-3 p-3">
-          <div className="relative min-w-[200px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <div className="nb-card-flat flex flex-wrap items-center gap-2.5 p-3">
+          <div className="relative min-w-[180px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle" />
             <input className="nb-input py-2 pl-9 pr-9" aria-label={`在「${page.name}」中筛选网站`} placeholder={`在「${page.name}」中筛选网站…`} value={filterText} onChange={(e) => setFilterText(e.target.value)} />
             {filterText && (
-              <button type="button" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink" onClick={() => setFilterText('')} aria-label="清除筛选">
+              <button type="button" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-ink" onClick={() => setFilterText('')} aria-label="清除筛选">
                 <X className="h-4 w-4" />
               </button>
             )}
           </div>
-          <div className="flex items-center gap-2 text-xs font-bold text-muted">
+          <div className="flex items-center gap-2 text-xs font-medium text-muted">
             <LayoutList className="h-4 w-4" />
             <NbSelect
               size="sm"
@@ -415,7 +425,7 @@ export function PageView({ pageId }: { pageId: string }) {
             onClick={() => setOnlyBroken((value) => !value)}
             className={cn(
               'nb-btn text-xs',
-              onlyBroken ? 'border-[#171717] bg-coral text-[#171717]' : 'text-ink',
+              onlyBroken && 'border-danger bg-danger-soft text-danger hover:border-danger hover:bg-danger-soft',
             )}
             title="仅显示最近一次巡检判定为失效的链接"
           >
@@ -426,7 +436,7 @@ export function PageView({ pageId }: { pageId: string }) {
             onClick={() => setOnlyFavorite((value) => !value)}
             className={cn(
               'nb-btn text-xs',
-              onlyFavorite ? 'border-[#171717] bg-lemon text-[#171717]' : 'text-ink',
+              onlyFavorite && 'border-accent bg-accent-soft text-accent hover:border-accent hover:bg-accent-soft',
             )}
             title="仅显示已收藏的网站"
           >
@@ -438,7 +448,7 @@ export function PageView({ pageId }: { pageId: string }) {
               onClick={handleToggleSelectionMode}
               className={cn(
                 'nb-btn text-xs',
-                selectionMode && 'border-[#171717] bg-[#5478F5] text-white',
+                selectionMode && 'border-accent bg-accent-soft text-accent hover:border-accent hover:bg-accent-soft',
               )}
               title="多选网站后批量移动或删除"
             >
@@ -446,13 +456,13 @@ export function PageView({ pageId }: { pageId: string }) {
             </button>
           )}
           {IS_LOCAL_DEV && !canSortCategories && selectedCategory === 'all' && !onlyBroken && !onlyFavorite && !selectionMode && (
-            <span className="text-[11px] font-semibold text-muted">清除筛选后可拖拽分类</span>
+            <span className="text-[11px] font-medium text-subtle">清除筛选后可拖拽分类</span>
           )}
         </div>
 
         {IS_LOCAL_DEV && selectionMode && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#5478F5] bg-surface p-3 text-xs font-bold shadow-hard-sm">
-            <span className="font-black text-ink">批量管理 · 已选 {selectedCount} 个</span>
+          <div className="flex flex-wrap items-center gap-2 rounded-card border border-accent bg-accent-soft p-3 text-xs font-medium">
+            <span className="font-semibold text-ink">批量管理 · 已选 {selectedCount} 个</span>
             <button type="button" className="nb-btn px-2.5 py-1 text-xs" onClick={handleToggleSelectAll}>
               {allSelected ? '取消全选' : `全选当前可见 (${visibleWebsites.length})`}
             </button>
@@ -465,7 +475,7 @@ export function PageView({ pageId }: { pageId: string }) {
               清空选择
             </button>
             <div className="ml-auto flex flex-wrap items-center gap-2">
-              <div className="w-48">
+              <div className="w-full sm:w-48">
                 <NbSelect
                   size="sm"
                   ariaLabel="批量移动到分类"
@@ -536,7 +546,7 @@ export function PageView({ pageId }: { pageId: string }) {
       ) : (
         <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragEnd={onCategoryDragEnd}>
           <SortableContext items={pageCatsIds} strategy={verticalListSortingStrategy}>
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-5">
               {visibleCategories.map((cat) => (
                 <SortableCategoryWrapper
                   key={cat.id}
@@ -584,7 +594,6 @@ export function PageView({ pageId }: { pageId: string }) {
           confirmText="批量删除"
         />
       )}
-
     </div>
   );
 }

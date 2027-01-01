@@ -39,10 +39,10 @@ export function ConfirmDialog({
       }
     >
       <div className="flex gap-3.5">
-        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] ${danger ? 'bg-coral text-[#171717]' : 'bg-lemon text-[#171717]'}`}>
-          <AlertTriangle className="h-6 w-6 stroke-[2.5]" />
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-card ${danger ? 'bg-danger-soft text-danger' : 'bg-accent-soft text-accent'}`}>
+          <AlertTriangle className="h-5 w-5" />
         </div>
-        <p className="pt-0.5 text-sm font-medium leading-relaxed text-ink">{description}</p>
+        <p className="pt-1 text-sm font-medium leading-relaxed text-ink">{description}</p>
       </div>
       {children && <div className="mt-4">{children}</div>}
     </Modal>

@@ -5,7 +5,7 @@ import { AppIcon } from '../ui/AppIcon';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
 import { COLOR_PRESETS, PAGE_ICON_OPTIONS } from '../../constants';
-import { cn } from '../../utils';
+import { cn, getContrastText } from '../../utils';
 
 export function PageModal({ pageId, onClose }: { pageId?: string; onClose: () => void }) {
   const existing = useAppStore((s) => s.data.pages.find((p) => p.id === pageId));
@@ -48,18 +48,18 @@ export function PageModal({ pageId, onClose }: { pageId?: string; onClose: () =>
       footer={
         <>
           <button type="button" className="nb-btn" onClick={onClose}>取消</button>
-          <button type="button" className="nb-btn-dark" onClick={submit}><Check className="h-4 w-4" />保存页面</button>
+          <button type="button" className="nb-btn-accent" onClick={submit}><Check className="h-4 w-4" />保存页面</button>
         </>
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-3 rounded-xl border-2 border-line p-3.5" style={{ backgroundColor: color }}>
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-[#171717] bg-white text-[#171717] shadow-hard-sm">
-            <AppIcon name={icon} className="h-6 w-6" />
+        <div className="flex items-center gap-3 rounded-card border border-line p-3.5" style={{ backgroundColor: color, color: getContrastText(color) }}>
+          <div className="flex h-11 w-11 items-center justify-center rounded-btn bg-white/90 text-[#171717]">
+            <AppIcon name={icon} className="h-5 w-5" />
           </div>
-          <div className="text-[#171717]">
-            <p className="text-lg font-black">{name || '页面名称'}</p>
-            <p className="text-xs font-medium opacity-80">{description || '专属资源描述会显示在这里'}</p>
+          <div className="min-w-0">
+            <p className="truncate text-base font-semibold">{name || '页面名称'}</p>
+            <p className="truncate text-xs font-medium opacity-80">{description || '专属资源描述会显示在这里'}</p>
           </div>
         </div>
 
@@ -81,8 +81,10 @@ export function PageModal({ pageId, onClose }: { pageId?: string; onClose: () =>
                 title={item.label}
                 onClick={() => setIcon(item.value)}
                 className={cn(
-                  'flex h-10 items-center justify-center rounded-lg border-2 border-line transition',
-                  icon === item.value ? 'bg-lemon text-[#171717] shadow-hard-sm -translate-y-0.5' : 'bg-surface text-ink hover:bg-surfaceAlt',
+                  'flex h-10 items-center justify-center rounded-btn border transition-colors',
+                  icon === item.value
+                    ? 'border-accent bg-accent-soft text-accent'
+                    : 'border-line bg-surface text-muted hover:bg-surfaceAlt hover:text-ink',
                 )}
               >
                 <AppIcon name={item.value} className="h-5 w-5" />
@@ -98,23 +100,26 @@ export function PageModal({ pageId, onClose }: { pageId?: string; onClose: () =>
                 key={preset.value}
                 type="button"
                 title={preset.name}
+                aria-label={`使用${preset.name}`}
                 onClick={() => setColor(preset.value)}
                 className={cn(
-                  'flex h-9 w-9 items-center justify-center rounded-lg border-2 border-[#171717] transition',
-                  color.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-card)]',
+                  'flex h-8 w-8 items-center justify-center rounded-btn border border-line transition-transform hover:scale-105',
+                  color.toLowerCase() === preset.value.toLowerCase() && 'ring-2 ring-accent ring-offset-2 ring-offset-surface',
                 )}
                 style={{ backgroundColor: preset.value }}
               >
-                {color.toLowerCase() === preset.value.toLowerCase() && <Check className="h-4 w-4 text-[#171717] stroke-[3]" />}
+                {color.toLowerCase() === preset.value.toLowerCase() && (
+                  <Check className="h-3.5 w-3.5 stroke-[3]" style={{ color: getContrastText(preset.value) }} />
+                )}
               </button>
             ))}
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-muted">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-muted">
               自定义
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value.toUpperCase())} className="h-9 w-11 cursor-pointer rounded border-2 border-[#171717] bg-transparent p-0.5" />
+              <input type="color" value={color} onChange={(e) => setColor(e.target.value.toUpperCase())} className="h-8 w-10 cursor-pointer rounded-btn border border-line bg-transparent p-0.5" />
             </label>
           </div>
         </div>
-        {error && <p className="text-xs font-bold text-red-500">{error}</p>}
+        {error && <p className="text-xs font-medium text-danger">{error}</p>}
       </div>
     </Modal>
   );

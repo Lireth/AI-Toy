@@ -54,7 +54,7 @@ interface WebsiteCardProps {
 
 export function WebsiteCard({
   website,
-  accentColor = '#FFE15A',
+  accentColor = '#6577D8',
   showCategory = false,
   compact = false,
   dragAttributes,
@@ -141,10 +141,10 @@ export function WebsiteCard({
 
   const healthDot =
     website.healthStatus === 'ok'
-      ? 'bg-[#22C55E]'
+      ? 'bg-success'
       : website.healthStatus === 'broken'
-        ? 'bg-coral'
-        : 'bg-[#A8A29E]';
+        ? 'bg-danger'
+        : 'bg-subtle';
   const healthTitle = `链接状态：${
     website.healthStatus === 'ok' ? '正常' : website.healthStatus === 'broken' ? '失效' : '未知'
   }${website.healthCheckedAt ? `（上次检测 ${formatDateTime(website.healthCheckedAt)}）` : ''}`;
@@ -157,13 +157,14 @@ export function WebsiteCard({
           width: WEBSITE_CARD_WIDTH,
           maxWidth: '100%',
           height: isCompact ? WEBSITE_CARD_HEIGHT.compact : WEBSITE_CARD_HEIGHT.comfortable,
-          backgroundImage: `linear-gradient(180deg, ${hexToRgba(accentColor, 0.16)} 0%, transparent 52%)`,
           ...dragStyle,
         }}
         className={cn(
-          'group relative flex shrink-0 flex-col rounded-2xl border-2 border-line bg-surface text-ink transition-all duration-150',
-          isDragging ? 'z-30 rotate-1 opacity-90 shadow-hard-lg' : 'shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-hover',
-          selected && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-page)]',
+          'group relative flex shrink-0 flex-col rounded-card border border-line bg-surface text-ink transition-all duration-150',
+          isDragging
+            ? 'z-30 rotate-1 opacity-90 shadow-lg'
+            : 'shadow-xs hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md',
+          selected && 'border-accent ring-2 ring-accent-soft-strong',
         )}
       >
         {selectable && (
@@ -175,8 +176,8 @@ export function WebsiteCard({
               onToggleSelect?.();
             }}
             className={cn(
-              'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-md border-2 border-line transition',
-              selected ? 'bg-[#5478F5] text-white' : 'bg-surface text-transparent hover:bg-surfaceAlt',
+              'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-tag border transition-colors',
+              selected ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface text-transparent hover:border-line-strong',
             )}
             aria-pressed={selected}
             aria-label={selected ? `取消选择 ${website.name}` : `选择 ${website.name}`}
@@ -200,35 +201,34 @@ export function WebsiteCard({
             if (event.button === 1) recordVisit(website.id);
           }}
           className={cn(
-            'flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5478F5]',
+            'flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
             isCompact ? 'p-3.5' : 'p-4',
           )}
         >
-          <div className="flex shrink-0 items-start gap-3">
+          <div className="flex shrink-0 items-start gap-2.5">
             <SiteIcon
               name={website.name}
               url={website.url}
               icon={website.icon}
               size={isCompact ? 'sm' : 'md'}
               accentColor={accentColor}
-              className="transition-transform duration-150 group-hover:-rotate-3 group-hover:scale-105"
             />
             <div className="min-w-0 flex-1 pr-1">
               <div className="flex items-center gap-1.5">
-                <h4 className="truncate text-[15px] font-black tracking-tight text-ink">{website.name}</h4>
+                <h4 className="truncate text-[14px] font-semibold tracking-tight text-ink">{website.name}</h4>
                 {website.pinned && (
-                  <Pin className="h-3.5 w-3.5 shrink-0 fill-lemon text-[#171717]" aria-label="已置顶" />
+                  <Pin className="h-3 w-3 shrink-0 fill-accent text-accent" aria-label="已置顶" />
                 )}
                 {website.favorite && (
-                  <Star className="h-3.5 w-3.5 shrink-0 fill-lemon text-[#171717]" aria-label="已收藏" />
+                  <Star className="h-3 w-3 shrink-0 fill-accent text-accent" aria-label="已收藏" />
                 )}
                 {!selectable && (
-                  <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+                  <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-subtle transition-colors group-hover:text-ink" />
                 )}
               </div>
               <div className="mt-1 flex items-center gap-1.5">
                 <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', healthDot)} title={healthTitle} aria-hidden="true" />
-                <p className="truncate font-mono text-[11px] font-bold text-muted">{getDomain(website.url)}</p>
+                <p className="truncate font-mono text-[11px] font-medium text-muted">{getDomain(website.url)}</p>
               </div>
             </div>
           </div>
@@ -242,16 +242,16 @@ export function WebsiteCard({
             {website.description || (IS_LOCAL_DEV ? '这个网站还没有描述，点击编辑补充一句话介绍。' : '这个网站还没有描述。')}
           </p>
 
-          <div className="mt-2 flex h-6 shrink-0 items-center gap-1 overflow-hidden">
+          <div className={cn('flex shrink-0 items-center gap-1 overflow-hidden', isCompact ? 'mt-1.5 h-5' : 'mt-2 h-6')}>
             {showCategory && (
               <>
                 <span
-                  className="inline-flex h-6 shrink-0 items-center rounded-md border-2 border-line px-1.5 text-[10px] font-extrabold leading-none text-ink"
-                  style={{ backgroundColor: hexToRgba(accentColor, 0.45) }}
+                  className="inline-flex h-5 shrink-0 items-center rounded-tag px-1.5 text-[10px] font-semibold leading-none text-ink"
+                  style={{ backgroundColor: hexToRgba(accentColor, 0.18) }}
                 >
                   {page?.name || '未知页面'}
                 </span>
-                <span className="inline-flex h-6 shrink-0 items-center rounded-md border-2 border-line bg-surfaceAlt px-1.5 text-[10px] font-extrabold leading-none text-muted">
+                <span className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[10px] font-medium leading-none text-muted">
                   {category?.name || '未分类'}
                 </span>
               </>
@@ -259,20 +259,20 @@ export function WebsiteCard({
             {website.tags.slice(0, showCategory ? 1 : 3).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex h-6 shrink-0 items-center rounded-md border border-line/30 bg-surfaceAlt px-1.5 text-[10px] font-bold leading-none text-muted"
+                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[10px] font-medium leading-none text-muted"
               >
                 #{tag}
               </span>
             ))}
             {website.tags.length > (showCategory ? 1 : 3) && (
-              <span className="shrink-0 text-[10px] font-bold text-muted">
+              <span className="shrink-0 text-[10px] font-medium text-muted">
                 +{website.tags.length - (showCategory ? 1 : 3)}
               </span>
             )}
           </div>
         </a>
 
-        <div className="mt-auto flex h-11 shrink-0 items-center justify-between gap-2 border-t-2 border-line/10 px-3">
+        <div className="mt-auto flex h-10 shrink-0 items-center justify-between gap-2 border-t border-line px-3">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
             {website.githubUrl && (
               <a
@@ -280,154 +280,157 @@ export function WebsiteCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line/20 bg-surfaceAlt px-2 font-mono text-[11px] font-bold text-ink transition hover:border-line hover:bg-lemon hover:text-[#171717]"
+                className="flex h-6 shrink-0 items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-1.5 font-mono text-[10px] font-semibold text-muted transition-colors hover:text-ink"
                 title={`查看 ${website.name} 的开源仓库`}
                 aria-label={`查看 ${website.name} 的开源仓库`}
               >
-                <Github className="h-3.5 w-3.5" />
+                <Github className="h-3 w-3" />
                 <span className="hidden sm:inline">OPEN SOURCE</span>
               </a>
             )}
             {website.healthStatus === 'broken' && (
               <span
-                className="nb-tag shrink-0 border-[#171717] bg-coral/60 px-1.5 py-0 text-[11px] text-[#171717]"
+                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-danger-soft px-1.5 text-[10px] font-semibold text-danger"
                 title={`最近一次巡检判定为失效${website.healthCheckedAt ? `（${formatDateTime(website.healthCheckedAt)}）` : ''}，可检测或编辑修复`}
               >
                 链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}
               </span>
             )}
-            <span className="truncate font-mono text-[11px] font-semibold text-muted" title={`累计访问 ${website.visitCount} 次`}>
+            <span className="truncate font-mono text-[11px] font-medium text-muted" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
             </span>
           </div>
 
           {IS_LOCAL_DEV && (
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-0.5">
               {sortableEnabled && dragListeners && (
-              <button
-                type="button"
-                className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing"
-                title="拖拽调整顺序"
-                aria-label={`拖拽排序 ${website.name}`}
-                {...dragAttributes}
-                {...dragListeners}
-              >
-                <GripVertical className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={toggleMenu}
-                className={cn('flex h-7 w-7 items-center justify-center rounded-md transition', menuOpen ? 'bg-surfaceAlt text-ink' : 'text-muted hover:bg-surfaceAlt hover:text-ink')}
-                aria-label={`更多操作：${website.name}`}
-                aria-expanded={menuOpen}
-                aria-haspopup="menu"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-
-              {menuOpen && (
-                <div
-                  role="menu"
-                  aria-label={`${website.name} 的更多操作`}
-                  className={cn(
-                    'absolute right-0 z-40 w-56 rounded-xl border-2 border-line bg-surface p-1.5 text-ink shadow-hard-lg animate-pop-in',
-                    menuPlacement === 'up' ? 'bottom-9' : 'top-9',
-                  )}
+                <button
+                  type="button"
+                  className="flex h-7 w-7 cursor-grab touch-none items-center justify-center rounded-md text-muted transition-colors hover:bg-surfaceAlt hover:text-ink active:cursor-grabbing"
+                  title="拖拽调整顺序"
+                  aria-label={`拖拽排序 ${website.name}`}
+                  {...dragAttributes}
+                  {...dragListeners}
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={checkingLink}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt disabled:opacity-60"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void handleCheckLink();
-                    }}
+                  <GripVertical className="h-3.5 w-3.5" />
+                </button>
+              )}
+              <div className="relative" ref={menuRef}>
+                <button
+                  type="button"
+                  onClick={toggleMenu}
+                  className={cn(
+                    'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+                    menuOpen ? 'bg-surfaceAlt text-ink' : 'text-muted hover:bg-surfaceAlt hover:text-ink',
+                  )}
+                  aria-label={`更多操作：${website.name}`}
+                  aria-expanded={menuOpen}
+                  aria-haspopup="menu"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+
+                {menuOpen && (
+                  <div
+                    role="menu"
+                    aria-label={`${website.name} 的更多操作`}
+                    className={cn(
+                      'absolute right-0 z-40 w-56 rounded-card border border-line bg-surface p-1.5 text-ink shadow-lg animate-pop-in',
+                      menuPlacement === 'up' ? 'bottom-9' : 'top-9',
+                    )}
                   >
-                    {checkingLink ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Activity className="h-3.5 w-3.5" />} 检测链接状态
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
-                    onClick={() => {
-                      updateWebsite(website.id, { favorite: !website.favorite });
-                      toast(website.favorite ? `已取消收藏「${website.name}」` : `已收藏「${website.name}」`);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <Star className={cn('h-3.5 w-3.5', website.favorite && 'fill-lemon text-[#171717]')} />
-                    {website.favorite ? '取消收藏' : '收藏网站'}
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
-                    onClick={() => {
-                      updateWebsite(website.id, { pinned: !website.pinned });
-                      toast(website.pinned ? `已取消置顶「${website.name}」` : `已置顶「${website.name}」`);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <Pin className={cn('h-3.5 w-3.5', website.pinned && 'fill-lemon text-[#171717]')} />
-                    {website.pinned ? '取消置顶' : '置顶网站'}
-                  </button>
-                  {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
                     <button
                       type="button"
                       role="menuitem"
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
-                      onClick={handleUseFinalUrl}
+                      disabled={checkingLink}
+                      className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surfaceAlt disabled:opacity-60"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void handleCheckLink();
+                      }}
                     >
-                      <RefreshCw className="h-3.5 w-3.5" /> 更新为最新地址
+                      {checkingLink ? <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" /> : <Activity className="h-3.5 w-3.5 text-muted" />} 检测链接状态
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold hover:bg-surfaceAlt"
-                    onClick={() => { openWebsiteModal({ websiteId: website.id }); setMenuOpen(false); }}
-                  >
-                    <Edit3 className="h-3.5 w-3.5" /> 编辑网站信息
-                  </button>
-                  <div className="px-3 py-2" role="none">
-                    <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-muted">
-                      <FolderInput className="h-3.5 w-3.5" /> 快速移动到分类
-                    </label>
-                    <NbSelect
-                      size="sm"
-                      ariaLabel="快速移动到分类"
-                      value={website.categoryId}
-                      onChange={(nextId) => {
-                        if (nextId !== website.categoryId) {
-                          moveWebsiteCategory(website.id, nextId);
-                          const target = menuCategories.find((c) => c.id === nextId);
-                          toast(`已移动到「${target?.name || '目标分类'}」`);
-                        }
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surfaceAlt"
+                      onClick={() => {
+                        updateWebsite(website.id, { favorite: !website.favorite });
+                        toast(website.favorite ? `已取消收藏「${website.name}」` : `已收藏「${website.name}」`);
                         setMenuOpen(false);
                       }}
-                      options={[...menuCategories]
-                        .sort((a, b) => (a.pageId === website.pageId ? -1 : 0) - (b.pageId === website.pageId ? -1 : 0))
-                        .map((cat) => ({
-                          value: cat.id,
-                          label: `${menuPages.find((p) => p.id === cat.pageId)?.name} / ${cat.name}`,
-                        }))}
-                    />
+                    >
+                      <Star className={cn('h-3.5 w-3.5 text-muted', website.favorite && 'fill-accent text-accent')} />
+                      {website.favorite ? '取消收藏' : '收藏网站'}
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surfaceAlt"
+                      onClick={() => {
+                        updateWebsite(website.id, { pinned: !website.pinned });
+                        toast(website.pinned ? `已取消置顶「${website.name}」` : `已置顶「${website.name}」`);
+                        setMenuOpen(false);
+                      }}
+                    >
+                      <Pin className={cn('h-3.5 w-3.5 text-muted', website.pinned && 'fill-accent text-accent')} />
+                      {website.pinned ? '取消置顶' : '置顶网站'}
+                    </button>
+                    {website.healthFinalUrl && website.healthFinalUrl !== website.url && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surfaceAlt"
+                        onClick={handleUseFinalUrl}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5 text-muted" /> 更新为最新地址
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-ink transition-colors hover:bg-surfaceAlt"
+                      onClick={() => { openWebsiteModal({ websiteId: website.id }); setMenuOpen(false); }}
+                    >
+                      <Edit3 className="h-3.5 w-3.5 text-muted" /> 编辑网站信息
+                    </button>
+                    <div className="px-2.5 py-2" role="none">
+                      <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
+                        <FolderInput className="h-3.5 w-3.5" /> 快速移动到分类
+                      </label>
+                      <NbSelect
+                        size="sm"
+                        ariaLabel="快速移动到分类"
+                        value={website.categoryId}
+                        onChange={(nextId) => {
+                          if (nextId !== website.categoryId) {
+                            moveWebsiteCategory(website.id, nextId);
+                            const target = menuCategories.find((c) => c.id === nextId);
+                            toast(`已移动到「${target?.name || '目标分类'}」`);
+                          }
+                          setMenuOpen(false);
+                        }}
+                        options={[...menuCategories]
+                          .sort((a, b) => (a.pageId === website.pageId ? -1 : 0) - (b.pageId === website.pageId ? -1 : 0))
+                          .map((cat) => ({
+                            value: cat.id,
+                            label: `${menuPages.find((p) => p.id === cat.pageId)?.name} / ${cat.name}`,
+                          }))}
+                      />
+                    </div>
+                    <div className="my-1 border-t border-line" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full items-center gap-2.5 rounded-btn px-2.5 py-2 text-left text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                      onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> 删除网站
+                    </button>
                   </div>
-                  <div className="my-1 border-t border-line/15" />
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-bold text-red-600 hover:bg-coral/15 dark:text-red-300"
-                    onClick={() => { setMenuOpen(false); setConfirmDelete(true); }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" /> 删除网站
-                  </button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
             </div>
           )}
         </div>

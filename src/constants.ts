@@ -14,6 +14,7 @@ export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
 export const LINK_HEALTH_STALE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const COLOR_PRESETS = [
+  { name: '柔和靛蓝', value: '#6577D8' },
   { name: '柠檬黄', value: '#FFE15A' },
   { name: '宝蓝色', value: '#5478F5' },
   { name: '珊瑚红', value: '#FF746C' },

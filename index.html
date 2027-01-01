@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#FFE15A" />
+    <meta name="theme-color" content="#f4f5f7" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="AI-Toy — 收藏你的数字世界。个人数字资源导航与管理工作台。" />
     <meta property="og:type" content="website" />
@@ -16,6 +16,44 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>AI-Toy — 收藏你的数字世界</title>
+    <script>
+      // 首屏渲染前应用主题与强调色，避免浅色/深色闪烁（与 src/services/theme.ts 保持一致）
+      (function () {
+        try {
+          var root = document.documentElement;
+          var visitor = null;
+          var workspace = null;
+          try { visitor = JSON.parse(localStorage.getItem('ai-toy:visitor-preferences:v1') || 'null'); } catch (e) {}
+          try { workspace = JSON.parse(localStorage.getItem('ai-toy:workspace:v1') || 'null'); } catch (e) {}
+          var pref = (visitor && visitor.theme) || (workspace && workspace.settings && workspace.settings.theme) || 'system';
+          var systemDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = pref === 'dark' || ((pref === 'system' || !pref) && systemDark);
+          root.classList.toggle('dark', dark);
+          root.dataset.theme = dark ? 'dark' : 'light';
+          var density = (visitor && visitor.density) || (workspace && workspace.settings && workspace.settings.density);
+          if (density) root.dataset.density = density;
+
+          var accent = (visitor && visitor.accentColor) || (workspace && workspace.settings && workspace.settings.accentColor) || '#6577D8';
+          var hex = String(accent).replace('#', '');
+          if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+          var num = parseInt(hex, 16);
+          if (!isNaN(num)) {
+            var r = (num >> 16) & 255;
+            var g = (num >> 8) & 255;
+            var b = num & 255;
+            var luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            var fg = luminance > 0.58 ? '#171717' : '#ffffff';
+            root.style.setProperty('--accent-color', accent);
+            root.style.setProperty('--accent-foreground', fg);
+            root.style.setProperty('--accent-soft', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.2 : 0.1) + ')');
+            root.style.setProperty('--accent-soft-strong', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.3 : 0.18) + ')');
+            root.style.setProperty('--accent-border', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.5 : 0.35) + ')');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#0f1115' : '#f4f5f7');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

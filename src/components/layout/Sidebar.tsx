@@ -3,7 +3,7 @@ import { BarChart3, Home, PanelLeftClose, PanelLeftOpen, Plus, Settings2, Slider
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { AppIcon } from '../ui/AppIcon';
-import { cn } from '../../utils';
+import { cn, hexToRgba } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV } from '../../constants';
 
@@ -41,56 +41,56 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       aria-label={collapsed ? label : undefined}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'group flex items-center rounded-xl border-2 font-bold transition-all duration-150',
-        collapsed ? 'justify-center px-0 py-2.5' : 'gap-3 px-3 py-2.5',
-        active
-          ? 'border-line bg-lemon text-[#171717] shadow-hard-sm -translate-x-0.5 -translate-y-0.5'
-          : 'border-transparent text-ink hover:border-line hover:bg-surface',
+        'group relative flex items-center rounded-btn text-sm font-medium transition-colors duration-150',
+        collapsed ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2',
+        active ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surfaceAlt hover:text-ink',
       )}
     >
-      <span className={cn('shrink-0', active ? 'text-[#171717]' : 'text-ink')}>{icon}</span>
-      {!collapsed && <span className="flex-1 truncate text-sm">{label}</span>}
+      {active && !collapsed && (
+        <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent" aria-hidden="true" />
+      )}
+      <span className="shrink-0">{icon}</span>
+      {!collapsed && <span className="flex-1 truncate">{label}</span>}
       {!collapsed && badge !== undefined && badge > 0 && (
-        <span className={cn('rounded-md border px-1.5 text-[11px] font-black', active ? 'border-[#171717] bg-[#FFFFFF]' : 'border-line bg-surfaceAlt text-muted')}>{badge}</span>
+        <span className="rounded-tag bg-surfaceAlt px-1.5 text-[11px] font-semibold text-muted">{badge}</span>
       )}
     </a>
   );
 
   const content = (
-    <div className="flex h-full flex-col bg-[#FFFDF7] text-[#171717] dark:bg-[#20232D] dark:text-[var(--text-main)]">
+    <div className="flex h-full flex-col bg-surface text-ink">
       {/* 品牌 */}
-      <div className={cn('flex items-center border-b-2 border-line', collapsed ? 'justify-center px-2 py-5' : 'justify-between px-4 py-5')}>
-        <a href="#/" onClick={closeMobile} className="flex min-w-0 items-center gap-3" aria-label="AI-Toy 首页">
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-[#171717] bg-lemon shadow-hard-sm">
-            <span className="font-display text-2xl font-black text-[#171717]">A</span>
-            <span className="absolute -right-1.5 -top-1.5 h-3.5 w-3.5 rounded-full border-2 border-[#171717] bg-coral" />
+      <div className={cn('flex h-topbar shrink-0 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
+        <a href="#/" onClick={closeMobile} className="flex min-w-0 items-center gap-2.5" aria-label="AI-Toy 首页">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-accent text-accent-fg shadow-xs">
+            <span className="font-display text-lg font-bold leading-none">A</span>
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="font-display text-2xl font-black leading-none tracking-tight text-ink">AI-Toy</p>
-              <p className="mt-1.5 font-mono text-[11px] font-bold tracking-wider text-muted">COLLECT YOUR WORLD</p>
+              <p className="font-display text-base font-bold leading-none tracking-tight text-ink">AI-Toy</p>
+              <p className="mt-1 truncate text-[11px] font-medium text-subtle">个人数字工作台</p>
             </div>
           )}
         </a>
         {mobile && (
-          <button type="button" onClick={() => setMobileSidebarOpen(false)} className="nb-icon-btn h-9 w-9" aria-label="关闭菜单">
+          <button type="button" onClick={() => setMobileSidebarOpen(false)} className="nb-icon-btn h-8 w-8" aria-label="关闭菜单">
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {fixedLink('#/', route.name === 'home', '首页', <Home className="h-4.5 w-4.5" />)}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
+        {fixedLink('#/', route.name === 'home', '首页', <Home className="h-4 w-4" />)}
 
         {!collapsed && (
-          <div className="mb-2 mt-5 flex items-center justify-between px-2">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">资源空间</span>
+          <div className="mb-1 mt-4 flex items-center justify-between px-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">资源空间</span>
             {IS_LOCAL_DEV && (
-              <div className="flex items-center gap-1">
-                <button type="button" onClick={() => setManageOpen(true)} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="管理/排序一级页面">
+              <div className="flex items-center gap-0.5">
+                <button type="button" onClick={() => setManageOpen(true)} className="rounded-md p-1 text-muted transition-colors hover:bg-surfaceAlt hover:text-ink" title="管理/排序一级页面" aria-label="管理一级页面">
                   <SlidersHorizontal className="h-3.5 w-3.5" />
                 </button>
-                <button type="button" onClick={() => { closeMobile(); openPageModal(); }} className="rounded p-1 text-muted hover:bg-surface hover:text-ink" title="新建一级页面">
+                <button type="button" onClick={() => { closeMobile(); openPageModal(); }} className="rounded-md p-1 text-muted transition-colors hover:bg-surfaceAlt hover:text-ink" title="新建一级页面" aria-label="新建一级页面">
                   <Plus className="h-4 w-4" />
                 </button>
               </div>
@@ -99,8 +99,8 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
         )}
 
         {collapsed && IS_LOCAL_DEV && (
-          <div className="my-3 flex justify-center">
-            <button type="button" onClick={() => openPageModal()} className="rounded-lg border-2 border-dashed border-line p-1.5 text-muted hover:text-ink" title="新建一级页面">
+          <div className="my-2 flex justify-center">
+            <button type="button" onClick={() => openPageModal()} className="rounded-btn border border-dashed border-line p-1.5 text-muted transition-colors hover:border-line-strong hover:text-ink" title="新建一级页面" aria-label="新建一级页面">
               <Plus className="h-4 w-4" />
             </button>
           </div>
@@ -117,50 +117,53 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
               aria-label={collapsed ? page.name : undefined}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex items-center rounded-xl border-2 font-bold transition-all duration-150',
-                collapsed ? 'justify-center px-0 py-2' : 'gap-3 px-2.5 py-2',
-                active
-                  ? 'border-line shadow-hard-sm -translate-x-0.5 -translate-y-0.5'
-                  : 'border-transparent text-ink hover:border-line hover:bg-surface',
+                'group relative flex items-center rounded-btn text-sm font-medium transition-colors duration-150',
+                collapsed ? 'justify-center px-0 py-2' : 'gap-2.5 px-2.5 py-1.5',
+                active ? 'bg-accent-soft font-semibold text-accent' : 'text-muted hover:bg-surfaceAlt hover:text-ink',
               )}
-              style={active ? { backgroundColor: page.color, color: '#171717' } : undefined}
             >
+              {active && !collapsed && (
+                <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent" aria-hidden="true" />
+              )}
               <span
-                className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2', active ? 'border-[#171717] bg-white text-[#171717]' : 'border-line')}
-                style={!active ? { backgroundColor: page.color } : undefined}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
+                style={{ backgroundColor: active ? hexToRgba(page.color, 0.9) : hexToRgba(page.color, 0.22) }}
               >
-                <AppIcon name={page.icon} className="h-4 w-4 text-[#171717]" />
+                <AppIcon name={page.icon} className={cn('h-3.5 w-3.5', active ? 'text-[#171717]' : 'text-ink')} />
               </span>
-              {!collapsed && <span className="flex-1 truncate text-sm" style={active ? { color: '#171717' } : undefined}>{page.name}</span>}
-              {!collapsed && active && <span className="text-xs font-black text-[#171717]">→</span>}
+              {!collapsed && <span className="flex-1 truncate">{page.name}</span>}
             </a>
           );
         })}
 
         {sortedPages.length === 0 && !collapsed && IS_LOCAL_DEV && (
-          <button type="button" onClick={() => openPageModal()} className="w-full rounded-xl border-2 border-dashed border-line px-3 py-3 text-xs font-bold text-muted hover:bg-surface">
-            + 创建你的第一个分类页面
+          <button type="button" onClick={() => openPageModal()} className="mt-1 w-full rounded-btn border border-dashed border-line px-3 py-2.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-ink">
+            + 创建第一个资源空间
           </button>
         )}
 
-        {!collapsed && <p className="mb-2 mt-5 px-2 font-mono text-[11px] font-bold uppercase tracking-widest text-muted">导航工具</p>}
-        {collapsed && <div className="my-3 border-t-2 border-dashed border-line" />}
-        {fixedLink('#/stats', route.name === 'stats', '访问统计', <BarChart3 className="h-4.5 w-4.5" />)}
-        {IS_LOCAL_DEV && fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4.5 w-4.5" />)}
+        {!collapsed && <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">工作台</p>}
+        {collapsed && <div className="my-2 border-t border-line" />}
+        {fixedLink('#/stats', route.name === 'stats', '访问统计', <BarChart3 className="h-4 w-4" />)}
+        {IS_LOCAL_DEV && fixedLink('#/settings', route.name === 'settings', '外观设置', <Settings2 className="h-4 w-4" />)}
       </nav>
 
-      <div className="border-t-2 border-line p-3">
-        {!mobile && IS_LOCAL_DEV && (
+      {!mobile && (
+        <div className="border-t border-line p-2.5">
           <button
             type="button"
             onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
-            className={cn('nb-btn w-full bg-surface text-xs', collapsed && 'px-0')}
+            className={cn(
+              'flex w-full items-center gap-2 rounded-btn px-2.5 py-2 text-xs font-medium text-muted transition-colors hover:bg-surfaceAlt hover:text-ink',
+              collapsed && 'justify-center px-0',
+            )}
             title={collapsed ? '展开侧边栏' : '折叠侧边栏'}
+            aria-label={collapsed ? '展开侧边栏' : '折叠侧边栏'}
           >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" />折叠侧边栏</>}
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /><span>折叠侧边栏</span></>}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {IS_LOCAL_DEV && manageOpen && (
         <Suspense fallback={null}>
@@ -180,10 +183,15 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
     </div>
   );
 
-  if (mobile) return <div className="h-full w-[276px] border-r-2 border-line">{content}</div>;
+  if (mobile) return <div className="h-full w-[260px] border-r border-line shadow-lg">{content}</div>;
 
   return (
-    <aside className={cn('fixed inset-y-0 left-0 z-40 hidden border-r-2 border-line transition-all duration-200 lg:block', collapsed ? 'w-[88px]' : 'w-[264px]')}>
+    <aside
+      className={cn(
+        'fixed inset-y-0 left-0 z-40 hidden border-r border-line transition-[width] duration-200 lg:block',
+        collapsed ? 'w-sidebar-collapsed' : 'w-sidebar',
+      )}
+    >
       {content}
     </aside>
   );

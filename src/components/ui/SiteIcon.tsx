@@ -10,7 +10,7 @@ interface SiteIconProps {
   className?: string;
 }
 
-export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FFE15A', className }: SiteIconProps) {
+export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#6577D8', className }: SiteIconProps) {
   const isCustomImage = /^(https?:|data:image\/|blob:)/i.test(icon.trim());
   const sources = useMemo(() => {
     const list: string[] = [];
@@ -27,25 +27,29 @@ export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FF
     setLoadedSrc(null);
   }, [icon, url]);
 
-  const dim = size === 'sm' ? 'h-9 w-9 rounded-lg text-sm' : 'h-12 w-12 rounded-xl text-lg';
-  const innerDim = size === 'sm' ? 'h-5 w-5' : 'h-7 w-7';
+  const dim = size === 'sm' ? 'h-9 w-9 rounded-btn text-sm' : 'h-11 w-11 rounded-card text-base';
+  const innerDim = size === 'sm' ? 'h-5 w-5' : 'h-6 w-6';
   const isEmoji = icon && !isCustomImage && Array.from(icon.trim()).length <= 4;
   const currentSrc = sources[sourceIndex];
 
   return (
     <div
-      className={cn('relative flex shrink-0 items-center justify-center overflow-hidden border-2 border-line font-black text-[#171717] select-none', dim, className)}
-      style={{ backgroundColor: isEmoji ? '#FFFFFF' : hexToRgba(accentColor, 0.55) }}
+      className={cn(
+        'relative flex shrink-0 select-none items-center justify-center overflow-hidden border border-line font-semibold text-ink',
+        dim,
+        className,
+      )}
+      style={{ backgroundColor: isEmoji ? 'var(--bg-card)' : hexToRgba(accentColor, 0.18) }}
       aria-hidden="true"
     >
       {isEmoji ? (
-        <span className={size === 'sm' ? 'text-lg' : 'text-2xl'}>{icon}</span>
+        <span className={size === 'sm' ? 'text-lg' : 'text-xl'}>{icon}</span>
       ) : (
         <span>{getSiteInitial(name, url)}</span>
       )}
 
       {!isEmoji && currentSrc && (
-        <div className={cn('absolute inset-0 flex items-center justify-center', loadedSrc === currentSrc ? 'bg-white' : '')}>
+        <div className={cn('absolute inset-0 flex items-center justify-center', loadedSrc === currentSrc && 'bg-white')}>
           <img
             src={currentSrc}
             alt=""

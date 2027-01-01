@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { cn, getContrastText } from '../../utils';
+import { cn } from '../../utils';
 import { isTopModal, pushModal, removeModal } from './modalStack';
 
 interface ModalProps {
@@ -43,7 +43,6 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
   onCloseRef.current = onClose;
   const titleId = useId();
   const subtitleId = useId();
-  const accentForeground = accentColor ? getContrastText(accentColor) : undefined;
 
   useEffect(() => {
     if (!open) return;
@@ -102,23 +101,25 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}
     >
-      <div className="absolute inset-0 bg-[#171717]/55 backdrop-blur-[2px] animate-fade-up" onMouseDown={onClose} />
+      <div className="absolute inset-0 bg-black/45 animate-fade-up" onMouseDown={onClose} />
       <div
         ref={panelRef}
         className={cn(
-          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-2xl border-2 border-line bg-surface text-ink shadow-hard-lg animate-pop-in',
+          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-card-lg border border-line bg-surface text-ink shadow-lg animate-pop-in',
           maxWidth,
         )}
       >
-        <div
-          className="flex items-start gap-3 border-b-2 border-line px-5 py-4 sm:px-6"
-          style={accentColor ? { backgroundColor: accentColor, color: accentForeground } : undefined}
-        >
+        <div className="flex items-start gap-3 border-b border-line px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
-            {eyebrow && <p className="mb-1 font-mono text-[11px] font-bold uppercase tracking-widest opacity-80">{eyebrow}</p>}
-            <h2 id={titleId} className={cn('font-display text-xl font-black tracking-tight sm:text-2xl', !accentColor && 'text-ink')}>{title}</h2>
+            {eyebrow && (
+              <p className="ui-eyebrow flex items-center gap-1.5">
+                {accentColor && <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ backgroundColor: accentColor }} />}
+                {eyebrow}
+              </p>
+            )}
+            <h2 id={titleId} className="mt-0.5 font-display text-lg font-semibold tracking-tight text-ink sm:text-xl">{title}</h2>
             {subtitle && (
-              <p id={subtitleId} className={cn('mt-1 text-xs font-medium sm:text-sm', accentColor ? 'opacity-80' : 'text-muted')}>
+              <p id={subtitleId} className="mt-1 text-xs font-medium leading-relaxed text-muted">
                 {subtitle}
               </p>
             )}
@@ -126,14 +127,18 @@ export function Modal({ open, onClose, title, subtitle, eyebrow, accentColor, ma
           <button
             type="button"
             onClick={onClose}
-            className={cn('nb-icon-btn h-9 w-9 shrink-0', accentColor && 'bg-[#FFFFFF] text-[#171717] border-[#171717]')}
+            className="nb-icon-btn h-8 w-8 shrink-0"
             aria-label="关闭弹窗"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
         <div className="overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
-        {footer && <div className="flex flex-wrap items-center justify-end gap-3 border-t-2 border-line bg-surfaceAlt px-5 py-3.5 sm:px-6">{footer}</div>}
+        {footer && (
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surfaceAlt px-5 py-3.5 sm:px-6">
+            {footer}
+          </div>
+        )}
       </div>
     </div>,
     document.body,

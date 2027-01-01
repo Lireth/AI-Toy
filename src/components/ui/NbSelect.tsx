@@ -23,7 +23,7 @@ const POPUP_MAX_HEIGHT = 240;
 
 const SIZE_CLASSES = {
   md: 'px-3.5 py-2.5 text-sm',
-  sm: 'px-2 py-1.5 text-xs',
+  sm: 'px-2.5 py-1.5 text-xs',
 } as const;
 
 export function NbSelect({
@@ -194,14 +194,14 @@ export function NbSelect({
         aria-activedescendant={open && activeIndex >= 0 && activeIndex < options.length ? optionId(activeIndex) : undefined}
         onClick={handleToggle}
         className={cn(
-          'flex items-center justify-between gap-2 rounded-xl border-2 border-line bg-surface text-left font-medium text-ink transition-colors hover:bg-surfaceAlt focus:outline-none focus:ring-2 focus:ring-[#5478F5] disabled:cursor-not-allowed disabled:opacity-60',
+          'flex items-center justify-between gap-2 rounded-input border border-line bg-surface text-left font-medium text-ink transition-colors hover:border-line-strong hover:bg-surfaceAlt focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent-soft-strong disabled:cursor-not-allowed disabled:opacity-60',
           width === 'auto' ? 'w-auto' : 'w-full',
           SIZE_CLASSES[size],
-          open && 'bg-surfaceAlt',
+          open && 'border-accent bg-surfaceAlt',
         )}
       >
         <span className={cn('truncate', !selected && 'text-muted')}>{selected?.label ?? '请选择'}</span>
-        <ChevronDown className={cn('h-4 w-4 shrink-0 transition-transform duration-200', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-4 w-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
       </button>
 
       {open && rect && createPortal(
@@ -210,7 +210,7 @@ export function NbSelect({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel || '选项列表'}
-          className="fixed z-[120] animate-pop-in rounded-xl border-2 border-line bg-surface text-ink shadow-hard-lg"
+          className="fixed z-[120] animate-pop-in rounded-card border border-line bg-surface text-ink shadow-lg"
           style={{
             left: rect.left,
             width: Math.max(rect.width, 160),
@@ -219,7 +219,7 @@ export function NbSelect({
               : { top: rect.top, transform: 'translateY(4px)' }),
           }}
         >
-          <div ref={listRef} className="max-h-60 overflow-y-auto rounded-[10px] p-1.5">
+          <div ref={listRef} className="max-h-60 overflow-y-auto rounded-card p-1.5">
             {options.map((opt, i) => {
               const isSelected = opt.value === value;
               return (
@@ -238,9 +238,9 @@ export function NbSelect({
                     handlePick(opt.value);
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold transition-colors',
+                    'flex w-full items-center justify-between gap-2 rounded-btn px-2.5 py-2 text-left text-sm font-medium transition-colors',
                     i === activeIndex ? 'bg-surfaceAlt' : 'bg-transparent',
-                    isSelected && 'bg-lemon text-[#171717]',
+                    isSelected && 'bg-accent-soft font-semibold text-accent',
                   )}
                 >
                   <span className="truncate">{opt.label}</span>

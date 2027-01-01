@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, BarChart3, Home, Menu, Search } from 'lucide-react';
 import type { AppData } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
-import { loadVisitorPreferences, resolveTheme } from '../../services/preferences';
+import { loadVisitorPreferences } from '../../services/preferences';
+import { applyDocumentTheme } from '../../services/theme';
 import { checkWebsitesLinks, getStaleHealthTargets, healthFromResult } from '../../services/linkHealth';
 import { useToast } from '../ui/Toast';
 import { useUndoSnapshotToast } from '../../hooks/useUndoSnapshotToast';
@@ -15,13 +16,49 @@ import { Topbar } from './Topbar';
 import { WebsiteModal } from '../modals/WebsiteModal';
 import { PageModal } from '../modals/PageModal';
 import { CategoryModal } from '../modals/CategoryModal';
-import { getContrastText, hexToRgba } from '../../utils';
+import { cn } from '../../utils';
 import type { Route } from '../../hooks/useHashRoute';
 import { IS_LOCAL_DEV, MAX_IMPORT_FILE_BYTES } from '../../constants';
 
 const GlobalSearch = lazy(() =>
   import('../search/GlobalSearch').then((module) => ({ default: module.GlobalSearch })),
 );
+
+function MobileNav({ route }: { route: Route }) {
+  const setSearchOpen = useUiStore((s) => s.setSearchOpen);
+  const setMobileSidebarOpen = useUiStore((s) => s.setMobileSidebarOpen);
+  const itemClass = (active: boolean) =>
+    cn(
+      'flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold transition-colors',
+      active ? 'text-accent' : 'text-muted hover:text-ink',
+    );
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface lg:hidden"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+      aria-label="移动端导航"
+    >
+      <div className="flex h-14 items-stretch">
+        <a href="#/" className={itemClass(route.name === 'home')} aria-current={route.name === 'home' ? 'page' : undefined}>
+          <Home className="h-4.5 w-4.5" />
+          首页
+        </a>
+        <button type="button" onClick={() => setSearchOpen(true)} className={itemClass(false)}>
+          <Search className="h-4.5 w-4.5" />
+          搜索
+        </button>
+        <a href="#/stats" className={itemClass(route.name === 'stats')} aria-current={route.name === 'stats' ? 'page' : undefined}>
+          <BarChart3 className="h-4.5 w-4.5" />
+          统计
+        </a>
+        <button type="button" onClick={() => setMobileSidebarOpen(true)} className={itemClass(false)}>
+          <Menu className="h-4.5 w-4.5" />
+          菜单
+        </button>
+      </div>
+    </nav>
+  );
+}
 
 export function AppLayout({ route, children }: { route: Route; children: ReactNode }) {
   const settings = useAppStore((s) => s.data.settings);
@@ -49,15 +86,10 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
       ? 'dark'
       : 'light',
   );
-  const effectiveTheme = resolveTheme(settings.theme, systemTheme);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', effectiveTheme === 'dark');
-    root.style.setProperty('--accent-color', settings.accentColor);
-    root.style.setProperty('--accent-foreground', getContrastText(settings.accentColor));
-    root.dataset.density = settings.density;
-  }, [effectiveTheme, settings.accentColor, settings.density]);
+    applyDocumentTheme(settings.theme, settings.accentColor, settings.density, systemTheme);
+  }, [settings.theme, settings.accentColor, settings.density, systemTheme]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -228,32 +260,37 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
 
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-[70] flex lg:hidden" role="dialog" aria-modal="true" aria-label="导航菜单">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={() => setMobileSidebarOpen(false)} />
+          <div className="absolute inset-0 bg-black/40 animate-fade-up" onClick={() => setMobileSidebarOpen(false)} />
           <div ref={mobileDrawerRef} className="relative z-10 animate-slide-in-left" tabIndex={-1}>
             <Sidebar route={route} mobile />
           </div>
         </div>
       )}
 
-      <div className={`min-h-screen transition-[padding] duration-200 ${settings.sidebarCollapsed ? 'lg:pl-[88px]' : 'lg:pl-[264px]'}`}>
+      <div className={cn('min-h-screen transition-[padding] duration-200', settings.sidebarCollapsed ? 'lg:pl-sidebar-collapsed' : 'lg:pl-sidebar')}>
         <Topbar route={route} />
 
         {(storageWarning || recoveredFromError) && (
-          <div className="mx-4 mt-4 rounded-xl border-2 border-line bg-coral/30 px-4 py-2.5 text-xs font-bold text-ink sm:mx-6 lg:mx-8">
-            {storageWarning || '检测到本地数据曾损坏，已自动备份原始内容并恢复初始数据。'}
+          <div className="mx-auto w-full max-w-[1440px] px-4 pt-4 sm:px-6 lg:px-8">
+            <div className="flex items-start gap-2 rounded-card border border-danger bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-ink">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" />
+              {storageWarning || '检测到本地数据曾损坏，已自动备份原始内容并恢复初始数据。'}
+            </div>
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
+        <main className="mx-auto w-full max-w-[1440px] px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-7 lg:pb-8">
           <div key={`${route.name}-${route.name === 'page' ? route.pageId : ''}`} className="animate-fade-up">
             {children}
           </div>
         </main>
 
-        <footer className="border-t-2 border-line/20 px-6 py-5 text-center font-mono text-[11px] font-bold text-muted">
-          AI-TOY · COLLECT YOUR DIGITAL WORLD · 收藏你的数字世界
+        <footer className="hidden border-t border-line px-6 py-5 text-center text-[11px] font-medium text-subtle lg:block">
+          AI-Toy · 收藏你的数字世界
         </footer>
       </div>
+
+      <MobileNav route={route} />
 
       {searchOpen && (
         <Suspense fallback={null}>
@@ -267,7 +304,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           onClose={() => useUiStore.getState().setShortcutsOpen(false)}
           title="键盘快捷键"
           eyebrow="KEYBOARD SHORTCUTS"
-          accentColor="#FFE15A"
           maxWidth="max-w-lg"
         >
           <ul className="space-y-2 text-sm">
@@ -282,9 +318,9 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
               ['?', '打开本帮助'],
               ['Esc', '关闭弹窗 / 菜单'],
             ].map(([keys, label]) => (
-              <li key={keys} className="flex items-center justify-between gap-3 rounded-lg border-2 border-line bg-surfaceAlt/40 px-3 py-2">
-                <span className="font-bold text-ink">{label}</span>
-                <kbd className="rounded-md border-2 border-line bg-surface px-2 py-0.5 font-mono text-xs font-bold text-ink">{keys}</kbd>
+              <li key={keys} className="flex items-center justify-between gap-3 rounded-btn border border-line bg-surfaceAlt px-3 py-2">
+                <span className="font-medium text-ink">{label}</span>
+                <kbd className="rounded-tag border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-muted">{keys}</kbd>
               </li>
             ))}
           </ul>
@@ -348,8 +384,8 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
           >
             先下载当前数据的备份再导入
           </button>
-          <div className="flex items-center gap-2 rounded-lg border border-[#5478F5] p-2.5 text-xs font-semibold text-muted" style={{ backgroundColor: hexToRgba('#5478F5', 0.1) }}>
-            <AlertTriangle className="h-4 w-4 shrink-0 text-[#5478F5]" />
+          <div className="flex items-center gap-2 rounded-btn border border-line bg-accent-soft p-2.5 text-xs font-medium text-muted">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-accent" />
             导入失败不会破坏现有数据，校验已通过。
           </div>
         </ConfirmDialog>
