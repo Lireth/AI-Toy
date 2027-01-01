@@ -3,9 +3,10 @@ import {
   formatDateTime,
   normalizeTags,
   normalizeUrl,
+  normalizeVendor,
 } from '../shared/workspaceSchema.mjs';
 
-export { createId, formatDateTime, normalizeTags, normalizeUrl };
+export { createId, formatDateTime, normalizeTags, normalizeUrl, normalizeVendor };
 export { blendColors, contrastRatio, getAccessibleAccent, getAccessibleAccentOnSoft, getContrastText, parseHexColor } from './color';
 
 export function cn(...parts: Array<string | false | null | undefined>): string {

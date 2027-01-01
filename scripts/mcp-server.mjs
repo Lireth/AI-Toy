@@ -13,6 +13,7 @@ import {
   isRecord,
   normalizeTags,
   normalizeUrl,
+  normalizeVendor,
   parseExportPayload as parseWorkspacePayload,
 } from '../src/shared/workspaceSchema.mjs';
 
@@ -117,6 +118,7 @@ function summarizeWebsite(website) {
     pageId: website.pageId,
     categoryId: website.categoryId,
     githubUrl: website.githubUrl || '',
+    vendor: website.vendor || '',
     favorite: Boolean(website.favorite),
     pinned: Boolean(website.pinned),
     tags: Array.isArray(website.tags) ? website.tags : [],
@@ -261,6 +263,7 @@ const tools = [
         description: { type: 'string' },
         icon: { type: 'string', default: '' },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，留空表示非开源', default: '' },
+        vendor: { type: 'string', description: '厂商名称，留空表示不显示厂商标签', default: '' },
         favorite: { type: 'boolean', description: '是否收藏', default: false },
         pinned: { type: 'boolean', description: '是否在分类内置顶', default: false },
         tags: { type: 'array', items: { type: 'string' }, description: '标签列表，自动去重并限制数量', default: [] },
@@ -282,6 +285,7 @@ const tools = [
         description: { type: 'string' },
         categoryId: { type: 'string' },
         githubUrl: { type: 'string', description: '开源项目的 GitHub 仓库地址，传空字符串清除开源标记' },
+        vendor: { type: 'string', description: '厂商名称，传空字符串清除厂商标签' },
         favorite: { type: 'boolean', description: '是否收藏' },
         pinned: { type: 'boolean', description: '是否在分类内置顶' },
         tags: { type: 'array', items: { type: 'string' }, description: '标签列表，传空数组清除全部标签' },
@@ -589,6 +593,7 @@ function handleTool(name, args = {}) {
       const favorite = args.favorite === true;
       const pinned = args.pinned === true;
       const tags = normalizeTags(args.tags);
+      const vendor = normalizeVendor(optionalString(args, 'vendor', ''));
       return mutateWorkspace((data) => {
         const category = data.categories.find((c) => c.id === categoryId);
         if (!category) throw new Error(`未找到分类：${categoryId}`);
@@ -608,6 +613,7 @@ function handleTool(name, args = {}) {
           pageId: category.pageId,
           categoryId,
           githubUrl,
+          vendor,
           favorite,
           pinned,
           tags,
@@ -675,6 +681,9 @@ function handleTool(name, args = {}) {
             if (!githubUrl) throw new Error('GitHub 地址格式无效');
             website.githubUrl = githubUrl;
           }
+        }
+        if (args.vendor !== undefined) {
+          website.vendor = normalizeVendor(optionalString(args, 'vendor'));
         }
         if (args.favorite !== undefined) {
           if (typeof args.favorite !== 'boolean') throw new Error('参数 favorite 必须是布尔值');

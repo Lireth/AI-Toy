@@ -28,7 +28,7 @@ export type PageInput = Pick<Page, 'name' | 'icon' | 'description' | 'color'>;
 export type CategoryInput = Pick<Category, 'name' | 'pageId' | 'description' | 'color'>;
 export type WebsiteInput = Pick<
   Website,
-  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'githubUrl'
+  'name' | 'url' | 'icon' | 'description' | 'pageId' | 'categoryId' | 'githubUrl' | 'vendor'
 > &
   Partial<Pick<Website, 'favorite' | 'pinned' | 'tags'>>;
 

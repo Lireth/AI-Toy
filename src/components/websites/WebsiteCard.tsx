@@ -5,6 +5,7 @@ import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import {
   Activity,
   ArrowUpRight,
+  Building2,
   Check,
   Edit3,
   FolderInput,
@@ -274,6 +275,16 @@ export function WebsiteCard({
 
         <div className="mt-auto flex h-10 shrink-0 items-center justify-between gap-2 border-t border-line px-3">
           <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
+            {website.vendor && (
+              <span
+                className="inline-flex h-6 max-w-[104px] shrink-0 items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-1.5 text-[11px] font-semibold text-muted"
+                title={`厂商：${website.vendor}`}
+                aria-label={`厂商：${website.vendor}`}
+              >
+                <Building2 className="h-3 w-3 shrink-0" />
+                <span className="truncate">{website.vendor}</span>
+              </span>
+            )}
             {website.githubUrl && (
               <a
                 href={website.githubUrl}

@@ -155,9 +155,11 @@ describe('MCP 服务与前端数据契约', () => {
         url: 'contract.example.com',
         categoryId,
         githubUrl: '',
+        vendor: '  测试厂商  ',
       });
       expect(added.isError).toBe(false);
       expect(added.data.website.githubUrl).toBe('');
+      expect(added.data.website.vendor).toBe('测试厂商');
       expect(added.data.website).not.toHaveProperty('isPinned');
       expect(added.data.website).toMatchObject({ favorite: false, pinned: false, tags: [] });
 
@@ -172,6 +174,14 @@ describe('MCP 服务与前端数据契约', () => {
       const clearGithub = await client.callTool('update_website', { id: websiteId, githubUrl: '' });
       expect(clearGithub.isError).toBe(false);
       expect(clearGithub.data.website.githubUrl).toBe('');
+
+      const setVendor = await client.callTool('update_website', { id: websiteId, vendor: '新厂商' });
+      expect(setVendor.isError).toBe(false);
+      expect(setVendor.data.website.vendor).toBe('新厂商');
+
+      const clearVendor = await client.callTool('update_website', { id: websiteId, vendor: '' });
+      expect(clearVendor.isError).toBe(false);
+      expect(clearVendor.data.website.vendor).toBe('');
 
       const flags = await client.callTool('update_website', {
         id: websiteId,
@@ -271,8 +281,8 @@ describe('MCP 服务与前端数据契约', () => {
       const added = await client.callTool('add_page', { name: '迁移测试页面' });
       expect(added.isError).toBe(false);
       const file = client.readWorkspace();
-      expect(file.version).toBe(3);
-      expect(file.data.version).toBe(3);
+      expect(file.version).toBe(4);
+      expect(file.data.version).toBe(4);
       expect(file.data.visitRecords).toEqual([
         { id: 'visit_001', websiteId: site.id, visitedAt: 1700000000000 },
       ]);

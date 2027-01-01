@@ -33,6 +33,8 @@ export interface Website {
   categoryId: string;
   /** 开源项目的 GitHub 仓库地址，空字符串表示非开源 */
   githubUrl: string;
+  /** 厂商名称，空字符串表示未标注厂商 */
+  vendor: string;
   /** 是否收藏 */
   favorite: boolean;
   /** 是否置顶（在分类内优先展示） */
@@ -100,6 +102,7 @@ export function createId(prefix: string, existingIds?: Iterable<string>): string
 export function normalizeUrl(raw: string): string | null;
 export function getUrlKey(raw: string): string | null;
 export function normalizeTags(input: unknown): string[];
+export function normalizeVendor(input: unknown): string;
 export function migrateAppData(raw: unknown): AppData;
 export function validateAppData(raw: unknown): AppData;
 export function parseExportPayload(payload: unknown): AppData;

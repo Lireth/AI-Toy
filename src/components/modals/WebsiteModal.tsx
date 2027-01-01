@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Github, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { Building2, Check, Github, Link2, Loader2, Sparkles, Wand2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { NbSelect } from '../ui/NbSelect';
 import { SiteIcon } from '../ui/SiteIcon';
 import { useAppStore } from '../../stores/useAppStore';
 import { useToast } from '../ui/Toast';
-import { getDomain, getFaviconUrl, normalizeTags, normalizeUrl, titleFromDomain } from '../../utils';
+import { getDomain, getFaviconUrl, normalizeTags, normalizeUrl, normalizeVendor, titleFromDomain } from '../../utils';
 import { fetchSiteMetadata } from '../../services/metadata';
 import { getImportUrlKey } from '../../services/bookmarkImport';
 
@@ -43,6 +43,8 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
   });
   const [isOpenSource, setIsOpenSource] = useState(Boolean(existing?.githubUrl));
   const [githubUrl, setGithubUrl] = useState(existing?.githubUrl || '');
+  const [hasVendor, setHasVendor] = useState(Boolean(existing?.vendor));
+  const [vendor, setVendor] = useState(existing?.vendor || '');
   const [newCategoryName, setNewCategoryName] = useState('');
   const [useNewCategory, setUseNewCategory] = useState(false);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'fallback' | 'invalid'>('idle');
@@ -124,6 +126,10 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
       setError('勾选开源后请填写有效的 GitHub 仓库地址，例如 https://github.com/owner/repo');
       return;
     }
+    if (hasVendor && !vendor.trim()) {
+      setError('勾选厂商后请填写厂商名称');
+      return;
+    }
 
     let finalCategoryId = categoryId;
     if (useNewCategory || !finalCategoryId) {
@@ -142,6 +148,7 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
       pageId,
       categoryId: finalCategoryId,
       githubUrl: isOpenSource ? normalizedGithub! : '',
+      vendor: hasVendor ? normalizeVendor(vendor) : '',
       tags: normalizeTags(tagsText.split(/[,，、;；\s]+/)),
     };
 
@@ -238,7 +245,18 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{name || '网站名称预览'}</p>
               <p className="mt-0.5 line-clamp-1 text-xs text-muted">{description || '这里会显示网站的简短描述…'}</p>
-              <p className="mt-1 font-mono text-[11px] font-medium text-muted">{getDomain(previewUrl)}</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <p className="truncate font-mono text-[11px] font-medium text-muted">{getDomain(previewUrl)}</p>
+                {hasVendor && vendor.trim() && (
+                  <span
+                    className="inline-flex h-5 max-w-[120px] shrink-0 items-center gap-1 rounded-tag bg-surfaceAlt px-1.5 text-[11px] font-semibold leading-none text-muted"
+                    title={`厂商：${vendor.trim()}`}
+                  >
+                    <Building2 className="h-3 w-3 shrink-0" />
+                    <span className="truncate">{vendor.trim()}</span>
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -366,6 +384,14 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
         <div className="flex flex-wrap gap-3 pt-1">
           <label
             className={`flex cursor-pointer items-center gap-2 rounded-btn border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              hasVendor ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:bg-surfaceAlt'
+            }`}
+          >
+            <input type="checkbox" className="sr-only" checked={hasVendor} onChange={(e) => setHasVendor(e.target.checked)} />
+            <Building2 className="h-4 w-4" /> 厂商
+          </label>
+          <label
+            className={`flex cursor-pointer items-center gap-2 rounded-btn border px-3.5 py-2 text-xs font-semibold transition-colors ${
               isOpenSource ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:bg-surfaceAlt'
             }`}
           >
@@ -373,6 +399,24 @@ export function WebsiteModal({ websiteId, defaultPageId, defaultCategoryId, init
             <Github className="h-4 w-4" /> 开源项目
           </label>
         </div>
+
+        {hasVendor && (
+          <div>
+            <label htmlFor="site-vendor" className="nb-label">厂商名称 *</label>
+            <input
+              id="site-vendor"
+              className="nb-input"
+              maxLength={60}
+              placeholder="例如：字节跳动 / OpenAI / Google"
+              value={vendor}
+              onChange={(e) => {
+                setVendor(e.target.value);
+                setError('');
+              }}
+            />
+            <p className="mt-1.5 text-xs text-muted">保存后导航卡片会显示这个网站所属的厂商标签</p>
+          </div>
+        )}
 
         {isOpenSource && (
           <div>

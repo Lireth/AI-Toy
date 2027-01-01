@@ -30,7 +30,7 @@ npm run mcp       # 启动工作区维护 MCP 服务（stdio）
 
 ## 数据与运行模式
 
-- 唯一数据源是 [`src/data/workspace.json`](src/data/workspace.json)，结构为 `{ app: "AI-Toy", version: 3, exportedAt, data }`，校验/迁移/归一化统一由 [`src/shared/workspaceSchema.mjs`](src/shared/workspaceSchema.mjs) 提供。
+- 唯一数据源是 [`src/data/workspace.json`](src/data/workspace.json)，结构为 `{ app: "AI-Toy", version: 4, exportedAt, data }`，校验/迁移/归一化统一由 [`src/shared/workspaceSchema.mjs`](src/shared/workspaceSchema.mjs) 提供。
 - **本地开发**：使用 localStorage 工作副本，每次改动会回写到 `src/data/workspace.json`（仅本机、带随机令牌校验）；若快照比本地副本新，刷新后以快照为准。
 - **部署版本**：构建时将 `workspace.json` 快照固化进产物并只读展示；访客的主题、密度、侧栏折叠与搜索历史单独保存在 localStorage，不会改动共享数据。
 - **数据维护与约定**：ID、时间格式、关联关系、MCP 工具用法等详见 [`skills/ai-toy-site/SKILL.md`](skills/ai-toy-site/SKILL.md)；MCP 服务配置见 [`.mcp.json`](.mcp.json)。

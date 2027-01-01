@@ -69,7 +69,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
           {!collapsed && (
             <div className="min-w-0">
               <p className="font-display text-base font-bold leading-none tracking-tight text-ink">AI-Toy</p>
-              <p className="mt-1 truncate text-xs font-medium text-subtle">个人数字工作台</p>
+              <p className="mt-1 truncate text-xs font-medium text-subtle">AI工具导航站</p>
             </div>
           )}
         </a>

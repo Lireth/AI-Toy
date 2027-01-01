@@ -19,7 +19,7 @@ import { fetchGlobalStats, flushPendingVisits, isGlobalStatsEnabled, reportVisit
 import { addSnapshot, createSnapshotRecord, loadSnapshots, type SnapshotReason, type SnapshotRecord } from '../services/snapshots';
 import { getImportUrlKey } from '../services/bookmarkImport';
 import { extractVisitorPreferencePatch, saveVisitorPreferences } from '../services/preferences';
-import { createId, formatDateTime, getDomain, normalizeUrl, titleFromDomain } from '../utils';
+import { createId, formatDateTime, getDomain, normalizeUrl, normalizeVendor, titleFromDomain } from '../utils';
 
 export interface BatchWebsiteInput {
   name: string;
@@ -263,6 +263,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         favorite: Boolean(input.favorite),
         pinned: Boolean(input.pinned),
         tags: Array.isArray(input.tags) ? input.tags : [],
+        vendor: normalizeVendor(input.vendor),
         id,
         url,
         pageId,
@@ -726,6 +727,7 @@ export const useAppStore = create<AppStore>()((set, get) => ({
         pageId: targetCategory.pageId,
         categoryId: targetCategory.id,
         githubUrl: '',
+        vendor: '',
         favorite: false,
         pinned: false,
         tags: [],

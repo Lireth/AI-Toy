@@ -49,4 +49,14 @@ describe('WebsiteCard 交互', () => {
     expect(card.style.width).toBe('272px');
     expect(card.style.height).toBe('180px');
   });
+
+  it('标注厂商的网站会在卡片上显示厂商标签', () => {
+    const website = { ...useAppStore.getState().data.websites[0], vendor: '字节跳动' };
+    render(
+      <ToastProvider>
+        <WebsiteCard website={website} />
+      </ToastProvider>,
+    );
+    expect(screen.getByLabelText('厂商：字节跳动')).toBeTruthy();
+  });
 });

@@ -172,7 +172,7 @@ describe('数据持久化与导入校验', () => {
     expect(parsed.visitRecords).toEqual(loaded.data.visitRecords);
   });
 
-  it('v2 数据迁移到 v3：补齐收藏、置顶与标签并兼容旧版标记', () => {
+  it('v2 数据迁移到最新版本：补齐收藏、置顶、标签与厂商并兼容旧版标记', () => {
     const base = createInitialData(true);
     const v2 = structuredClone(base) as unknown as { version: number; websites: Array<Record<string, unknown>> };
     v2.version = 2;
@@ -189,11 +189,29 @@ describe('数据持久化与导入校验', () => {
       exportedAt: new Date().toISOString(),
       data: v2,
     });
-    expect(parsed.version).toBe(3);
-    expect(parsed.websites[0]).toMatchObject({ favorite: true, pinned: false, tags: [] });
-    expect(parsed.websites[1]).toMatchObject({ favorite: false, pinned: true, tags: [] });
+    expect(parsed.version).toBe(DATA_VERSION);
+    expect(parsed.websites[0]).toMatchObject({ favorite: true, pinned: false, tags: [], vendor: '' });
+    expect(parsed.websites[1]).toMatchObject({ favorite: false, pinned: true, tags: [], vendor: '' });
     expect(parsed.websites[0]).not.toHaveProperty('isFavorite');
     expect(parsed.websites[1]).not.toHaveProperty('isPinned');
+  });
+
+  it('v3 数据迁移到 v4：补齐厂商字段并规范化内容', () => {
+    const v3 = structuredClone(createInitialData(true)) as unknown as {
+      version: number;
+      websites: Array<Record<string, unknown>>;
+    };
+    v3.version = 3;
+    for (const website of v3.websites) delete website.vendor;
+    v3.websites[0].vendor = '  字节跳动  ';
+    v3.websites[1].vendor = 'x'.repeat(80);
+    v3.websites[2].vendor = 123;
+
+    const parsed = validateAppData(v3);
+    expect(parsed.version).toBe(4);
+    expect(parsed.websites[0].vendor).toBe('字节跳动');
+    expect(parsed.websites[1].vendor).toHaveLength(60);
+    expect(parsed.websites[2].vendor).toBe('');
   });
 
   it('标签会去重、裁剪长度并限制数量', () => {
@@ -206,7 +224,7 @@ describe('数据持久化与导入校验', () => {
   });
 
   it('共享校验模块与前端常量单一来源一致，并兼容缺少巡检字段的旧数据', () => {
-    expect(DATA_VERSION).toBe(3);
+    expect(DATA_VERSION).toBe(4);
     expect(MAX_VISIT_RECORDS).toBe(5000);
     expect(DASHBOARD_MODULE_IDS).toEqual(DASHBOARD_MODULE_META.map((module) => module.id));
 

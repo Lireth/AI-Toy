@@ -124,6 +124,7 @@ export function createInitialData(includeDemo = true): AppData {
         pageId: category.pageId,
         categoryId: category.id,
         githubUrl: '',
+        vendor: '',
         favorite: false,
         pinned: false,
         tags: [],

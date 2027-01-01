@@ -3,7 +3,7 @@
  * 归一化与工具函数，避免两套实现再次漂移。
  */
 
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 export const MAX_VISIT_RECORDS = 5000;
 export const DASHBOARD_MODULE_IDS = ['overview', 'categories', 'recent', 'added'];
 
@@ -19,6 +19,7 @@ const MAX_COLOR_LENGTH = 32;
 const MAX_URL_LENGTH = 2048;
 const MAX_TAGS = 12;
 const MAX_TAG_LENGTH = 24;
+const MAX_VENDOR_LENGTH = 60;
 const HEX_COLOR_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export function isRecord(value) {
@@ -146,9 +147,20 @@ function migrateV2ToV3(raw) {
   return { ...raw, version: 3, websites };
 }
 
+/** v3 -> v4：网站新增厂商名称字段 */
+function migrateV3ToV4(raw) {
+  const websites = Array.isArray(raw.websites)
+    ? raw.websites.map((item) =>
+        isRecord(item) ? { ...item, vendor: normalizeVendor(item.vendor) } : item,
+      )
+    : raw.websites;
+  return { ...raw, version: 4, websites };
+}
+
 const MIGRATIONS = {
   1: migrateV1ToV2,
   2: migrateV2ToV3,
+  3: migrateV3ToV4,
 };
 
 export function normalizeTags(input) {
@@ -166,6 +178,11 @@ export function normalizeTags(input) {
     if (tags.length >= MAX_TAGS) break;
   }
   return tags;
+}
+
+export function normalizeVendor(input) {
+  if (typeof input !== 'string') return '';
+  return input.trim().slice(0, MAX_VENDOR_LENGTH);
 }
 
 export function migrateAppData(raw) {
@@ -319,6 +336,7 @@ export function validateAppData(rawInput) {
     assertNumber(item.order, 'website.order');
     assertNumber(item.visitCount, 'website.visitCount');
     const githubUrl = typeof item.githubUrl === 'string' ? normalizeUrl(item.githubUrl) : null;
+    const vendor = normalizeVendor(item.vendor);
     const healthStatus = item.healthStatus === 'ok' || item.healthStatus === 'broken' ? item.healthStatus : 'unknown';
     const healthStatusCode =
       typeof item.healthStatusCode === 'number' && Number.isFinite(item.healthStatusCode)
@@ -338,6 +356,7 @@ export function validateAppData(rawInput) {
       pageId,
       categoryId,
       githubUrl: githubUrl || '',
+      vendor,
       favorite: typeof item.favorite === 'boolean' ? item.favorite : Boolean(item.isFavorite),
       pinned: typeof item.pinned === 'boolean' ? item.pinned : Boolean(item.isPinned),
       tags: normalizeTags(item.tags),
