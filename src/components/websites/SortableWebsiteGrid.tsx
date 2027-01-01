@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Website } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { IS_LOCAL_DEV } from '../../constants';
-import { WebsiteCard } from './WebsiteCard';
+import { WebsiteCard, WEBSITE_CARD_WIDTH } from './WebsiteCard';
+
+const GRID_STYLE: CSSProperties = {
+  gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${WEBSITE_CARD_WIDTH}px), ${WEBSITE_CARD_WIDTH}px))`,
+};
 
 function SortableItem({
   website,
@@ -50,7 +54,6 @@ interface SortableWebsiteGridProps {
   showCategory?: boolean;
   compact?: boolean;
   enabled?: boolean;
-  minCardWidth?: string;
   emptyState?: ReactNode;
   selectable?: boolean;
   selectedIds?: Set<string>;
@@ -62,7 +65,6 @@ export function SortableWebsiteGrid({
   showCategory = false,
   compact = false,
   enabled = true,
-  minCardWidth = '230px',
   emptyState,
   selectable = false,
   selectedIds,
@@ -75,7 +77,7 @@ export function SortableWebsiteGrid({
   if (!websites.length) return <>{emptyState}</>;
 
   const grid = (
-    <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${minCardWidth}), 1fr))` }}>
+    <div className="grid gap-4" style={GRID_STYLE}>
       {websites.map((website) => {
         const accentColor = pages.find((p) => p.id === website.pageId)?.color || '#FFE15A';
         const selected = selectedIds?.has(website.id) ?? false;

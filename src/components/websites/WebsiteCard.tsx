@@ -28,10 +28,13 @@ import { SiteIcon } from '../ui/SiteIcon';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { IS_LOCAL_DEV } from '../../constants';
 import { checkWebsiteLink, healthFromResult } from '../../services/linkHealth';
-import { cn, formatDateTime, formatRelativeTime, getDomain } from '../../utils';
+import { cn, formatDateTime, formatRelativeTime, getDomain, hexToRgba } from '../../utils';
 
 const EMPTY_PAGES: Page[] = [];
 const EMPTY_CATEGORIES: Category[] = [];
+
+export const WEBSITE_CARD_WIDTH = 272;
+export const WEBSITE_CARD_HEIGHT = { comfortable: 212, compact: 180 } as const;
 
 interface WebsiteCardProps {
   website: Website;
@@ -136,13 +139,29 @@ export function WebsiteCard({
     setMenuOpen(false);
   };
 
+  const healthDot =
+    website.healthStatus === 'ok'
+      ? 'bg-[#22C55E]'
+      : website.healthStatus === 'broken'
+        ? 'bg-coral'
+        : 'bg-[#A8A29E]';
+  const healthTitle = `链接状态：${
+    website.healthStatus === 'ok' ? '正常' : website.healthStatus === 'broken' ? '失效' : '未知'
+  }${website.healthCheckedAt ? `（上次检测 ${formatDateTime(website.healthCheckedAt)}）` : ''}`;
+
   return (
     <>
       <div
         ref={innerRef}
-        style={dragStyle}
+        style={{
+          width: WEBSITE_CARD_WIDTH,
+          maxWidth: '100%',
+          height: isCompact ? WEBSITE_CARD_HEIGHT.compact : WEBSITE_CARD_HEIGHT.comfortable,
+          backgroundImage: `linear-gradient(180deg, ${hexToRgba(accentColor, 0.16)} 0%, transparent 52%)`,
+          ...dragStyle,
+        }}
         className={cn(
-          'group relative flex flex-col rounded-2xl border-2 border-line bg-surface text-ink transition-all duration-150',
+          'group relative flex shrink-0 flex-col rounded-2xl border-2 border-line bg-surface text-ink transition-all duration-150',
           isDragging ? 'z-30 rotate-1 opacity-90 shadow-hard-lg' : 'shadow-hard hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-hard-hover',
           selected && 'ring-2 ring-[#5478F5] ring-offset-2 ring-offset-[var(--bg-page)]',
         )}
@@ -180,10 +199,20 @@ export function WebsiteCard({
           onAuxClick={(event) => {
             if (event.button === 1) recordVisit(website.id);
           }}
-          className={cn('block flex-1 rounded-t-2xl focus:outline-none', isCompact ? 'p-3.5' : 'p-4')}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5478F5]',
+            isCompact ? 'p-3.5' : 'p-4',
+          )}
         >
-          <div className="flex items-start gap-3.5">
-            <SiteIcon name={website.name} url={website.url} icon={website.icon} size={isCompact ? 'sm' : 'md'} accentColor={accentColor} />
+          <div className="flex shrink-0 items-start gap-3">
+            <SiteIcon
+              name={website.name}
+              url={website.url}
+              icon={website.icon}
+              size={isCompact ? 'sm' : 'md'}
+              accentColor={accentColor}
+              className="transition-transform duration-150 group-hover:-rotate-3 group-hover:scale-105"
+            />
             <div className="min-w-0 flex-1 pr-1">
               <div className="flex items-center gap-1.5">
                 <h4 className="truncate text-[15px] font-black tracking-tight text-ink">{website.name}</h4>
@@ -193,48 +222,65 @@ export function WebsiteCard({
                 {website.favorite && (
                   <Star className="h-3.5 w-3.5 shrink-0 fill-lemon text-[#171717]" aria-label="已收藏" />
                 )}
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                {!selectable && (
+                  <ArrowUpRight className="ml-auto h-3.5 w-3.5 shrink-0 text-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" />
+                )}
               </div>
-              <p className="mt-0.5 font-mono text-[11px] font-bold text-muted">{getDomain(website.url)}</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', healthDot)} title={healthTitle} aria-hidden="true" />
+                <p className="truncate font-mono text-[11px] font-bold text-muted">{getDomain(website.url)}</p>
+              </div>
             </div>
           </div>
-          <p className={cn('mt-3 text-xs leading-relaxed text-muted', isCompact ? 'line-clamp-1' : 'line-clamp-2 min-h-[2.25rem]')}>
+          <p
+            title={website.description || undefined}
+            className={cn(
+              'mt-2 shrink-0 text-xs leading-5 text-muted',
+              isCompact ? 'line-clamp-1 h-5' : 'line-clamp-2 h-10',
+            )}
+          >
             {website.description || (IS_LOCAL_DEV ? '这个网站还没有描述，点击编辑补充一句话介绍。' : '这个网站还没有描述。')}
           </p>
 
-          {website.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {website.tags.slice(0, 3).map((tag) => (
+          <div className="mt-2 flex h-6 shrink-0 items-center gap-1 overflow-hidden">
+            {showCategory && (
+              <>
                 <span
-                  key={tag}
-                  className="rounded border border-line/40 bg-surfaceAlt px-1.5 py-0.5 text-[10px] font-bold text-muted"
+                  className="inline-flex h-6 shrink-0 items-center rounded-md border-2 border-line px-1.5 text-[10px] font-extrabold leading-none text-ink"
+                  style={{ backgroundColor: hexToRgba(accentColor, 0.45) }}
                 >
-                  #{tag}
+                  {page?.name || '未知页面'}
                 </span>
-              ))}
-              {website.tags.length > 3 && (
-                <span className="text-[10px] font-bold text-muted">+{website.tags.length - 3}</span>
-              )}
-            </div>
-          )}
-
-          {showCategory && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
-              <span className="nb-tag bg-surfaceAlt text-ink">{page?.name || '未知页面'}</span>
-              <span className="nb-tag border-line/50 bg-surface text-muted">{category?.name || '未分类'}</span>
-            </div>
-          )}
+                <span className="inline-flex h-6 shrink-0 items-center rounded-md border-2 border-line bg-surfaceAlt px-1.5 text-[10px] font-extrabold leading-none text-muted">
+                  {category?.name || '未分类'}
+                </span>
+              </>
+            )}
+            {website.tags.slice(0, showCategory ? 1 : 3).map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex h-6 shrink-0 items-center rounded-md border border-line/30 bg-surfaceAlt px-1.5 text-[10px] font-bold leading-none text-muted"
+              >
+                #{tag}
+              </span>
+            ))}
+            {website.tags.length > (showCategory ? 1 : 3) && (
+              <span className="shrink-0 text-[10px] font-bold text-muted">
+                +{website.tags.length - (showCategory ? 1 : 3)}
+              </span>
+            )}
+          </div>
         </a>
 
-        <div className="flex items-center justify-between gap-1 border-t-2 border-line/10 px-3 py-2">
-          <div className="flex items-center gap-1">
+        <div className="mt-auto flex h-11 shrink-0 items-center justify-between gap-2 border-t-2 border-line/10 px-3">
+          <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
             {website.githubUrl && (
               <a
                 href={website.githubUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-7 items-center gap-1.5 rounded-md bg-surfaceAlt px-2 font-mono text-[11px] font-bold text-ink transition hover:bg-lemon hover:text-[#171717]"
+                className="flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line/20 bg-surfaceAlt px-2 font-mono text-[11px] font-bold text-ink transition hover:border-line hover:bg-lemon hover:text-[#171717]"
                 title={`查看 ${website.name} 的开源仓库`}
                 aria-label={`查看 ${website.name} 的开源仓库`}
               >
@@ -244,27 +290,19 @@ export function WebsiteCard({
             )}
             {website.healthStatus === 'broken' && (
               <span
-                className="nb-tag border-[#171717] bg-coral/60 px-1.5 py-0 text-[11px] text-[#171717]"
+                className="nb-tag shrink-0 border-[#171717] bg-coral/60 px-1.5 py-0 text-[11px] text-[#171717]"
                 title={`最近一次巡检判定为失效${website.healthCheckedAt ? `（${formatDateTime(website.healthCheckedAt)}）` : ''}，可检测或编辑修复`}
               >
                 链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}
               </span>
             )}
-            {website.healthCheckedAt && (
-              <span
-                className="ml-1 hidden font-mono text-[10px] font-semibold text-muted md:inline"
-                title={`上次链接检测：${formatDateTime(website.healthCheckedAt)}`}
-              >
-                检测于 {formatRelativeTime(website.healthCheckedAt)}
-              </span>
-            )}
-            <span className="ml-1 hidden font-mono text-[11px] font-semibold text-muted sm:inline" title={`累计访问 ${website.visitCount} 次`}>
+            <span className="truncate font-mono text-[11px] font-semibold text-muted" title={`累计访问 ${website.visitCount} 次`}>
               {website.visitCount > 0 ? `${website.visitCount} 次` : formatRelativeTime(website.lastVisitedAt)}
             </span>
           </div>
 
           {IS_LOCAL_DEV && (
-            <div className="flex items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               {sortableEnabled && dragListeners && (
               <button
                 type="button"

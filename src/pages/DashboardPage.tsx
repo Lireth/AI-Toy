@@ -18,7 +18,7 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { AppIcon } from '../components/ui/AppIcon';
 import { SiteIcon } from '../components/ui/SiteIcon';
 import { EmptyState } from '../components/ui/EmptyState';
-import { WebsiteCard } from '../components/websites/WebsiteCard';
+import { SortableWebsiteGrid } from '../components/websites/SortableWebsiteGrid';
 import { DASHBOARD_MODULE_META, IS_LOCAL_DEV } from '../constants';
 import { getContrastText, hexToRgba } from '../utils';
 import type { Category, DashboardModuleKey } from '../types';
@@ -233,18 +233,7 @@ export function DashboardPage() {
               IS_LOCAL_DEV ? <button type="button" className="nb-btn text-xs" onClick={() => openWebsiteModal()}><Plus className="h-3.5 w-3.5" />再添加一个</button> : undefined,
             )}
             {added.length ? (
-              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 230px), 1fr))' }}>
-                {added.map((website) => (
-                  <WebsiteCard
-                    key={website.id}
-                    website={website}
-                    accentColor={pageMap.get(website.pageId)?.color || '#FFE15A'}
-                    showCategory
-                    compact
-                    sortableEnabled={false}
-                  />
-                ))}
-              </div>
+              <SortableWebsiteGrid websites={added} showCategory compact enabled={false} />
             ) : (
               <EmptyState compact title="还没有收录网站" description="添加你常逛的网站，打造专属导航。" action={IS_LOCAL_DEV ? <button type="button" className="nb-btn-accent" onClick={() => openWebsiteModal()}>添加第一个网站</button> : undefined} />
             )}

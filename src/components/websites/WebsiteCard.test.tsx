@@ -29,4 +29,24 @@ describe('WebsiteCard 交互', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: /置顶网站/ }));
     expect(useAppStore.getState().data.websites.find((w) => w.id === website.id)?.pinned).toBe(true);
   });
+
+  it('卡片保持固定宽高（宽松与紧凑模式）', () => {
+    const website = useAppStore.getState().data.websites[0];
+    const { container, rerender } = render(
+      <ToastProvider>
+        <WebsiteCard website={website} />
+      </ToastProvider>,
+    );
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.style.width).toBe('272px');
+    expect(card.style.height).toBe('212px');
+
+    rerender(
+      <ToastProvider>
+        <WebsiteCard website={website} compact />
+      </ToastProvider>,
+    );
+    expect(card.style.width).toBe('272px');
+    expect(card.style.height).toBe('180px');
+  });
 });
