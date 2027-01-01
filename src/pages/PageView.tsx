@@ -324,7 +324,7 @@ export function PageView({ pageId }: { pageId: string }) {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="ui-page-stack">
       {/* 页面标题区 */}
       <PageHeader
         color={page.color}

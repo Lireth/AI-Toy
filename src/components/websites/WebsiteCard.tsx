@@ -177,7 +177,7 @@ export function WebsiteCard({
             }}
             className={cn(
               'absolute right-2.5 top-2.5 z-20 flex h-5 w-5 items-center justify-center rounded-tag border transition-colors',
-              selected ? 'border-accent bg-accent text-accent-fg' : 'border-line bg-surface text-transparent hover:border-line-strong',
+              selected ? 'border-accent bg-accent-solid text-accent-fg' : 'border-line bg-surface text-transparent hover:border-line-strong',
             )}
             aria-pressed={selected}
             aria-label={selected ? `取消选择 ${website.name}` : `选择 ${website.name}`}
@@ -246,12 +246,12 @@ export function WebsiteCard({
             {showCategory && (
               <>
                 <span
-                  className="inline-flex h-5 shrink-0 items-center rounded-tag px-1.5 text-[10px] font-semibold leading-none text-ink"
+                  className="inline-flex h-5 shrink-0 items-center rounded-tag px-1.5 text-[11px] font-semibold leading-none text-ink"
                   style={{ backgroundColor: hexToRgba(accentColor, 0.18) }}
                 >
                   {page?.name || '未知页面'}
                 </span>
-                <span className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[10px] font-medium leading-none text-muted">
+                <span className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[11px] font-medium leading-none text-muted">
                   {category?.name || '未分类'}
                 </span>
               </>
@@ -259,13 +259,13 @@ export function WebsiteCard({
             {website.tags.slice(0, showCategory ? 1 : 3).map((tag) => (
               <span
                 key={tag}
-                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[10px] font-medium leading-none text-muted"
+                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-surfaceAlt px-1.5 text-[11px] font-medium leading-none text-muted"
               >
                 #{tag}
               </span>
             ))}
             {website.tags.length > (showCategory ? 1 : 3) && (
-              <span className="shrink-0 text-[10px] font-medium text-muted">
+              <span className="shrink-0 text-[11px] font-medium text-muted">
                 +{website.tags.length - (showCategory ? 1 : 3)}
               </span>
             )}
@@ -280,7 +280,7 @@ export function WebsiteCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
-                className="flex h-6 shrink-0 items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-1.5 font-mono text-[10px] font-semibold text-muted transition-colors hover:text-ink"
+                className="flex h-6 shrink-0 items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-1.5 font-mono text-[11px] font-semibold text-muted transition-colors hover:text-ink"
                 title={`查看 ${website.name} 的开源仓库`}
                 aria-label={`查看 ${website.name} 的开源仓库`}
               >
@@ -290,7 +290,7 @@ export function WebsiteCard({
             )}
             {website.healthStatus === 'broken' && (
               <span
-                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-danger-soft px-1.5 text-[10px] font-semibold text-danger"
+                className="inline-flex h-5 shrink-0 items-center rounded-tag bg-danger-soft px-1.5 text-[11px] font-semibold text-danger"
                 title={`最近一次巡检判定为失效${website.healthCheckedAt ? `（${formatDateTime(website.healthCheckedAt)}）` : ''}，可检测或编辑修复`}
               >
                 链接失效{website.healthStatusCode ? ` ${website.healthStatusCode}` : ''}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-app-mode="__AI_TOY_APP_MODE__" data-default-theme="__AI_TOY_DEFAULT_THEME__" data-default-accent="__AI_TOY_DEFAULT_ACCENT__" data-default-density="__AI_TOY_DEFAULT_DENSITY__">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -25,26 +25,70 @@
           var workspace = null;
           try { visitor = JSON.parse(localStorage.getItem('ai-toy:visitor-preferences:v1') || 'null'); } catch (e) {}
           try { workspace = JSON.parse(localStorage.getItem('ai-toy:workspace:v1') || 'null'); } catch (e) {}
-          var pref = (visitor && visitor.theme) || (workspace && workspace.settings && workspace.settings.theme) || 'system';
+          var localSettings = root.dataset.appMode !== 'production' && workspace && workspace.settings;
+          var visitorTheme = visitor && ['light', 'dark', 'system'].indexOf(visitor.theme) >= 0 ? visitor.theme : null;
+          var localTheme = localSettings && ['light', 'dark', 'system'].indexOf(localSettings.theme) >= 0 ? localSettings.theme : null;
+          var defaultTheme = ['light', 'dark', 'system'].indexOf(root.dataset.defaultTheme) >= 0 ? root.dataset.defaultTheme : 'system';
+          var pref = visitorTheme || localTheme || defaultTheme;
           var systemDark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var dark = pref === 'dark' || ((pref === 'system' || !pref) && systemDark);
           root.classList.toggle('dark', dark);
           root.dataset.theme = dark ? 'dark' : 'light';
-          var density = (visitor && visitor.density) || (workspace && workspace.settings && workspace.settings.density);
-          if (density) root.dataset.density = density;
+          var visitorDensity = visitor && ['comfortable', 'compact'].indexOf(visitor.density) >= 0 ? visitor.density : null;
+          var localDensity = localSettings && ['comfortable', 'compact'].indexOf(localSettings.density) >= 0 ? localSettings.density : null;
+          var defaultDensity = ['comfortable', 'compact'].indexOf(root.dataset.defaultDensity) >= 0 ? root.dataset.defaultDensity : 'comfortable';
+          var density = visitorDensity || localDensity || defaultDensity;
+          root.dataset.density = density;
 
-          var accent = (visitor && visitor.accentColor) || (workspace && workspace.settings && workspace.settings.accentColor) || '#6577D8';
-          var hex = String(accent).replace('#', '');
-          if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
-          var num = parseInt(hex, 16);
-          if (!isNaN(num)) {
+          function validAccent(value) {
+            return typeof value === 'string' && /^#?([\da-f]{3}|[\da-f]{6})$/i.test(value) ? value : null;
+          }
+          var accent = validAccent(visitor && visitor.accentColor) || validAccent(localSettings && localSettings.accentColor) || validAccent(root.dataset.defaultAccent) || '#6577D8';
+          var match = /^#?([\da-f]{3}|[\da-f]{6})$/i.exec(accent);
+          if (match) {
+            var hex = match[1].length === 3 ? match[1].split('').map(function (c) { return c + c; }).join('') : match[1];
+            var num = parseInt(hex, 16);
             var r = (num >> 16) & 255;
             var g = (num >> 8) & 255;
             var b = num & 255;
-            var luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-            var fg = luminance > 0.58 ? '#171717' : '#ffffff';
-            root.style.setProperty('--accent-color', accent);
+            function luminance(channels) {
+              var values = channels.map(function (channel) {
+                var value = channel / 255;
+                return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+              });
+              return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+            }
+            function ratio(a, b) {
+              var first = luminance(a);
+              var second = luminance(b);
+              return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+            }
+            function toCss(channels) {
+              return '#' + channels.map(function (channel) {
+                return Math.round(channel).toString(16).padStart(2, '0');
+              }).join('').toUpperCase();
+            }
+            function accessible(surface) {
+              var source = [r, g, b];
+              if (ratio(source, surface) >= 4.5) return toCss(source);
+              var white = ratio([255, 255, 255], surface) > ratio([0, 0, 0], surface);
+              var target = white ? [255, 255, 255] : [0, 0, 0];
+              for (var step = 1; step <= 25; step += 1) {
+                var amount = step / 25;
+                var mixed = source.map(function (channel, index) { return channel + (target[index] - channel) * amount; });
+                if (ratio(mixed, surface) >= 4.5) return toCss(mixed);
+              }
+              return white ? '#FFFFFF' : '#000000';
+            }
+            var source = [r, g, b];
+            var darkRatio = ratio([23, 23, 23], source);
+            var fg = darkRatio >= ratio([255, 255, 255], source) ? (darkRatio >= 4.5 ? '#171717' : '#000000') : '#FFFFFF';
+            root.style.setProperty('--accent-color', toCss(source));
             root.style.setProperty('--accent-foreground', fg);
+            var surface = dark ? [23, 26, 32] : [244, 245, 247];
+            var softAlpha = dark ? 0.2 : 0.1;
+            var softSurface = source.map(function (channel, index) { return channel * softAlpha + surface[index] * (1 - softAlpha); });
+            root.style.setProperty('--accent-text', accessible(softSurface));
             root.style.setProperty('--accent-soft', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.2 : 0.1) + ')');
             root.style.setProperty('--accent-soft-strong', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.3 : 0.18) + ')');
             root.style.setProperty('--accent-border', 'rgba(' + r + ', ' + g + ', ' + b + ', ' + (dark ? 0.5 : 0.35) + ')');

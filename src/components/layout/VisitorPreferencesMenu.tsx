@@ -30,7 +30,7 @@ export function VisitorPreferencesMenu() {
         <div className="absolute right-0 top-11 z-50 w-64 rounded-card border border-line bg-surface p-4 text-ink shadow-lg animate-pop-in">
           <p className="ui-eyebrow">DISPLAY PREFERENCES</p>
           <p className="mt-1 text-sm font-semibold text-ink">本地展示偏好</p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
+          <p className="mt-0.5 text-xs leading-relaxed text-muted">
             仅保存在当前浏览器，不会修改共享导航数据。
           </p>
 
@@ -114,7 +114,7 @@ export function VisitorPreferencesMenu() {
               onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
               className={cn(
                 'flex h-5 w-9 items-center rounded-full border border-line p-0.5 transition-colors',
-                settings.sidebarCollapsed ? 'bg-accent' : 'bg-surfaceAlt',
+                settings.sidebarCollapsed ? 'bg-accent-solid' : 'bg-surfaceAlt',
               )}
             >
               <span

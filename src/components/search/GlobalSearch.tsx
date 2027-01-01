@@ -375,18 +375,18 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
             ? `找到 ${totalResults} 个结果`
             : '常访网站 · 快捷操作'}
         </span>
-        <span className="hidden font-mono text-[11px] text-subtle sm:block">↑↓ 选择 · ENTER 执行</span>
+        <span className="hidden font-mono text-xs text-subtle sm:block">↑↓ 选择 · ENTER 执行</span>
       </div>
 
       {!trimmedQuery && history.length > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 px-1">
-          <span className="text-[11px] font-medium text-subtle">最近搜索</span>
+          <span className="text-xs font-medium text-subtle">最近搜索</span>
           {history.map((term) => (
             <button
               key={term}
               type="button"
               onClick={() => setQuery(term)}
-              className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition-colors hover:border-line-strong hover:text-ink"
+              className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-muted transition-colors hover:border-line-strong hover:text-ink"
             >
               {term}
             </button>
@@ -397,7 +397,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
               clearSearchHistory();
               setHistory([]);
             }}
-            className="ml-auto text-[11px] font-medium text-muted transition-colors hover:text-ink"
+            className="ml-auto text-xs font-medium text-muted transition-colors hover:text-ink"
           >
             清空
           </button>
@@ -506,7 +506,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
                           <span className="text-sm font-semibold text-ink">
                             <HighlightedText text={website.name} query={trimmedQuery} />
                           </span>
-                          <span className="rounded-tag bg-surfaceAlt px-1.5 py-0.5 text-[11px] font-medium text-muted">
+                          <span className="rounded-tag bg-surfaceAlt px-1.5 py-0.5 text-xs font-medium text-muted">
                             {page?.name || '未分组'} / {category?.name || '未分类'}
                           </span>
                         </div>
@@ -550,7 +550,7 @@ function GlobalSearchInner({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-[11px] font-medium text-subtle">
+      <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs font-medium text-subtle">
         <span>快捷键：按 Ctrl/⌘ + K 或 / 唤起，↑↓ 选择，ENTER 执行</span>
         <span className="inline-flex items-center gap-1"><CornerDownLeft className="h-3 w-3" /> 直接访问 / 执行</span>
       </div>

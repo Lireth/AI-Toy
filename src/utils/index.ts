@@ -6,6 +6,7 @@ import {
 } from '../shared/workspaceSchema.mjs';
 
 export { createId, formatDateTime, normalizeTags, normalizeUrl };
+export { blendColors, contrastRatio, getAccessibleAccent, getAccessibleAccentOnSoft, getContrastText, parseHexColor } from './color';
 
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -33,18 +34,6 @@ export function hexToRgba(hex: string, alpha: number): string {
   const num = Number.parseInt(full, 16);
   if (Number.isNaN(num)) return `rgba(255, 225, 90, ${alpha})`;
   return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
-}
-
-export function getContrastText(hex: string): string {
-  const clean = hex.replace('#', '');
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
-  const num = Number.parseInt(full, 16);
-  if (Number.isNaN(num)) return '#171717';
-  const r = (num >> 16) & 255;
-  const g = (num >> 8) & 255;
-  const b = num & 255;
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.58 ? '#171717' : '#FFFFFF';
 }
 
 export function formatDateKey(timestamp: number): string {

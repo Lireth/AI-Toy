@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
@@ -13,6 +14,40 @@ const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const LOOPBACK_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 const DEV_WRITEBACK_TOKEN = randomBytes(16).toString('hex');
+
+function loadThemeDefaults() {
+  const fallback = { theme: 'system', accentColor: '#6577D8', density: 'comfortable' };
+  try {
+    const snapshot = JSON.parse(readFileSync(WORKSPACE_FILE, 'utf8'));
+    return parseExportPayload(snapshot).settings;
+  } catch {
+    return fallback;
+  }
+}
+
+/** 把快照中的默认外观注入首屏脚本，避免部署版加载后主题跳变。 */
+function themeDefaultsPlugin(defaults: ReturnType<typeof loadThemeDefaults>): Plugin {
+  let production = false;
+  const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]!);
+  return {
+    name: 'ai-toy-theme-defaults',
+    configResolved(config) {
+      production = config.command === 'build';
+    },
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        return html
+          .replaceAll('__AI_TOY_APP_MODE__', production ? 'production' : 'development')
+          .replaceAll('__AI_TOY_DEFAULT_THEME__', escapeHtml(defaults.theme))
+          .replaceAll('__AI_TOY_DEFAULT_ACCENT__', escapeHtml(defaults.accentColor))
+          .replaceAll('__AI_TOY_DEFAULT_DENSITY__', escapeHtml(defaults.density));
+      },
+    },
+  };
+}
 
 function isAllowedOrigin(origin: string | undefined): boolean {
   if (!origin) return true;
@@ -154,7 +189,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __AI_TOY_WRITEBACK_TOKEN__: JSON.stringify(DEV_WRITEBACK_TOKEN),
     },
-    plugins: [react(), workspaceWritebackPlugin(), seoFilesPlugin(env.VITE_SITE_URL || '')],
+    plugins: [react(), themeDefaultsPlugin(loadThemeDefaults()), workspaceWritebackPlugin(), seoFilesPlugin(env.VITE_SITE_URL || '')],
     server: {
       host: 'localhost',
       port: 5173,

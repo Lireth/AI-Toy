@@ -17,7 +17,8 @@ describe('applyDocumentTheme', () => {
     expect(effective).toBe('dark');
     expect(root.classList.contains('dark')).toBe(true);
     expect(root.style.getPropertyValue('--accent-color')).toBe('#6577D8');
-    expect(root.style.getPropertyValue('--accent-foreground')).toBe('#FFFFFF');
+    expect(root.style.getPropertyValue('--accent-foreground')).toBe('#000000');
+    expect(root.style.getPropertyValue('--accent-text')).toBe('#8492E0');
     expect(root.style.getPropertyValue('--accent-soft')).toContain('rgba(101, 119, 216');
     expect(root.dataset.density).toBe('compact');
     expect(root.dataset.theme).toBe('dark');
