@@ -7,7 +7,7 @@ import react from '@vitejs/plugin-react';
 import { onRequest as handleEdgeFunction } from './edge-functions/api/[[default]].js';
 import { DATA_VERSION, parseExportPayload } from './src/shared/workspaceSchema.mjs';
 
-const WORKSPACE_FILE = resolve(__dirname, 'src/data/workspace.json');
+const WORKSPACE_FILE = resolve(import.meta.dirname, 'src/data/workspace.json');
 const WRITEBACK_ENDPOINT = '/__dev/workspace';
 const DEV_EDGE_API_PATHS = new Set(['/api/metadata', '/api/favicon', '/api/link-check']);
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
@@ -199,15 +199,16 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            if (!id.includes('node_modules')) return undefined;
-            const normalized = id.replace(/\\/g, '/');
-            if (normalized.includes('/recharts/')) return 'charts';
-            if (normalized.includes('/@dnd-kit/')) return 'dnd';
-            if (/\/(react|react-dom|scheduler)\//.test(normalized)) return 'react';
-            return undefined;
+          codeSplitting: {
+            // react 组优先捕获，charts 递归收拢 recharts 依赖，避免与懒加载页面 chunk 形成循环依赖
+            includeDependenciesRecursively: false,
+            groups: [
+              { name: 'charts', test: /[\\/]node_modules[\\/]recharts[\\/]/, priority: 20, includeDependenciesRecursively: true },
+              { name: 'dnd', test: /[\\/]node_modules[\\/]@dnd-kit[\\/]/, priority: 20 },
+              { name: 'react', test: /[\\/]node_modules[\\/](react-dom|react|scheduler)[\\/]/, priority: 30 },
+            ],
           },
         },
       },
