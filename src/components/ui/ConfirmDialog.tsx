@@ -9,9 +9,7 @@ interface ConfirmDialogProps {
   title: string;
   description: string;
   confirmText?: string;
-  cancelText?: string;
   danger?: boolean;
-  disabled?: boolean;
   children?: ReactNode;
 }
 
@@ -22,9 +20,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmText = '确认删除',
-  cancelText = '取消',
   danger = true,
-  disabled = false,
   children,
 }: ConfirmDialogProps) {
   return (
@@ -35,8 +31,8 @@ export function ConfirmDialog({
       maxWidth="max-w-md"
       footer={
         <>
-          <button type="button" className="nb-btn" onClick={onClose}>{cancelText}</button>
-          <button type="button" className={danger ? 'nb-btn-danger' : 'nb-btn-accent'} onClick={onConfirm} disabled={disabled}>
+          <button type="button" className="nb-btn" onClick={onClose}>取消</button>
+          <button type="button" className={danger ? 'nb-btn-danger' : 'nb-btn-accent'} onClick={onConfirm}>
             {confirmText}
           </button>
         </>

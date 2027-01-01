@@ -1,5 +1,5 @@
 import type { SiteMetadata, Website } from '../types';
-import { getDomain, getFaviconUrl } from '../utils';
+import { getFaviconUrl } from '../utils';
 
 const SERVER_METADATA_ENDPOINT = '/api/metadata';
 const SERVER_METADATA_TIMEOUT = 6500;
@@ -137,13 +137,11 @@ async function probeSiteLogo(url: string, signal?: AbortSignal): Promise<Partial
 }
 
 export async function fetchSiteMetadata(url: string, signal?: AbortSignal): Promise<SiteMetadata> {
-  const domain = getDomain(url);
   // 抓取失败时只保留同源代理图标兜底，标题与描述留空，由调用方决定默认值
   const fallback: SiteMetadata = {
     title: '',
     description: '',
     favicon: getFaviconUrl(url),
-    domain,
     source: 'fallback',
   };
 

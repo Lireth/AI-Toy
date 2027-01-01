@@ -1,5 +1,5 @@
 import type { AppData, Category, DashboardLayout, Page, UserSettings, Website } from '../types';
-import { COLOR_PRESETS, DATA_VERSION, DASHBOARD_MODULE_META } from '../constants';
+import { DATA_VERSION, DASHBOARD_MODULE_META } from '../constants';
 import { createId, formatDateTime } from '../utils';
 
 export const DEFAULT_SETTINGS: UserSettings = {
@@ -150,5 +150,3 @@ export function createInitialData(includeDemo = true): AppData {
     dashboardLayout: { modules: DEFAULT_DASHBOARD_LAYOUT.modules.map((m) => ({ ...m })) },
   };
 }
-
-export { COLOR_PRESETS };

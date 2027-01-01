@@ -5,7 +5,7 @@ interface SiteIconProps {
   name: string;
   url: string;
   icon?: string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md';
   accentColor?: string;
   className?: string;
 }
@@ -15,9 +15,9 @@ export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FF
   const sources = useMemo(() => {
     const list: string[] = [];
     if (isCustomImage) list.push(icon.trim());
-    list.push(getFaviconUrl(url, size === 'lg' ? 128 : 64));
+    list.push(getFaviconUrl(url, 64));
     return Array.from(new Set(list));
-  }, [icon, isCustomImage, url, size]);
+  }, [icon, isCustomImage, url]);
 
   const [sourceIndex, setSourceIndex] = useState(0);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
@@ -27,8 +27,8 @@ export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FF
     setLoadedSrc(null);
   }, [icon, url]);
 
-  const dim = size === 'sm' ? 'h-9 w-9 rounded-lg text-sm' : size === 'lg' ? 'h-16 w-16 rounded-2xl text-2xl' : 'h-12 w-12 rounded-xl text-lg';
-  const innerDim = size === 'sm' ? 'h-5 w-5' : size === 'lg' ? 'h-10 w-10' : 'h-7 w-7';
+  const dim = size === 'sm' ? 'h-9 w-9 rounded-lg text-sm' : 'h-12 w-12 rounded-xl text-lg';
+  const innerDim = size === 'sm' ? 'h-5 w-5' : 'h-7 w-7';
   const isEmoji = icon && !isCustomImage && Array.from(icon.trim()).length <= 4;
   const currentSrc = sources[sourceIndex];
 
@@ -39,7 +39,7 @@ export function SiteIcon({ name, url, icon = '', size = 'md', accentColor = '#FF
       aria-hidden="true"
     >
       {isEmoji ? (
-        <span className={size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-lg' : 'text-2xl'}>{icon}</span>
+        <span className={size === 'sm' ? 'text-lg' : 'text-2xl'}>{icon}</span>
       ) : (
         <span>{getSiteInitial(name, url)}</span>
       )}

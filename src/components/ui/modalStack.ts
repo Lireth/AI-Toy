@@ -28,7 +28,3 @@ export function removeModal(id: symbol): void {
 export function isTopModal(id: symbol): boolean {
   return modalStack[modalStack.length - 1] === id;
 }
-
-export function getModalStackDepth(): number {
-  return modalStack.length;
-}

@@ -1,12 +1,11 @@
 import {
   createId,
   formatDateTime,
-  isValidDateTimeString,
   normalizeTags,
   normalizeUrl,
 } from '../shared/workspaceSchema.mjs';
 
-export { createId, formatDateTime, isValidDateTimeString, normalizeTags, normalizeUrl };
+export { createId, formatDateTime, normalizeTags, normalizeUrl };
 
 export function cn(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -46,15 +45,6 @@ export function getContrastText(hex: string): string {
   const b = num & 255;
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance > 0.58 ? '#171717' : '#FFFFFF';
-}
-
-export function formatDate(date: Date | number = new Date()): string {
-  return new Intl.DateTimeFormat('zh-CN', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  }).format(new Date(date));
 }
 
 export function formatDateKey(timestamp: number): string {

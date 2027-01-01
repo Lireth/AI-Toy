@@ -13,7 +13,6 @@ interface NbSelectProps {
   onChange: (value: string) => void;
   options: NbSelectOption[];
   id?: string;
-  className?: string;
   size?: 'sm' | 'md';
   width?: 'full' | 'auto';
   disabled?: boolean;
@@ -32,7 +31,6 @@ export function NbSelect({
   onChange,
   options,
   id,
-  className,
   size = 'md',
   width = 'full',
   disabled,
@@ -200,7 +198,6 @@ export function NbSelect({
           width === 'auto' ? 'w-auto' : 'w-full',
           SIZE_CLASSES[size],
           open && 'bg-surfaceAlt',
-          className,
         )}
       >
         <span className={cn('truncate', !selected && 'text-muted')}>{selected?.label ?? '请选择'}</span>

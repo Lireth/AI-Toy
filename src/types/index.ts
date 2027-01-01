@@ -2,32 +2,26 @@ import type {
   AppData,
   Category,
   DashboardLayout,
-  DashboardModuleItem,
   DashboardModuleKey,
   DensityMode,
-  ExportEnvelope,
   Page,
   ThemeMode,
   UserSettings,
   VisitRecord,
   Website,
-  WebsiteHealthStatus,
 } from '../shared/workspaceSchema.mjs';
 
 export type {
   AppData,
   Category,
   DashboardLayout,
-  DashboardModuleItem,
   DashboardModuleKey,
   DensityMode,
-  ExportEnvelope,
   Page,
   ThemeMode,
   UserSettings,
   VisitRecord,
   Website,
-  WebsiteHealthStatus,
 };
 
 export type PageInput = Pick<Page, 'name' | 'icon' | 'description' | 'color'>;
@@ -46,6 +40,5 @@ export interface SiteMetadata {
   title: string;
   description: string;
   favicon: string;
-  domain: string;
   source: 'server' | 'html' | 'probe' | 'fallback';
 }

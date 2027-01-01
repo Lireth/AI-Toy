@@ -55,15 +55,6 @@ export function saveVisitorPreferences(patch: VisitorPreferences): boolean {
   }
 }
 
-export function clearVisitorPreferences(): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.removeItem(VISITOR_PREFERENCES_KEY);
-  } catch {
-    // 忽略清理异常
-  }
-}
-
 export function getSystemTheme(): ThemeMode {
   if (
     typeof window !== 'undefined' &&

@@ -3,7 +3,6 @@ import { VISITOR_PREFERENCES_KEY } from '../constants';
 import { createInitialData } from './seed';
 import {
   applyVisitorPreferences,
-  clearVisitorPreferences,
   extractVisitorPreferencePatch,
   getSystemTheme,
   loadVisitorPreferences,
@@ -43,9 +42,6 @@ describe('部署版访客本地偏好', () => {
 
     localStorage.setItem(VISITOR_PREFERENCES_KEY, '{broken');
     expect(loadVisitorPreferences()).toEqual({});
-
-    clearVisitorPreferences();
-    expect(localStorage.getItem(VISITOR_PREFERENCES_KEY)).toBeNull();
   });
 
   it('默认跟随系统主题，已保存偏好覆盖快照默认值', () => {
