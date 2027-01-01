@@ -69,6 +69,17 @@ export default tseslint.config(
     },
   },
   {
+    files: ['backup/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+    },
+  },
+  {
     files: ['**/*.test.{js,mjs,ts,tsx}'],
     languageOptions: {
       globals: {

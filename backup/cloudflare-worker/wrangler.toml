@@ -1,0 +1,14 @@
+name = "ai-toy-stats"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+
+# 在 Cloudflare 控制台 Workers & Pages -> Storage & Databases -> KV 创建命名空间后，
+# 把命名空间 ID 填到下面（保持绑定名为 STATS_KV，原统计处理器直接复用）。
+[[kv_namespaces]]
+binding = "STATS_KV"
+id = "<your-kv-namespace-id>"
+
+[vars]
+# 可选：允许访问统计接口的前端来源，多个用英文逗号分隔。
+# 留空表示允许任意来源（Access-Control-Allow-Origin: *），与原公开统计接口一致。
+ALLOWED_ORIGINS = ""
