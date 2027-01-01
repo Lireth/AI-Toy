@@ -44,14 +44,13 @@ describe('部署版访客本地偏好', () => {
     expect(loadVisitorPreferences()).toEqual({});
   });
 
-  it('默认跟随系统主题，已保存偏好覆盖快照默认值', () => {
+  it('保留快照主题，已保存访客偏好覆盖快照默认值', () => {
     const base = createInitialData(true).settings;
-    expect(resolveVisitorSettings({ ...base, theme: 'light' }, {}, 'dark').theme).toBe('dark');
+    expect(resolveVisitorSettings({ ...base, theme: 'light' }, {}).theme).toBe('light');
     expect(
       resolveVisitorSettings(
         { ...base, theme: 'light', density: 'comfortable', sidebarCollapsed: false },
         { theme: 'light', density: 'compact', sidebarCollapsed: true },
-        'dark',
       ),
     ).toMatchObject({ theme: 'light', density: 'compact', sidebarCollapsed: true });
   });
@@ -62,7 +61,7 @@ describe('部署版访客本地偏好', () => {
     expect(appliedDefault.pages).toBe(data.pages);
     expect(appliedDefault.categories).toBe(data.categories);
     expect(appliedDefault.websites).toBe(data.websites);
-    expect(appliedDefault.settings.theme).toBe('light');
+    expect(appliedDefault.settings.theme).toBe('system');
 
     saveVisitorPreferences({ theme: 'dark', density: 'compact', sidebarCollapsed: true });
     const applied = applyVisitorPreferences(data);
@@ -84,9 +83,9 @@ describe('部署版访客本地偏好', () => {
 
   it('主题 system 跟随系统，访客强调色覆盖快照默认值', () => {
     const base = createInitialData(true).settings;
-    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { theme: 'system' }, 'dark').theme).toBe('dark');
-    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { accentColor: '#5478F5' }, 'light').accentColor).toBe('#5478F5');
-    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, {}, 'light').accentColor).toBe('#FFE15A');
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { theme: 'system' }).theme).toBe('system');
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, { accentColor: '#5478F5' }).accentColor).toBe('#5478F5');
+    expect(resolveVisitorSettings({ ...base, accentColor: '#FFE15A' }, {}).accentColor).toBe('#FFE15A');
   });
 
   it('getSystemTheme 读取 prefers-color-scheme', () => {

@@ -1,5 +1,5 @@
 import type { DensityMode, ThemeMode } from '../types';
-import { getContrastText, hexToRgba } from '../utils';
+import { getAccessibleAccentOnSoft, getContrastText, hexToRgba } from '../utils';
 import { resolveTheme } from './preferences';
 
 /** 把主题、强调色与密度统一写入根元素 CSS Variables / data 属性 */
@@ -14,8 +14,10 @@ export function applyDocumentTheme(
   const root = document.documentElement;
   const dark = effective === 'dark';
   root.classList.toggle('dark', dark);
+  const surface = dark ? '#171A20' : '#F4F5F7';
   root.style.setProperty('--accent-color', accentColor);
   root.style.setProperty('--accent-foreground', getContrastText(accentColor));
+  root.style.setProperty('--accent-text', getAccessibleAccentOnSoft(accentColor, surface, dark ? 0.2 : 0.1));
   root.style.setProperty('--accent-soft', hexToRgba(accentColor, dark ? 0.2 : 0.1));
   root.style.setProperty('--accent-soft-strong', hexToRgba(accentColor, dark ? 0.3 : 0.18));
   root.style.setProperty('--accent-border', hexToRgba(accentColor, dark ? 0.5 : 0.35));

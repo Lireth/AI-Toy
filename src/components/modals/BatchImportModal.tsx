@@ -421,7 +421,7 @@ export function BatchImportModal({ onClose }: { onClose: () => void }) {
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surfaceAlt">
               <div
-                className="h-full rounded-full bg-accent transition-all duration-300"
+                className="h-full rounded-full bg-accent-solid transition-all duration-300"
                 style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }}
               />
             </div>

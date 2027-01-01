@@ -118,7 +118,7 @@ export function CategorySection({
       </div>
 
       {expanded && (
-        <div className="p-4 sm:p-5">
+        <div className="ui-card-padding">
           <SortableWebsiteGrid
             websites={websites}
             enabled={websiteDragEnabled}

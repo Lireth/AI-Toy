@@ -47,7 +47,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       )}
     >
       {active && !collapsed && (
-        <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent" aria-hidden="true" />
+        <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent-solid" aria-hidden="true" />
       )}
       <span className="shrink-0">{icon}</span>
       {!collapsed && <span className="flex-1 truncate">{label}</span>}
@@ -62,13 +62,14 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
       {/* 品牌 */}
       <div className={cn('flex h-topbar shrink-0 items-center border-b border-line', collapsed ? 'justify-center px-2' : 'justify-between px-4')}>
         <a href="#/" onClick={closeMobile} className="flex min-w-0 items-center gap-2.5" aria-label="AI-Toy 首页">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-accent text-accent-fg shadow-xs">
+          <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-accent-solid text-accent-fg shadow-xs">
             <span className="font-display text-lg font-bold leading-none">A</span>
+            <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-surface bg-danger" aria-hidden="true" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
               <p className="font-display text-base font-bold leading-none tracking-tight text-ink">AI-Toy</p>
-              <p className="mt-1 truncate text-[11px] font-medium text-subtle">个人数字工作台</p>
+              <p className="mt-1 truncate text-xs font-medium text-subtle">个人数字工作台</p>
             </div>
           )}
         </a>
@@ -123,7 +124,7 @@ export function Sidebar({ route, mobile = false }: SidebarProps) {
               )}
             >
               {active && !collapsed && (
-                <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent" aria-hidden="true" />
+                <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-accent-solid" aria-hidden="true" />
               )}
               <span
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"

@@ -195,7 +195,7 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="ui-page-stack">
       <PageHeader
         color="#6577D8"
         icon={<Palette className="h-5 w-5" />}
@@ -235,11 +235,11 @@ export function SettingsPage() {
                         <div className="col-span-2 h-7 rounded-sm border" style={{ backgroundColor: item.card, borderColor: item.line }} />
                         <div className="h-7 rounded-sm" style={{ backgroundColor: settings.accentColor, opacity: 0.85 }} />
                       </div>
-                      <p className="mt-2 text-[11px] font-semibold" style={{ color: item.text }}>{item.sub}</p>
+                      <p className="mt-2 text-xs font-semibold" style={{ color: item.text }}>{item.sub}</p>
                     </div>
                     <div className="mt-2.5 flex items-center justify-between px-0.5 text-xs font-semibold text-ink">
                       <span className="flex items-center gap-1.5">{item.icon}{item.title}</span>
-                      {active && <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent text-accent-fg"><Check className="h-2.5 w-2.5 stroke-[3]" /></span>}
+                      {active && <span className="flex h-4 w-4 items-center justify-center rounded-full bg-accent-solid text-accent-fg"><Check className="h-2.5 w-2.5 stroke-[3]" /></span>}
                     </div>
                   </button>
                 );
@@ -310,7 +310,7 @@ export function SettingsPage() {
                       {item.label}
                       {active && <Check className="h-3.5 w-3.5" />}
                     </p>
-                    <p className="mt-0.5 text-[11px] font-medium text-muted">{item.sub}</p>
+                    <p className="mt-0.5 text-xs font-medium text-muted">{item.sub}</p>
                   </button>
                 );
               })}
@@ -330,7 +330,7 @@ export function SettingsPage() {
               onClick={() => updateSettings({ sidebarCollapsed: !settings.sidebarCollapsed })}
               className={cn(
                 'flex h-6 w-11 shrink-0 items-center rounded-full border border-line p-0.5 transition-colors',
-                settings.sidebarCollapsed ? 'bg-accent' : 'bg-surface',
+                settings.sidebarCollapsed ? 'bg-accent-solid' : 'bg-surface',
               )}
             >
               <span className={cn('h-4 w-4 rounded-full bg-white shadow-xs transition-transform', settings.sidebarCollapsed && 'translate-x-5')} />
@@ -431,7 +431,7 @@ export function SettingsPage() {
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
                 <div
-                  className="h-full rounded-full bg-accent transition-all duration-300"
+                  className="h-full rounded-full bg-accent-solid transition-all duration-300"
                   style={{ width: logoProgress.total > 0 ? `${Math.round((logoProgress.done / logoProgress.total) * 100)}%` : '0%' }}
                 />
               </div>
@@ -460,7 +460,7 @@ export function SettingsPage() {
               <p className="mt-1 text-xs leading-relaxed text-muted">
                 服务端逐个检测收录网站的可达性、HTTP 状态码与重定向地址；失效链接会在页面卡片与资源页中标记，可一键编辑替换或更新为最新地址，巡检结果会自动写回数据快照。
               </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
                 <span className="nb-tag bg-success-soft text-success">正常 {healthyCount}</span>
                 <span className="nb-tag bg-danger-soft text-danger">失效 {brokenWebsites.length}</span>
                 <span className="nb-tag">未检测 {unknownCount}</span>
@@ -491,7 +491,7 @@ export function SettingsPage() {
             <div className="mt-3">
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
                 <div
-                  className="h-full rounded-full bg-accent transition-all duration-300"
+                  className="h-full rounded-full bg-accent-solid transition-all duration-300"
                   style={{ width: linkProgress.total > 0 ? `${Math.round((linkProgress.done / linkProgress.total) * 100)}%` : '0%' }}
                 />
               </div>
@@ -503,7 +503,7 @@ export function SettingsPage() {
                 <div key={website.id} className="flex flex-wrap items-center gap-2 rounded-btn border border-line bg-surface p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-ink">{website.name}</p>
-                    <p className="mt-0.5 truncate font-mono text-[11px] text-muted">
+                    <p className="mt-0.5 truncate font-mono text-xs text-muted">
                       {website.url}
                       {website.healthStatusCode ? ` · HTTP ${website.healthStatusCode}` : ' · 无法访问'}
                       {website.healthCheckedAt ? ` · ${formatDateTime(website.healthCheckedAt)}` : ''}
@@ -560,7 +560,7 @@ export function SettingsPage() {
                 <div key={snapshot.id} className="flex flex-wrap items-center gap-3 rounded-btn border border-line bg-surface p-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-ink">{snapshot.title}</p>
-                    <p className="mt-0.5 font-mono text-[11px] font-medium text-muted">
+                    <p className="mt-0.5 font-mono text-xs font-medium text-muted">
                       {formatDateTime(snapshot.createdAt)} · {snapshot.summary.pages} 页面 / {snapshot.summary.categories} 分类 / {snapshot.summary.websites} 网站
                     </p>
                   </div>

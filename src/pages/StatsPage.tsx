@@ -276,7 +276,7 @@ export function StatsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="ui-page-stack">
       <PageHeader
         color="#6577D8"
         icon={<BarChart3 className="h-5 w-5" />}
@@ -360,7 +360,7 @@ export function StatsPage() {
             清除筛选
           </button>
         )}
-        <span className="ml-auto font-mono text-[11px] font-medium text-muted">
+        <span className="ml-auto font-mono text-xs font-medium text-muted">
           当前范围：{filteredWebsites.length} 个网站 · {filteredRecords.length} 条记录
         </span>
       </div>
@@ -370,11 +370,11 @@ export function StatsPage() {
           <div key={item.label} className="nb-card p-4">
             <div className="flex items-center justify-between">
               <span className="flex h-8 w-8 items-center justify-center rounded-btn bg-accent-soft text-accent">{item.icon}</span>
-              <span className="font-mono text-[11px] font-medium text-subtle">LOCAL</span>
+              <span className="font-mono text-xs font-medium text-subtle">LOCAL</span>
             </div>
             <p className="mt-3 font-display text-2xl font-bold leading-none tracking-tight text-ink sm:text-3xl">{item.value}</p>
             <p className="mt-2 text-xs font-semibold text-ink">{item.label}</p>
-            <p className="mt-0.5 text-[11px] text-muted">{item.note}</p>
+            <p className="mt-0.5 text-xs text-muted">{item.note}</p>
           </div>
         ))}
       </div>
@@ -514,14 +514,14 @@ export function StatsPage() {
                 <div
                   className={cn(
                     'w-full rounded-t-sm transition-all',
-                    count > 0 ? 'bg-accent' : 'bg-surfaceAlt',
+                    count > 0 ? 'bg-accent-solid' : 'bg-surfaceAlt',
                   )}
                   style={{
                     height: count > 0 ? `${Math.max(8, (count / maxHourCount) * 100)}%` : '4px',
                   }}
                 />
               </div>
-              <span className="font-mono text-[11px] font-medium text-subtle">
+              <span className="font-mono text-xs font-medium text-subtle">
                 {hour % 3 === 0 ? hour : ''}
               </span>
             </div>
@@ -571,7 +571,7 @@ export function StatsPage() {
                 const color = pages.find((p) => p.id === w.pageId)?.color || '#6577D8';
                 return (
                   <div key={w.id} className="flex items-center gap-3">
-                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-tag font-mono text-[11px] font-semibold', index < 3 ? 'bg-accent-soft text-accent' : 'bg-surfaceAlt text-muted')}>{index + 1}</span>
+                    <span className={cn('flex h-6 w-6 shrink-0 items-center justify-center rounded-tag font-mono text-xs font-semibold', index < 3 ? 'bg-accent-soft text-accent' : 'bg-surfaceAlt text-muted')}>{index + 1}</span>
                     <SiteIcon name={w.name} url={w.url} icon={w.icon} size="sm" accentColor={color} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2 text-xs font-medium">
@@ -579,7 +579,7 @@ export function StatsPage() {
                         <span className="font-mono text-muted">{w.visitCount} 次</span>
                       </div>
                       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surfaceAlt">
-                        <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(6, (w.visitCount / maxRankVisits) * 100)}%` }} />
+                        <div className="h-full rounded-full bg-accent-solid" style={{ width: `${Math.max(6, (w.visitCount / maxRankVisits) * 100)}%` }} />
                       </div>
                     </div>
                   </div>
@@ -644,9 +644,9 @@ export function StatsPage() {
                   <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-ink">{website.name}</p>
-                    <p className="truncate font-mono text-[11px] text-muted">{getDomain(website.url)}</p>
+                    <p className="truncate font-mono text-xs text-muted">{getDomain(website.url)}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] font-medium text-muted">{formatTime(record.visitedAt)}</span>
+                  <span className="shrink-0 font-mono text-xs font-medium text-muted">{formatTime(record.visitedAt)}</span>
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-subtle" />
                 </a>
               ))}

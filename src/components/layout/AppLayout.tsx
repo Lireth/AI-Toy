@@ -4,7 +4,6 @@ import type { AppData } from '../../types';
 import { useAppStore } from '../../stores/useAppStore';
 import { useUiStore } from '../../stores/useUiStore';
 import { parseExportPayload, serializeExport } from '../../services/storage';
-import { loadVisitorPreferences } from '../../services/preferences';
 import { applyDocumentTheme } from '../../services/theme';
 import { checkWebsitesLinks, getStaleHealthTargets, healthFromResult } from '../../services/linkHealth';
 import { useToast } from '../ui/Toast';
@@ -97,10 +96,6 @@ export function AppLayout({ route, children }: { route: Route; children: ReactNo
     const onChange = (event: MediaQueryListEvent) => {
       const next = event.matches ? 'dark' : 'light';
       setSystemTheme(next);
-      if (!IS_LOCAL_DEV) {
-        const preference = loadVisitorPreferences().theme;
-        if (!preference) useAppStore.getState().applySystemTheme(next);
-      }
     };
     media.addEventListener?.('change', onChange);
     return () => media.removeEventListener?.('change', onChange);

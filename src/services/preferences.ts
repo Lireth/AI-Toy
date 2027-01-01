@@ -74,18 +74,10 @@ export function resolveTheme(theme: ThemeMode, systemTheme: ThemeMode = getSyste
 export function resolveVisitorSettings(
   base: UserSettings,
   preferences: VisitorPreferences,
-  systemTheme: ThemeMode,
 ): UserSettings {
-  const themePreference = preferences.theme;
-  const theme =
-    !themePreference || themePreference === 'system'
-      ? systemTheme === 'dark'
-        ? 'dark'
-        : 'light'
-      : themePreference;
   return {
     ...base,
-    theme,
+    theme: preferences.theme ?? base.theme,
     accentColor: preferences.accentColor ?? base.accentColor,
     density: preferences.density ?? base.density,
     sidebarCollapsed:
@@ -99,7 +91,7 @@ export function applyVisitorPreferences(data: AppData): AppData {
   const preferences = loadVisitorPreferences();
   return {
     ...data,
-    settings: resolveVisitorSettings(data.settings, preferences, getSystemTheme()),
+    settings: resolveVisitorSettings(data.settings, preferences),
   };
 }
 

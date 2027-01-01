@@ -59,8 +59,8 @@
 
   /* 文字层级 */
   --text-main: #1b1f27;
-  --text-muted: #6b7280;
-  --text-subtle: #9aa1ac;
+  --text-muted: #5f6875;
+  --text-subtle: #68717f;
 
   /* 边框 */
   --border-color: #e4e7ec;
@@ -68,17 +68,18 @@
 
   /* 强调色（可由用户偏好覆盖） */
   --accent-color: #6577d8;
-  --accent-foreground: #ffffff;
+  --accent-text: #515fad;
+  --accent-foreground: #000000;
   --accent-soft: rgba(101, 119, 216, 0.1);
   --accent-soft-strong: rgba(101, 119, 216, 0.18);
   --accent-border: rgba(101, 119, 216, 0.35);
 
   /* 状态色 */
-  --success: #2e9e6b;
+  --success: #237a55;
   --success-soft: rgba(46, 158, 107, 0.12);
-  --warning: #b9822a;
+  --warning: #8a611b;
   --warning-soft: rgba(185, 130, 42, 0.14);
-  --danger: #d4574e;
+  --danger: #c13f37;
   --danger-soft: rgba(212, 87, 78, 0.12);
   --danger-foreground: #ffffff;
 
@@ -131,8 +132,10 @@ html.dark {
   --bg-raised: #1c2028;
 
   --text-main: #e7e9ee;
-  --text-muted: #9ba3b0;
-  --text-subtle: #6e7684;
+  --text-muted: #aab2bf;
+  --text-subtle: #8a93a2;
+
+  --accent-text: #8492e0;
 
   --border-color: #282d36;
   --border-strong: #3a4150;
@@ -198,11 +201,11 @@ body {
   }
 
   .nb-btn-accent {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-btn border border-transparent bg-accent px-4 py-2 text-sm font-semibold text-accent-fg shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-btn border border-transparent bg-accent-solid px-4 py-2 text-sm font-semibold text-accent-fg shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
 
   .nb-btn-dark {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-btn border border-transparent bg-accent px-4 py-2 text-sm font-semibold text-accent-fg shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-btn border border-transparent bg-accent-solid px-4 py-2 text-sm font-semibold text-accent-fg shadow-xs transition-all duration-150 hover:opacity-90 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
 
   .nb-btn-danger {
@@ -226,7 +229,7 @@ body {
   }
 
   .nb-tag {
-    @apply inline-flex items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-2 py-0.5 text-[11px] font-semibold leading-4 text-muted;
+    @apply inline-flex items-center gap-1 rounded-tag border border-line bg-surfaceAlt px-2 py-0.5 text-xs font-semibold leading-4 text-muted;
   }
 
   .ui-eyebrow {
@@ -240,6 +243,22 @@ body {
   .ui-section-subtitle {
     @apply mt-0.5 text-xs font-medium text-muted;
   }
+
+  .ui-page-stack {
+    @apply space-y-4 sm:space-y-5;
+  }
+
+  .ui-card-padding {
+    @apply p-4 sm:p-5;
+  }
+}
+
+html[data-density='compact'] .ui-page-stack {
+  @apply space-y-4;
+}
+
+html[data-density='compact'] .ui-card-padding {
+  @apply p-4;
 }
 
 /* Recharts 样式清理 */

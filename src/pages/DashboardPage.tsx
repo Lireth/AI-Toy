@@ -156,7 +156,7 @@ export function DashboardPage() {
           { label: '累计访问', value: totalVisits, icon: <MousePointerClick className="h-4 w-4" /> },
         ];
         return (
-          <div className="nb-card h-full p-4 sm:p-5">
+          <div className="nb-card ui-card-padding h-full">
             {sectionHeader(<MousePointerClick className="h-4 w-4" />, '统计概览', '工作区数据一览')}
             <div className="grid grid-cols-2 gap-2.5">
               {items.map((item) => (
@@ -174,7 +174,7 @@ export function DashboardPage() {
       }
       case 'categories':
         return (
-          <div className="nb-card h-full p-4 sm:p-5">
+          <div className="nb-card ui-card-padding h-full">
             {sectionHeader(
               <Layers className="h-4 w-4" />,
               '资源空间',
@@ -205,7 +205,7 @@ export function DashboardPage() {
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center justify-between gap-2">
                             <span className="truncate text-sm font-semibold text-ink">{page.name}</span>
-                            <span className="shrink-0 font-mono text-[11px] font-medium text-muted">{pageSiteCount} SITES</span>
+                            <span className="shrink-0 font-mono text-xs font-medium text-muted">{pageSiteCount} SITES</span>
                           </span>
                           <span className="mt-0.5 line-clamp-1 block text-xs text-muted">{page.description || '资源空间'}</span>
                         </span>
@@ -217,18 +217,18 @@ export function DashboardPage() {
                             key={cat.id}
                             type="button"
                             onClick={() => openPageCategory(page.id, cat.id)}
-                            className="inline-flex items-center gap-1 rounded-tag bg-surfaceAlt px-2 py-1 text-[11px] font-medium text-muted transition-colors hover:bg-accent-soft hover:text-accent"
+                            className="inline-flex items-center gap-1 rounded-tag bg-surfaceAlt px-2 py-1 text-xs font-medium text-muted transition-colors hover:bg-accent-soft hover:text-accent"
                           >
                             {cat.name}
-                            <span className="text-[10px] opacity-70">{siteCountByCategory.get(cat.id) ?? 0}</span>
+                            <span className="text-xs opacity-70">{siteCountByCategory.get(cat.id) ?? 0}</span>
                           </button>
                         ))}
                         {pageCats.length > 4 && (
-                          <span className="inline-flex items-center px-1 text-[11px] font-medium text-subtle">+{pageCats.length - 4}</span>
+                          <span className="inline-flex items-center px-1 text-xs font-medium text-subtle">+{pageCats.length - 4}</span>
                         )}
-                        {pageCats.length === 0 && <span className="text-[11px] font-medium text-subtle">尚未创建二级分类</span>}
+                        {pageCats.length === 0 && <span className="text-xs font-medium text-subtle">尚未创建二级分类</span>}
                       </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[11px] font-medium text-muted">
+                      <div className="mt-3 flex items-center justify-between border-t border-line pt-2.5 text-xs font-medium text-muted">
                         <span>{pageCats.length} 个分类</span>
                         <button type="button" className="inline-flex items-center gap-1 text-accent hover:underline" onClick={() => openPageCategory(page.id)}>
                           进入空间 <ArrowRight className="h-3 w-3" />
@@ -249,7 +249,7 @@ export function DashboardPage() {
         );
       case 'recent':
         return (
-          <div className="nb-card flex h-full flex-col p-4 sm:p-5">
+          <div className="nb-card ui-card-padding flex h-full flex-col">
             {sectionHeader(<Clock3 className="h-4 w-4" />, '最近访问', '通过 AI-Toy 打开过的资源')}
             {recent.length ? (
               <div className="-mx-1 flex-1">
@@ -270,7 +270,7 @@ export function DashboardPage() {
                       <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color} />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-ink">{website.name}</p>
-                        <p className="truncate text-[11px] text-muted">
+                        <p className="truncate text-xs text-muted">
                           {page?.name || '网站'} · {formatRelativeTime(website.lastVisitedAt)}
                         </p>
                       </div>
@@ -291,7 +291,7 @@ export function DashboardPage() {
         );
       case 'added':
         return (
-          <div className="nb-card h-full p-4 sm:p-5">
+          <div className="nb-card ui-card-padding h-full">
             {sectionHeader(
               <Clock className="h-4 w-4" />,
               '最近添加',
@@ -325,7 +325,7 @@ export function DashboardPage() {
   );
 
   return (
-    <div className="space-y-4 sm:space-y-5">
+    <div className="ui-page-stack">
       {/* A. Welcome Header */}
       <section className="nb-card-feature p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
@@ -347,7 +347,7 @@ export function DashboardPage() {
             >
               <Search className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">搜索网站、域名或分类…</span>
-              <kbd className="hidden shrink-0 rounded-tag border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium text-subtle md:block">{SEARCH_SHORTCUT_LABEL}</kbd>
+              <kbd className="hidden shrink-0 rounded-tag border border-line bg-surface px-1.5 py-0.5 font-mono text-xs font-medium text-subtle md:block">{SEARCH_SHORTCUT_LABEL}</kbd>
             </button>
             <button type="button" className="nb-btn h-10 shrink-0" onClick={openRandom}>
               <Shuffle className="h-4 w-4" />随机探索
@@ -358,7 +358,7 @@ export function DashboardPage() {
 
       {/* B. Quick Access */}
       {quickAccess.length > 0 && (
-        <section className="nb-card p-4 sm:p-5">
+        <section className="nb-card ui-card-padding">
           {sectionHeader(
             <Zap className="h-4 w-4" />,
             '快捷入口',
@@ -388,7 +388,7 @@ export function DashboardPage() {
                   <SiteIcon name={website.name} url={website.url} icon={website.icon} size="sm" accentColor={page?.color} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{website.name}</span>
-                    <span className="block truncate font-mono text-[11px] text-muted">{getDomain(website.url)}</span>
+                    <span className="block truncate font-mono text-xs text-muted">{getDomain(website.url)}</span>
                   </span>
                   <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-subtle transition-colors group-hover:text-accent" />
                 </a>
@@ -420,7 +420,7 @@ export function DashboardPage() {
       {!tipDismissed && (
         <div className="flex items-center justify-between gap-3 rounded-card border border-dashed border-line px-4 py-3 text-xs font-medium text-muted">
           <span>提示：按 Ctrl / ⌘ + K 或 / 可随时搜索，按 ? 查看全部快捷键。</span>
-          <span className="ml-auto hidden font-mono text-[11px] text-subtle sm:inline">
+          <span className="ml-auto hidden font-mono text-xs text-subtle sm:inline">
             {DASHBOARD_MODULE_META.filter((m) => visibleModules.some((v) => v.id === m.id)).length} MODULES ACTIVE
           </span>
           <button type="button" onClick={() => setTipDismissed(true)} className="rounded-md p-0.5 text-muted transition-colors hover:text-ink" aria-label="关闭提示">
