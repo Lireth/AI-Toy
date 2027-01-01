@@ -1,10 +1,10 @@
 {
   "app": "AI-Toy",
   "version": 3,
-  "exportedAt": "2026-12-31T11:52:22.917Z",
+  "exportedAt": "2027-01-01T03:18:49.845Z",
   "data": {
     "version": 3,
-    "updatedAt": "2026-12-31T11:52:22.917Z",
+    "updatedAt": "2027-01-01T03:18:49.851Z",
     "pages": [
       {
         "id": "page_001",
@@ -151,42 +151,6 @@
         "color": "#5478F5",
         "order": 2,
         "createdAt": "2026-12-22 19:44:35"
-      },
-      {
-        "id": "cat_013",
-        "pageId": "page_001",
-        "name": "待整理",
-        "description": "智能整理自动创建的临时分类，可随时重命名或删除",
-        "color": "#A8DDB5",
-        "order": 3,
-        "createdAt": "2026-12-28 15:26:03"
-      },
-      {
-        "id": "cat_014",
-        "pageId": "page_002",
-        "name": "待整理",
-        "description": "智能整理自动创建的临时分类，可随时重命名或删除",
-        "color": "#A8DDB5",
-        "order": 3,
-        "createdAt": "2026-12-28 15:26:03"
-      },
-      {
-        "id": "cat_015",
-        "pageId": "page_003",
-        "name": "待整理",
-        "description": "智能整理自动创建的临时分类，可随时重命名或删除",
-        "color": "#A8DDB5",
-        "order": 3,
-        "createdAt": "2026-12-28 15:26:03"
-      },
-      {
-        "id": "cat_016",
-        "pageId": "page_004",
-        "name": "待整理",
-        "description": "智能整理自动创建的临时分类，可随时重命名或删除",
-        "color": "#A8DDB5",
-        "order": 3,
-        "createdAt": "2026-12-28 15:26:03"
       }
     ],
     "websites": [
@@ -456,8 +420,8 @@
         "tags": [],
         "order": 0,
         "createdAt": "2026-12-21 16:45:35",
-        "lastVisitedAt": null,
-        "visitCount": 0,
+        "lastVisitedAt": 1798773529383,
+        "visitCount": 1,
         "healthStatus": "unknown",
         "healthStatusCode": null,
         "healthCheckedAt": 1798717939941,
@@ -815,6 +779,11 @@
         "id": "visit_003",
         "websiteId": "web_001",
         "visitedAt": 1798182897968
+      },
+      {
+        "id": "visit_004",
+        "websiteId": "web_013",
+        "visitedAt": 1798773529383
       }
     ],
     "settings": {
